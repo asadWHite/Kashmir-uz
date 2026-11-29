@@ -10,7 +10,7 @@ Future<void> main() async {
   final prefs=await SharedPreferences.getInstance();
   const base=String.fromEnvironment('API_BASE_URL',defaultValue:website);
   final origin=Uri.parse(base);
-  if(origin.scheme!='https'||origin.host.isEmpty||origin.userInfo.isNotEmpty||origin.hasQuery||origin.hasFragment||origin.path.isNotEmpty)throw const FormatException('HTTPS API origin required');
+  if(origin.scheme!='https'||origin.host.isEmpty||origin.userInfo.isNotEmpty||origin.hasQuery||origin.hasFragment||origin.path.isNotEmpty){throw const FormatException('HTTPS API origin required');}
   final dio=Dio(BaseOptions(baseUrl:base,connectTimeout:const Duration(seconds:6),receiveTimeout:const Duration(seconds:12),sendTimeout:const Duration(seconds:8)));
   runApp(ProviderScope(overrides:[preferences.overrideWithValue(prefs),catalog.overrideWithValue(PublicCatalog(dio,prefs))],child:const KashmirApp()));
 }

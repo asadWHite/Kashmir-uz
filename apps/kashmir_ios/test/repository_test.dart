@@ -9,8 +9,8 @@ import 'package:kashmir_decor/catalog/domain.dart';
 class TestTransport implements HttpClientAdapter {
   bool offline=false;int status=200;int writes=0;int reads=0;
   @override Future<ResponseBody> fetch(RequestOptions options,Stream<Uint8List>? stream,Future<void>? cancel) async {
-    if(options.method=='POST')writes++;else reads++;
-    if(offline)throw DioException.connectionError(requestOptions:options,reason:'network offline');
+    if(options.method=='POST'){writes++;}else{reads++;}
+    if(offline){throw DioException.connectionError(requestOptions:options,reason:'network offline');}
     final locale=options.queryParameters['locale'];
     final data=options.method=='POST'?{'ok':false}:{'version':1,'locale':locale,'items':[{'id':3,'title':'$locale','image':'/api/media/curtains/3?v=1','images':['/api/media/curtains/3?v=1']}]};
     return ResponseBody.fromString(jsonEncode(data),status,headers:{Headers.contentTypeHeader:[Headers.jsonContentType]});

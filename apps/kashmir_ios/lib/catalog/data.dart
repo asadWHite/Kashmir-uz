@@ -14,13 +14,13 @@ class PublicCatalog implements Catalog {
     return _pending.putIfAbsent(key,()=>_read(key,section,locale).whenComplete((){_pending.remove(key);}));
   }
   Feed _parse(Object? body,String locale,{bool cached=false}) {
-    if(body is! Map || body['version']!=1 || body['locale']!=locale || body['items'] is! List) throw const FormatException('Public response');
+    if(body is! Map || body['version']!=1 || body['locale']!=locale || body['items'] is! List){throw const FormatException('Public response');}
     return Feed((body['items'] as List).map((v)=>Record(Map<String,Object?>.from(v as Map))).toList(),cached:cached);
   }
   @override
   Future<void> inquire(String name,String phone,String message) async {
     final r=await http.post<Object?>('/api/contact',data:{'name':name,'phone':phone,'message':message});
-    if(r.data is! Map || (r.data as Map)['ok']!=true) throw const FormatException('Unconfirmed');
+    if(r.data is! Map || (r.data as Map)['ok']!=true){throw const FormatException('Unconfirmed');}
   }
   Future<Feed> _read(String key,String section,String locale) async {
     try {
@@ -38,11 +38,11 @@ class PublicCatalog implements Catalog {
     }on DioException catch(e){
       final status=e.response?.statusCode;
       if(status==404){await store.remove(key);throw const Unavailable();}
-      if(status!=null && status<500) rethrow;
+      if(status!=null && status<500){rethrow;}
       final raw=store.getString(key);
-      if(raw==null) rethrow;
+      if(raw==null){rethrow;}
       final entry=jsonDecode(raw) as Map;
-      if(DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(entry['time'] as int)).inDays>=14) rethrow;
+      if(DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(entry['time'] as int)).inDays>=14){rethrow;}
       return _parse(entry['body'],locale,cached:true);
     }
   }

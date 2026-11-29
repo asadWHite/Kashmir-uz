@@ -24,6 +24,18 @@ jobs:
       - run: python3 tool/prepare.py
       - run: flutter pub get && flutter gen-l10n
       - run: dart format lib test
+      - name: Export generated Apple project and resolved source manifest
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          files = [Path('pubspec.lock'),Path('.metadata'),*Path('lib').rglob('*.dart'),*Path('test').rglob('*.dart'),*Path('ios').rglob('*')]
+          for p in files:
+              if not p.is_file() or any(v in p.parts for v in ['ephemeral','Pods','xcuserdata','.symlinks','generated']) or p.name in ['Generated.xcconfig','flutter_export_environment.sh','GeneratedPluginRegistrant.h','GeneratedPluginRegistrant.m']: continue
+              try: s=p.read_text()
+              except UnicodeError: continue
+              if len(s)<80000: print('KASHMIR_SOURCE '+json.dumps([str(p),s],ensure_ascii=True))
+          PY
       - run: flutter analyze --fatal-warnings --fatal-infos && flutter test --reporter expanded
       - name: Package verified source
         run: zip -qr "$RUNNER_TEMP/Kashmir-Native.zip" assets ios lib test docs tool .metadata pubspec.yaml pubspec.lock l10n.yaml analysis_options.yaml AGENTS.md README.md -x 'ios/Flutter/ephemeral/*' 'ios/Flutter/Generated.xcconfig' 'ios/Flutter/flutter_export_environment.sh'

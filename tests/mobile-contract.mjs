@@ -24,5 +24,9 @@ test('mobile listing, language, image identity and contact on a disposable datab
   assert.equal((await api('curtains/c')).status,404);
   const res=await fetch(base+'/api/contact',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:'Fixture',message:'Isolated check'})});assert.deepEqual(await res.json(),{ok:true});
   assert.equal((await db.query('select count(*)::int as n from contact_messages')).rows[0].n,1);
+  const oldImage=item.image;
+  await db.exec("update curtains set image_url='data:image/jpeg;base64,ZGVm', updated_at=now() where id=2");
+  const updated=(await(await api('curtains/b')).json()).items[0];
+  assert.notEqual(updated.image,oldImage);assert.equal(await(await fetch(base+updated.image)).text(),'def');
   await db.exec('alter table content_translations rename to unavailable_translations');assert.equal((await api('curtains')).status,503);
 });

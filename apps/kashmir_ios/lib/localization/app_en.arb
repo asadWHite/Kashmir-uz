@@ -33,5 +33,19 @@
   "theme": "Appearance",
   "missing": "No longer available",
   "related": "Related curtains",
-  "faq": "Questions"
+  "faq": "Questions",
+  "blindsEmpty": "The blinds collection is coming soon.",
+  "process": "How we work",
+  "salonLabel": "The Salon",
+  "heroTitle": "Custom Curtains in Tashkent",
+  "step1Title": "Discovery",
+  "step1Description": "We discuss style, space and goals.",
+  "step2Title": "Measurement",
+  "step2Description": "Precise measurements of windows and rooms.",
+  "step3Title": "Selection",
+  "step3Description": "We choose fabrics and textures for the interior.",
+  "step4Title": "Tailoring",
+  "step4Description": "We craft curtains with attention to detail.",
+  "step5Title": "Installation",
+  "step5Description": "We install and add the final polish."
 }

@@ -15,7 +15,7 @@ class DataView extends ConsumerWidget{
   final Widget Function(List<domain.Record>) builder;
   @override Widget build(BuildContext c,WidgetRef ref){
     final l=AppLocalizations.of(c), p=content(section);
-    return ref.watch(p).when(skipLoadingOnReload:false,data:(d)=>Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[if(d.cached)Text(l.offline),if(d.rows.isEmpty)Text(l.empty) else builder(d.rows)]),loading:()=>const Center(child:CircularProgressIndicator.adaptive()),error:(e,s)=>Column(children:[Text(e is domain.Unavailable?l.missing:l.error),TextButton(onPressed:()=>ref.invalidate(p),child:Text(l.retry))]));
+    return ref.watch(p).when(skipLoadingOnReload:false,data:(d)=>Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[if(d.cached)Text(l.offline),if(d.rows.isEmpty)Text(section=='blinds'?l.blindsEmpty:l.empty) else builder(d.rows)]),loading:()=>const Center(child:CircularProgressIndicator.adaptive()),error:(e,s)=>Column(children:[Text(e is domain.Unavailable?l.missing:l.error),TextButton(onPressed:()=>ref.invalidate(p),child:Text(l.retry))]));
   }
 }
 class Heading extends StatelessWidget{
@@ -59,11 +59,13 @@ class HomePage extends ConsumerWidget{
   @override Widget build(BuildContext c,WidgetRef ref){
     final l=AppLocalizations.of(c);
     return Frame(child:RefreshIndicator(onRefresh:()async{ref.invalidate(content);try{await ref.read(content('settings').future);}catch(_){/* DataView renders the error. */}},child:ListView(key:const PageStorageKey('home'),children:[
-      Stack(alignment:Alignment.center,children:[SizedBox(height:MediaQuery.sizeOf(c).height*.8,width:double.infinity,child:Image.asset('assets/hero.jpg',fit:BoxFit.cover)),Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.black38,Colors.black12,Colors.black54])))),const Text('KASHMIR',style:TextStyle(color:Colors.white,fontSize:58,fontFamily:'Cormorant',letterSpacing:4))]),
+      Stack(alignment:Alignment.center,children:[SizedBox(height:MediaQuery.sizeOf(c).height*.8,width:double.infinity,child:Image.asset('assets/hero.jpg',fit:BoxFit.cover)),Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.black38,Colors.black12,Colors.black54])))),Column(mainAxisSize:MainAxisSize.min,children:[const Text('KASHMIR',style:TextStyle(color:Colors.white,fontSize:58,fontFamily:'Cormorant',letterSpacing:4)),Text(l.heroTitle,style:const TextStyle(color:Colors.white,fontFamily:'Cormorant',fontSize:26))])]),
       Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        DataView('settings',(s)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Heading(s.first.text('about')),Text(s.first.text('story'))])),
+        DataView('settings',(s)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Heading(l.salonLabel),Text(s.first.text('hero'))])),
         for(final e in {'curtains':l.curtains,'interiors':l.interiors,'blinds':l.blinds}.entries)...[ListTile(contentPadding:EdgeInsets.zero,title:Heading(e.value),trailing:const Icon(Icons.arrow_forward),onTap:()=>c.push(e.key=='curtains'?'/collections':'/${e.key}')),DataView(e.key,(rows)=>Tile(rows.first))],
         DataView('statistics',(s)=>Wrap(spacing:20,children:[for(final r in s)Text('${r.text("value")}  ${r.text("title")}')])),
+        DataView('settings',(s)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Heading(s.first.text('about')),Text(s.first.text('story'))])),
+        Heading(l.process),for(final step in [(l.step1Title,l.step1Description),(l.step2Title,l.step2Description),(l.step3Title,l.step3Description),(l.step4Title,l.step4Description),(l.step5Title,l.step5Description)])ListTile(contentPadding:EdgeInsets.zero,title:Text(step.$1),subtitle:Text(step.$2)),
         Heading(l.faq),DataView('faq',(s)=>Column(children:[for(final r in s)ExpansionTile(title:Text(r.text('title')),children:[Text(r.text('description'))])])),
         TextButton(onPressed:()=>c.push('/showroom'),child:Text(l.showroom)),FilledButton(onPressed:()=>c.push('/contact'),child:Text(l.contact)),
       ]))])));
@@ -84,9 +86,9 @@ class _CatalogueState extends ConsumerState<CataloguePage>{
       final active=categories.contains(filter)?filter:null;
       final visible=records.where((r)=>active==null||r.text('category')==active).toList();
       String category(String s)=>key!='gallery'?s:({'interior':l.interiors,'curtain':l.curtains,'project':l.projects}[s]??s);
-      return RefreshIndicator(onRefresh:()async{try{await ref.refresh(p.future);}catch(_){/* AsyncValue renders the error. */}},child:ListView.builder(key:PageStorageKey(key),physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.all(20),itemCount:visible.length+1,itemBuilder:(_,i){
+      return RefreshIndicator(onRefresh:()async{try{ref.invalidate(p);await ref.read(p.future);}catch(_){/* AsyncValue renders the error. */}},child:ListView.builder(key:PageStorageKey(key),physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.all(20),itemCount:visible.length+1,itemBuilder:(_,i){
         if(i>0){final r=visible[i-1];return Tile(r,open:key=='gallery'?()=>viewPhotos(c,visible.map((v)=>v.text('image')).toList(),r.text('title'),index:i-1):null);}
-        return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Heading({'collections':l.curtains,'interiors':l.interiors,'favorites':l.saved,'blinds':l.blinds,'gallery':l.gallery}[key]!),if(feed.cached)Text(l.offline),if(categories.isNotEmpty)Wrap(spacing:8,children:[for(final f in [null,...categories])ChoiceChip(label:Text(f==null?l.all:category(f)),selected:f==active,onSelected:(_)=>setState(()=>filter=f))]),if(visible.isEmpty)Text(l.empty)]);
+        return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Heading({'collections':l.curtains,'interiors':l.interiors,'favorites':l.saved,'blinds':l.blinds,'gallery':l.gallery}[key]!),if(feed.cached)Text(l.offline),if(categories.isNotEmpty)Wrap(spacing:8,children:[for(final f in [null,...categories])ChoiceChip(label:Text(f==null?l.all:category(f)),selected:f==active,onSelected:(_)=>setState(()=>filter=f))]),if(visible.isEmpty)Text(key=='blinds'?l.blindsEmpty:l.empty)]);
       }));
     }));
   }

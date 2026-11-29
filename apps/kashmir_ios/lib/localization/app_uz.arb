@@ -33,5 +33,19 @@
   "theme": "Ko‘rinish",
   "missing": "Endi mavjud emas",
   "related": "O‘xshash pardalar",
-  "faq": "Savollar"
+  "faq": "Savollar",
+  "blindsEmpty": "Jalyuzilar to‘plami tez orada namoyish etiladi.",
+  "process": "Biz qanday ishlaymiz",
+  "salonLabel": "Salon",
+  "heroTitle": "Toshkentda pardalar buyurtma qilish",
+  "step1Title": "Tanishuv",
+  "step1Description": "Uslub, joy va maqsadlarni muhokama qilamiz.",
+  "step2Title": "O'lchash",
+  "step2Description": "Oyna va xonalarni aniq o'lchaymiz.",
+  "step3Title": "Tanlov",
+  "step3Description": "Interyerga mos matolar va fakturalarni tanlaymiz.",
+  "step4Title": "Tikish",
+  "step4Description": "Pardalarni e'tibor bilan tikamiz.",
+  "step5Title": "O'rnatish",
+  "step5Description": "O'rnatamiz va yakuniy jozibani qo'shamiz."
 }
