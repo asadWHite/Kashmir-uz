@@ -1,0 +1,55 @@
+name: Kashmir Native verification
+on:
+  push:
+    branches: [feature/kashmir-native-ios]
+  pull_request:
+    paths: ['apps/kashmir_ios/**','src/app/api/mobile/**','src/lib/mobile-read.ts','.github/workflows/kashmir-native.yml']
+permissions:
+  contents: read
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/kashmir_ios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.38.7
+          cache: true
+      - run: python3 -m pip install --user --break-system-packages Pillow
+      - run: python3 tool/prepare.py
+      - run: flutter pub get && flutter gen-l10n
+      - run: dart format lib test
+      - run: flutter analyze --fatal-warnings --fatal-infos && flutter test --reporter expanded
+      - name: Package verified source
+        run: zip -qr "$RUNNER_TEMP/Kashmir-Native.zip" assets ios lib test docs tool .metadata pubspec.yaml pubspec.lock l10n.yaml analysis_options.yaml AGENTS.md README.md -x 'ios/Flutter/ephemeral/*' 'ios/Flutter/Generated.xcconfig' 'ios/Flutter/flutter_export_environment.sh'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kashmir-Native-source
+          path: ${{ runner.temp }}/Kashmir-Native.zip
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm run build
+      - run: node --test tests/mobile-contract.mjs
+  ios:
+    needs: [flutter, backend]
+    runs-on: macos-15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Kashmir-Native-source
+      - run: unzip -q Kashmir-Native.zip
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.38.7
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build ios --simulator
+      - run: flutter build ios --release --no-codesign
