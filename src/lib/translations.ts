@@ -1,4 +1,5 @@
 import "server-only";
+import { propagateMobileFailure } from "@/lib/mobile-read";
 import { and, inArray, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { contentTranslations } from "@/db/schema";
@@ -74,6 +75,7 @@ export async function loadTranslationsWithExtras(
       }
     }
   } catch (error) {
+    propagateMobileFailure(error);
     if (options.strict) throw error;
     // Un-migrated database: fall through with empty maps so pages still render
     // (they will show the localized missing-content state, not a crash).

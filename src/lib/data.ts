@@ -1,4 +1,5 @@
 import "server-only";
+import { propagateMobileFailure } from "@/lib/mobile-read";
 import { createHash } from "node:crypto";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -192,6 +193,7 @@ export async function getActiveCurtains(locale: Locale): Promise<CurtainView[]> 
   try {
     return await getLocalizedCurtains(locale);
   } catch (error) {
+    propagateMobileFailure(error);
     console.error("getActiveCurtains failed:", error);
     return [];
   }
@@ -201,6 +203,7 @@ export async function getTopCurtains(locale: Locale, limit = 6): Promise<Curtain
   try {
     return await getLocalizedCurtains(locale, limit);
   } catch (error) {
+    propagateMobileFailure(error);
     console.error("getTopCurtains failed:", error);
     return [];
   }
@@ -253,6 +256,7 @@ export async function getCurtainBySlug(
       seoDescription: pickText(locale, "seoDescription", map) ?? description ?? missingNotice(locale),
     };
   } catch (error) {
+    propagateMobileFailure(error);
     console.error("getCurtainBySlug failed:", error);
     return null;
   }
@@ -319,6 +323,7 @@ export async function getActiveInteriors(locale: Locale): Promise<InteriorView[]
       }),
     );
   } catch (error) {
+    propagateMobileFailure(error);
     console.error("getActiveInteriors failed:", error);
     return [];
   }
@@ -327,6 +332,7 @@ export async function getActiveInteriors(locale: Locale): Promise<InteriorView[]
 export async function getInteriorBySlug(
   locale: Locale,
   slug: string,
+  uniquePhotos = false,
 ): Promise<(InteriorView & { gallery: string[] | null; seoTitle: string; seoDescription: string }) | null> {
   try {
     const [row] = await db
@@ -345,7 +351,9 @@ export async function getInteriorBySlug(
       id: row.id,
       slug: row.slug,
       imageUrl: toPublicInteriorImageUrl(row.id, row.imageUrl, undefined, row.updatedAt),
-      gallery:
+      gallery: uniquePhotos ? normalizeCurtainGallery(row.imageUrl, row.gallery).map(source =>
+        toPublicInteriorImageUrl(row.id, source, source === row.imageUrl ? undefined : row.gallery?.indexOf(source), row.updatedAt)
+      ).filter((url): url is string => Boolean(url)) :
         row.gallery
           ?.map((url, index) => toPublicInteriorImageUrl(row.id, url, index, row.updatedAt))
           .filter((url): url is string => Boolean(url)) ?? null,
@@ -361,6 +369,7 @@ export async function getInteriorBySlug(
       seoDescription: description ?? missingNotice(locale),
     };
   } catch (error) {
+    propagateMobileFailure(error);
     console.error("getInteriorBySlug failed:", error);
     return null;
   }
@@ -393,6 +402,7 @@ export async function getActiveCategories(
       sortOrder: row.sortOrder,
     }));
   } catch (error) {
+    propagateMobileFailure(error);
     if (options.strict) throw error;
     console.error("getActiveCategories failed:", error);
     return [];
@@ -403,6 +413,7 @@ export async function getAllCategories() {
   try {
     return await db.select().from(categories).orderBy(asc(categories.sortOrder));
   } catch (error) {
+    propagateMobileFailure(error);
     console.error("getAllCategories failed:", error);
     return [];
   }
@@ -438,6 +449,7 @@ export async function getActiveStatistics(locale: Locale): Promise<StatView[]> {
       sortOrder: row.sortOrder,
     }));
   } catch (error) {
+    propagateMobileFailure(error);
     console.error("getActiveStatistics failed:", error);
     return [];
   }
@@ -476,6 +488,7 @@ export async function getActiveFaq(locale: Locale): Promise<FaqView[]> {
       };
     });
   } catch (error) {
+    propagateMobileFailure(error);
     console.error("getActiveFaq failed:", error);
     return [];
   }
@@ -518,6 +531,7 @@ export async function getActiveGallery(locale: Locale): Promise<GalleryItemView[
       title: pickText(locale, "title", translations.get(row.id) ?? {}),
     }));
   } catch (error) {
+    propagateMobileFailure(error);
     console.error("getActiveGallery failed:", error);
     return [];
   }
@@ -553,6 +567,7 @@ async function loadSettingsRow() {
       .limit(1);
     return row ?? null;
   } catch (error) {
+    propagateMobileFailure(error);
     console.error("getSettings failed:", error);
     return null;
   }
@@ -656,6 +671,7 @@ export async function getCachedCurtains(locale: Locale): Promise<CurtainView[]> 
   try {
     return await cachedContent("curtains", locale, revision, () => getLocalizedCurtains(locale));
   } catch (error) {
+    propagateMobileFailure(error);
     console.error("getCachedCurtains failed:", error);
     return [];
   }

@@ -19,7 +19,7 @@ export type BlindCard = {
   gallery: Photo[];
 };
 
-async function readBlinds(locale: Locale): Promise<BlindCard[]> {
+export async function readBlinds(locale: Locale): Promise<BlindCard[]> {
   const categoryText = alias(contentTranslations, "blind_category_text");
   // Read only localized card fields and photo metadata, never the image bytes.
   const rows = await db.select({

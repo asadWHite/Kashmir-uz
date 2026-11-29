@@ -1,0 +1,3 @@
+{
+  "git": { "deploymentEnabled": { "feature/kashmir-native-ios": false } }
+}
