@@ -11,7 +11,7 @@ class PublicCatalog implements Catalog {
   @override
   Future<Feed> read(String section,String locale) {
     final key='v1/${http.options.baseUrl}/$locale/$section';
-    return _pending.putIfAbsent(key,()=>_read(key,section,locale).whenComplete(()=>_pending.remove(key)));
+    return _pending.putIfAbsent(key,()=>_read(key,section,locale).whenComplete((){_pending.remove(key);}));
   }
   Feed _parse(Object? body,String locale,{bool cached=false}) {
     if(body is! Map || body['version']!=1 || body['locale']!=locale || body['items'] is! List) throw const FormatException('Public response');

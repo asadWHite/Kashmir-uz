@@ -1,9 +1,11 @@
 name: Kashmir Native verification
 on:
-  push:
-    branches: [feature/kashmir-native-ios]
+  workflow_dispatch:
   pull_request:
     paths: ['apps/kashmir_ios/**','src/app/api/mobile/**','src/lib/mobile-read.ts','.github/workflows/kashmir-native.yml']
+concurrency:
+  group: kashmir-native-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

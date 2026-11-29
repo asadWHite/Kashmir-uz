@@ -52,13 +52,13 @@ void openRecord(BuildContext c,domain.Record r){
 }
 class Tile extends StatelessWidget{
   const Tile(this.r,{super.key,this.open});final domain.Record r;final VoidCallback? open;
-  @override Widget build(BuildContext c)=>Semantics(button:true,child:InkWell(onTap:open??()=>openRecord(c,r),child:Padding(padding:const EdgeInsets.only(bottom:18),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[AspectRatio(aspectRatio:r.text('kind')=='curtain'?.8:1.6,child:Photo(r.text('image'),r.text('title'))),Text(r.text('title'),style:const TextStyle(fontFamily:'Cormorant',fontSize:25)),if(r.featured)Text(AppLocalizations.of(c).featured),if(r.text('kind')=='blind')Text(r.text('description'))]))));
+  @override Widget build(BuildContext c)=>Semantics(button:true,child:InkWell(onTap:open??()=>openRecord(c,r),child:Padding(padding:const EdgeInsets.only(bottom:18),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[AspectRatio(aspectRatio:r.text('kind')=='curtain' ? 0.8 : 1.6,child:Photo(r.text('image'),r.text('title'))),Text(r.text('title'),style:const TextStyle(fontFamily:'Cormorant',fontSize:25)),if(r.featured)Text(AppLocalizations.of(c).featured),if(r.text('kind')=='blind')Text(r.text('description'))]))));
 }
 class HomePage extends ConsumerWidget{
   const HomePage({super.key});
   @override Widget build(BuildContext c,WidgetRef ref){
     final l=AppLocalizations.of(c);
-    return Frame(child:RefreshIndicator(onRefresh:()async{ref.invalidate(content);await ref.read(content('settings').future);},child:ListView(key:const PageStorageKey('home'),children:[
+    return Frame(child:RefreshIndicator(onRefresh:()async{ref.invalidate(content);try{await ref.read(content('settings').future);}catch(_){/* DataView renders the error. */}},child:ListView(key:const PageStorageKey('home'),children:[
       Stack(alignment:Alignment.center,children:[SizedBox(height:MediaQuery.sizeOf(c).height*.8,width:double.infinity,child:Image.asset('assets/hero.jpg',fit:BoxFit.cover)),Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.black38,Colors.black12,Colors.black54])))),const Text('KASHMIR',style:TextStyle(color:Colors.white,fontSize:58,fontFamily:'Cormorant',letterSpacing:4))]),
       Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         DataView('settings',(s)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Heading(s.first.text('about')),Text(s.first.text('story'))])),
@@ -84,7 +84,7 @@ class _CatalogueState extends ConsumerState<CataloguePage>{
       final active=categories.contains(filter)?filter:null;
       final visible=records.where((r)=>active==null||r.text('category')==active).toList();
       String category(String s)=>key!='gallery'?s:({'interior':l.interiors,'curtain':l.curtains,'project':l.projects}[s]??s);
-      return RefreshIndicator(onRefresh:()async{await ref.refresh(p.future);},child:ListView.builder(key:PageStorageKey(key),physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.all(20),itemCount:visible.length+1,itemBuilder:(_,i){
+      return RefreshIndicator(onRefresh:()async{try{await ref.refresh(p.future);}catch(_){/* AsyncValue renders the error. */}},child:ListView.builder(key:PageStorageKey(key),physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.all(20),itemCount:visible.length+1,itemBuilder:(_,i){
         if(i>0){final r=visible[i-1];return Tile(r,open:key=='gallery'?()=>viewPhotos(c,visible.map((v)=>v.text('image')).toList(),r.text('title'),index:i-1):null);}
         return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Heading({'collections':l.curtains,'interiors':l.interiors,'favorites':l.saved,'blinds':l.blinds,'gallery':l.gallery}[key]!),if(feed.cached)Text(l.offline),if(categories.isNotEmpty)Wrap(spacing:8,children:[for(final f in [null,...categories])ChoiceChip(label:Text(f==null?l.all:category(f)),selected:f==active,onSelected:(_)=>setState(()=>filter=f))]),if(visible.isEmpty)Text(l.empty)]);
       }));
@@ -97,7 +97,7 @@ class DetailPage extends ConsumerWidget{
     final l=AppLocalizations.of(c),saved=ref.watch(favorites);
     return Frame(child:ListView(padding:const EdgeInsets.all(20),children:[DataView('$section/${Uri.encodeComponent(slug)}',(rows){
       final r=rows.single,title=r.text('title');
-      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[if(r.photos.isNotEmpty)GestureDetector(onTap:()=>viewPhotos(c,r.photos,title),child:AspectRatio(aspectRatio:section=='curtains'?.8:1.6,child:Photo(r.photos.first,title))),if(r.photos.length>1)Text('1 / ${r.photos.length}'),Heading(title),Text(r.text('description')),for(final k in ['category','location','material','color','room','style'])if(r.text(k).isNotEmpty)Text(r.text(k)),
+      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[if(r.photos.isNotEmpty)GestureDetector(onTap:()=>viewPhotos(c,r.photos,title),child:AspectRatio(aspectRatio:section=='curtains' ? 0.8 : 1.6,child:Photo(r.photos.first,title))),if(r.photos.length>1)Text('1 / ${r.photos.length}'),Heading(title),Text(r.text('description')),for(final k in ['category','location','material','color','room','style'])if(r.text(k).isNotEmpty)Text(r.text(k)),
         Wrap(spacing:8,children:[if(section=='curtains')TextButton.icon(onPressed:(){final next={...saved};if(!next.add(r.id))next.remove(r.id);ref.read(favorites.notifier).state=next;ref.read(preferences).setStringList('saved',next.toList());},icon:Icon(saved.contains(r.id)?Icons.favorite:Icons.favorite_border),label:Text(saved.contains(r.id)?l.remove:l.save)),TextButton.icon(onPressed:()=>Share.share('$title\n$website/$section/${Uri.encodeComponent(r.slug)}'),icon:const Icon(Icons.ios_share),label:Text(l.share))]),FilledButton(onPressed:()=>c.push('/contact'),child:Text(l.contact)),
         if(section=='curtains')DataView('curtains',(all){final other=all.where((x)=>x.id!=r.id);final same=other.where((x)=>x.text('category')==r.text('category') && r.text('category').isNotEmpty);return Column(children:[if(other.isNotEmpty)Heading(l.related),for(final x in (same.isEmpty?other:same).take(4))ListTile(title:Text(x.text('title')),onTap:()=>openRecord(c,x))]);}),
       ]);
