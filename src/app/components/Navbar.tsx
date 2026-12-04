@@ -37,15 +37,15 @@ export default function Navbar() {
         style={{ animation: "ks-fade-in 1s ease 0.5s both" }}
       >
         <nav className="container-edge flex h-16 items-center justify-between md:h-20">
-          <a
-            href="#top"
+          <Link
+            href="/"
             className="font-display text-xl tracking-[0.32em] text-ink md:text-2xl"
             aria-label={`${BRAND.full} — home`}
           >
             {BRAND.name}
-          </a>
+          </Link>
 
-          <div className="hidden items-center gap-9 md:flex">
+          <div className="hidden items-center gap-6 xl:flex 2xl:gap-9">
             {NAV_LINKS.map((l) => (
               <Link
                 key={l.href}
@@ -66,7 +66,7 @@ export default function Navbar() {
               onClick={() => setOpen((v) => !v)}
               aria-label="Open menu"
               aria-expanded={open}
-              className="ml-1 grid h-9 w-9 place-items-center text-ink md:hidden"
+              className="ml-1 grid h-9 w-9 place-items-center text-ink xl:hidden"
             >
               <div className="flex flex-col gap-[5px]">
                 <span className={`h-px w-5 bg-current transition-transform duration-300 ${open ? "translate-y-[6px] rotate-45" : ""}`} />
@@ -79,7 +79,8 @@ export default function Navbar() {
       </header>
 
       <div
-        className={`fixed inset-0 z-40 flex flex-col bg-base transition-all duration-500 md:hidden ${
+        inert={!open}
+        className={`fixed inset-0 z-40 flex flex-col bg-base transition-all duration-500 xl:hidden ${
           open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
         }`}
       >

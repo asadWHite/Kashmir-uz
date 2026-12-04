@@ -1,4 +1,5 @@
 import "server-only";
+import { socialUrl } from "./social-url";
 import { createHash } from "node:crypto";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -577,7 +578,7 @@ export async function getSettings(locale: Locale): Promise<ResolvedSettings> {
     return fallback;
   };
 
-  const instagramUrl = row?.instagramUrl || FALLBACK_SETTINGS.instagramUrl;
+  const instagramUrl = socialUrl("instagram", row?.instagramUrl) ?? FALLBACK_SETTINGS.instagramUrl;
   // Derive the display handle from the path only — never from a query string
   // or URL fragment, so tracking parameters can never surface as visible text.
   const handle = (instagramUrl.split(/[?#]/)[0].split("/").filter(Boolean).pop() || "KASHMIR")
@@ -591,7 +592,7 @@ export async function getSettings(locale: Locale): Promise<ResolvedSettings> {
 
   return {
     instagramUrl,
-    telegramUrl: row?.telegramUrl || FALLBACK_SETTINGS.telegramUrl,
+    telegramUrl: socialUrl("telegram", row?.telegramUrl) ?? FALLBACK_SETTINGS.telegramUrl,
     phone,
     phoneHref: `tel:${phone.replace(/[^+\d]/g, "")}`,
     email: row?.email || FALLBACK_SETTINGS.email,

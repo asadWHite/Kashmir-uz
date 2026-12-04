@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import SocialLinks from "./SocialLinks";
 import Reveal from "./Reveal";
 import { useSettings, useT } from "./I18nProvider";
 
@@ -73,35 +74,7 @@ export default function Contact() {
           <Reveal delay={210}>
             <div className="mt-10 space-y-4">
               <p className="eyebrow">{t("contact.with")}</p>
-              <a
-                href={settings.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className="group flex items-center gap-4 text-ink transition-colors hover:text-accent"
-              >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line transition-colors group-hover:border-ink">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="1.5" />
-                    <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.5" />
-                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
-                  </svg>
-                </span>
-              </a>
-              <a
-                href={settings.telegramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-4 text-ink transition-colors hover:text-accent"
-              >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line transition-colors group-hover:border-ink">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M22 2 11 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M22 2 15 22 11 13 2 9 22 2Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </span>
-                Telegram
-              </a>
+              <SocialLinks settings={settings} />
               <a href={settings.phoneHref} className="group flex items-center gap-4 text-ink transition-colors hover:text-accent">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line transition-colors group-hover:border-ink">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">

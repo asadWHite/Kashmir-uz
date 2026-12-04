@@ -100,7 +100,7 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
     );
     expect(await section.evaluate((node) => node.previousElementSibling?.id)).toBe("interiors");
     expect(await home.locator("#interiors").evaluate((node) => node.previousElementSibling?.id)).toBe("collection");
-    await expect(home.locator("header a[href='#blinds']")).toHaveCount(0);
+    await expect(home.locator("header a[href='/blinds']")).toHaveCount(1);
 
     await page.getByRole("button", { name: "Добавить товар" }).click();
     await fillTranslations(page);
@@ -170,6 +170,17 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
         await expect(section.getByText(ui[other].description, { exact: true })).toHaveCount(0);
       }
     }
+
+    const catalog = await publicContext.newPage();
+    await catalog.goto("/blinds");
+    await catalog.getByRole("link", { name: ui.ru.name, exact: true }).click();
+    await expect(catalog).toHaveURL(new RegExp(`/blinds/${draft.id}$`));
+    await expect(catalog.getByRole("heading", { level: 1 })).toHaveText(ui.ru.name);
+    await expect(catalog.locator("main img").first()).toHaveAttribute("alt", ui.ru.name);
+    await expect(catalog.locator("main [data-fabric]")).toHaveCount(0);
+    await catalog.goBack();
+    await expect(catalog).toHaveURL(/\/blinds$/);
+    await catalog.close();
 
     const photo = section.getByRole("article", { name: ui.ru.name }).locator("img").first();
     for (const [width, height, columns] of [[1920, 1080, 3], [1366, 768, 3], [820, 1180, 2], [390, 844, 1], [320, 680, 1]]) {

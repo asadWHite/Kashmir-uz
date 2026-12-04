@@ -34,8 +34,8 @@ export const ASSETS = {
 
 /** Sensible fallbacks shown only when the database returns nothing. */
 export const FALLBACK_SETTINGS = {
-  instagramHandle: "KASHMIR",
-  instagramUrl: "https://instagram.com/kashmir",
+  instagramHandle: "KASHMIR_DECOR",
+  instagramUrl: "https://www.instagram.com/kashmir_decor/",
   telegramUrl: "https://t.me/kashmir_decor",
   phone: "99 079 02 20",
   phoneHref: "tel:+998990790220",
@@ -54,6 +54,7 @@ export const FALLBACK_SETTINGS = {
 export const NAV_LINKS = [
   { href: "/collections", tKey: "nav.collection" },
   { href: "/interiors", tKey: "nav.interiors" },
+  { href: "/blinds", tKey: "blinds.title" },
   { href: "/gallery", tKey: "nav.gallery" },
   { href: "/#location", tKey: "nav.location" },
   { href: "/#contact", tKey: "nav.contact" },
