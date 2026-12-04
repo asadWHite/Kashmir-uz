@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
+import { socialUrl } from "@/lib/social-url";
 import { siteSettings } from "@/db/schema";
 import {
   getTranslations,
@@ -31,6 +32,16 @@ export async function PUT(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const parsed = parseTranslations(body.translations);
   if (!parsed.ok) return NextResponse.json({ ok: false, error: parsed.error }, { status: 422 });
+
+  const [current] = await db.select({
+    instagramUrl: siteSettings.instagramUrl, telegramUrl: siteSettings.telegramUrl,
+  }).from(siteSettings).where(eq(siteSettings.id, 1)).limit(1);
+  for (const platform of ["instagram", "telegram"] as const) {
+    const field = `${platform}Url` as const;
+    if (body[field] && body[field] !== current?.[field] && !socialUrl(platform, body[field])) {
+      return NextResponse.json({ ok: false, error: `Введите ссылку на профиль ${platform === "instagram" ? "Instagram" : "Telegram"}.` }, { status: 422 });
+    }
+  }
 
   const shared = {
     instagramUrl: body.instagramUrl ?? null,

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import Reveal from "./Reveal";
+import SocialLinks from "./SocialLinks";
 import { BRAND, NAV_LINKS } from "@/lib/constants";
 import { useSettings, useT } from "./I18nProvider";
 
@@ -38,23 +38,10 @@ export default function Footer() {
 
           <div className="md:col-span-4">
             <p className="eyebrow mb-5">{t("footer.connect")}</p>
-            <ul className="space-y-3 text-sm">
-              <li>
-                <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer" className="link-underline text-muted hover:text-ink">
-                  Instagram · {settings.instagramHandle}
-                </a>
-              </li>
-              <li>
-                <a href={settings.telegramUrl} target="_blank" rel="noopener noreferrer" className="link-underline text-muted hover:text-ink">
-                  Telegram
-                </a>
-              </li>
-              <li>
-                <a href={settings.phoneHref} className="link-underline text-muted hover:text-ink">
-                  {settings.phone}
-                </a>
-              </li>
-            </ul>
+            <SocialLinks settings={settings} />
+            <a href={settings.phoneHref} className="link-underline mt-4 inline-block text-sm text-muted hover:text-ink">
+              {settings.phone}
+            </a>
           </div>
         </div>
 

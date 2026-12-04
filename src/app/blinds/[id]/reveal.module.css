@@ -1,0 +1,51 @@
+.scene {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 390px;
+  height: 520px;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scene [data-glass] {
+  filter: blur(1.5px);
+  transform: scale(1.05);
+}
+.scene [data-fabric] {
+  transform: translateY(-97%);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 20%);
+  transition: transform 1.5s cubic-bezier(0.34, 0.03, 0.22, 1);
+}
+.scene[data-closed="true"] [data-fabric] {
+  transform: translateY(0);
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  margin-top: 0.8rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 9999px;
+  color: var(--c-ink);
+  background: var(--c-base);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.control:hover {
+  border-color: var(--c-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene [data-fabric] {
+    transition: none;
+  }
+}
