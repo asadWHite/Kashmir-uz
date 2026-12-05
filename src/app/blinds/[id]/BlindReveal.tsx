@@ -8,6 +8,12 @@ import { scenes } from "./roller-scenes";
 import { FRAME_WIDTH, prepareRollers } from "./roller-layers";
 import styles from "./reveal.module.css";
 
+const colours = {
+  original: null, ivory: [230, 222, 203], sand: [186, 157, 123],
+  sage: [138, 151, 128], graphite: [82, 85, 88],
+} as const;
+type Colour = keyof typeof colours;
+
 export default function BlindReveal({
   photo,
   name,
@@ -20,6 +26,8 @@ export default function BlindReveal({
   const { t } = useT();
   const [ready, setReady] = useState(false);
   const [closed, setClosed] = useState(false);
+  const [colour, setColour] = useState<Colour>("original");
+  const layers = useRef<ReturnType<typeof prepareRollers>>([]);
   const scene = useRef<HTMLDivElement>(null);
   const intro = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const panes = scenes[photo.url.split("/").pop() ?? ""];
@@ -44,7 +52,9 @@ export default function BlindReveal({
     const el = scene.current;
     if (!el || !panes || el.childElementCount) return;
     try {
-      el.replaceChildren(...prepareRollers(image, panes));
+      layers.current = prepareRollers(image, panes);
+      el.replaceChildren(...layers.current.map(layer => layer.mount));
+      setColour("original");
     } catch {
       return;
     }
@@ -77,6 +87,7 @@ export default function BlindReveal({
           onError={() => {
             clearTimeout(intro.current);
             scene.current?.replaceChildren();
+            layers.current = [];
             setReady(false);
           }}
         />
@@ -90,6 +101,7 @@ export default function BlindReveal({
         )}
       </div>
       {ready && (
+        <div>
         <button
           type="button"
           className={styles.control}
@@ -116,6 +128,24 @@ export default function BlindReveal({
           </svg>
           {t(closed ? "blinds.raise" : "blinds.lower")}
         </button>
+        <details className={styles.palette}>
+          <summary>{t("blinds.colour")} <span>{t("blinds." + colour)}</span></summary>
+          <fieldset>
+            <legend>{t("blinds.samples")}</legend>
+            {(Object.keys(colours) as Colour[]).map(key => (
+              <label key={key}>
+                <input type="radio" name={`blind-colour-${id}`} checked={colour === key}
+                  onChange={() => {
+                    for (const layer of layers.current) layer.setColour(colours[key]);
+                    setColour(key);
+                  }} />
+                <i aria-hidden="true" style={{ background: colours[key] ? `rgb(${colours[key]?.join(",")})` : "linear-gradient(135deg,#b9b4ac 48%,#eee8de 50%)" }} />
+                {t("blinds." + key)}
+              </label>
+            ))}
+          </fieldset>
+        </details>
+        </div>
       )}
     </div>
   );
