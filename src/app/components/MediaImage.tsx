@@ -88,6 +88,7 @@ export default function MediaImage({
   recordType,
   recordId,
   galleryIndex,
+  original = false,
   sizes = IMAGE_SIZES.card,
   priority = false,
   eager = false,
@@ -107,6 +108,8 @@ export default function MediaImage({
   recordType?: "interior" | "curtain" | "gallery" | "blind" | "asset";
   recordId?: number;
   galleryIndex?: number;
+  /** Use stored pixels for photo-based material previews. */
+  original?: boolean;
   sizes?: string;
   priority?: boolean;
   /** Above-the-fold grid images: start loading immediately (no lazy, no preload link). */
@@ -157,7 +160,7 @@ export default function MediaImage({
   // delivery keeps the browser's rendered URL equal to the verified
   // record-scoped media URL.
   const isRecordMediaRoute = /^\/api\/media\/(?:(?:interiors|curtains|gallery)\/\d+|blinds\/[0-9a-f-]{36})(?:\?|$)/.test(current);
-  const direct = unoptimized || isAbsolute;
+  const direct = original || unoptimized || isAbsolute;
 
   const common = {
     src: current,
@@ -173,7 +176,7 @@ export default function MediaImage({
     ...(eager && !priority ? { loading: "eager" as const, fetchPriority: "high" as const } : {}),
     // Record-scoped media routes build their responsive srcset from this
     // loader (`?w=…` variants of the same versioned record URL).
-    ...(isRecordMediaRoute ? { loader: mediaRouteLoader } : {}),
+    ...(isRecordMediaRoute && !direct ? { loader: mediaRouteLoader } : {}),
     // Admin URL fields also accept external images. Arbitrary remote hosts are
     // intentionally not added to `next.config.ts`; render those URLs directly
     // instead of making Next's optimizer reject the image at runtime.
