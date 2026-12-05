@@ -268,7 +268,7 @@ export default function CurtainDetailClient({ curtain }: Props) {
 
           {/* CTAs */}
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href="#contact" className="btn btn-solid">{t("detail.contact")}</a>
+            <Link href="/#contact" className="btn btn-solid">{t("detail.contact")}</Link>
             <button
               type="button"
               onClick={() => toggle(curtain.id)}
