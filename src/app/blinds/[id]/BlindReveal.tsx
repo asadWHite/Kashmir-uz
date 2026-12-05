@@ -88,6 +88,7 @@ export default function BlindReveal({
           recordType="blind"
           recordId={id}
           priority
+          original={Boolean(panes)}
           sizes="(min-width: 1024px) 50vw, 90vw"
           className="object-contain"
           onLoad={(event) => start(event.currentTarget)}
@@ -102,6 +103,7 @@ export default function BlindReveal({
           <div
             ref={scene}
             aria-hidden="true"
+            data-original={colour === "original"}
             data-closed={closed}
             className={styles.scene}
           />

@@ -60,3 +60,12 @@
 .palette input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .palette label:has(:focus-visible) { outline: 2px solid var(--c-ink); outline-offset: 2px; }
 .palette i { width: 1rem; height: 1rem; border-radius: 50%; box-shadow: inset 0 0 0 1px #0002; }
+
+/* Once lowered, the original option shows the exact photograph under the layers. */
+.scene[data-original="true"][data-closed="true"] {
+  visibility: hidden;
+  transition: visibility 0s 1.5s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene[data-original="true"][data-closed="true"] { transition: none; }
+}
