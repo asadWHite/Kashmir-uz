@@ -159,6 +159,44 @@ export function prepareRollers(
     }
     Object.assign(mount.style, { position: "absolute", inset: "0" });
     mount.append(frame);
-    return mount;
+    // Each transparent band is centred on a calibrated daylight sample. Keep
+    // its centre clear and feather the textile edge to retain the mesh.
+    const weights = new Float32Array(th);
+    let nearest = 0;
+    let sum = 0, samples = 0;
+    for (let row = 0; row < th; row++) {
+      const v = (row + 0.5) / th;
+      while (nearest + 1 < pane.light.length &&
+        v > (pane.light[nearest] + pane.light[nearest + 1]) / 2) nearest++;
+      const period = nearest ? pane.light[nearest] - pane.light[nearest - 1] : pane.light[1] - pane.light[0];
+      const phase = Math.abs(v - pane.light[nearest]) / period;
+      weights[row] = v > 0.984 ? 0 : pane.opaque ? 1 : Math.min(1, Math.max(0, (phase - 0.17) / 0.09));
+      if (weights[row] < 0.9) continue;
+      for (let col = 4; col < tw; col += 8) {
+        const i = 4 * (row * tw + col);
+        sum += cloth.data[i] * 0.2126 + cloth.data[i + 1] * 0.7152 + cloth.data[i + 2] * 0.0722;
+        samples++;
+      }
+    }
+    const reference = Math.max(1, sum / Math.max(1, samples));
+    const tinted = texture.createImageData(tw, th);
+    function setColour(rgb: readonly number[] | null) {
+      if (!rgb) { texture.putImageData(cloth, 0, 0); return; }
+      for (let row = 0; row < th; row++) {
+        const weight = weights[row];
+        for (let col = 0; col < tw; col++) {
+          const i = 4 * (row * tw + col);
+          const luma = cloth.data[i] * 0.2126 + cloth.data[i+1] * 0.7152 + cloth.data[i+2] * 0.0722;
+          const light = luma / reference;
+          for (let ch = 0; ch < 3; ch++) {
+            const dye = rgb[ch] * Math.min(1, light) + Math.max(0, light - 1) * (255 - rgb[ch]) * 0.8;
+            tinted.data[i+ch] = cloth.data[i+ch] + weight * (dye - cloth.data[i+ch]);
+          }
+          tinted.data[i+3] = 255;
+        }
+      }
+      texture.putImageData(tinted, 0, 0);
+    }
+    return { mount, setColour };
   });
 }
