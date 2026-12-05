@@ -106,10 +106,10 @@ export default async function HomePage() {
           <CollectionSection locale={locale} />
         </Suspense>
         <Suspense fallback={null}>
-          <InteriorsSection locale={locale} />
+          <BlindsSection locale={locale} />
         </Suspense>
         <Suspense fallback={null}>
-          <BlindsSection locale={locale} />
+          <InteriorsSection locale={locale} />
         </Suspense>
         <Suspense fallback={null}>
           <StatisticsSection locale={locale} />

@@ -139,6 +139,8 @@ export const MEDIA_ROUTE_WIDTHS = [64, 96, 128, 256, 360, 384, 420, 640, 768, 10
  * the same layout. Getting this wrong is what makes mobile browsers download
  * desktop-sized assets.
  */
+export const CATALOG_CARD_SIZES = "(min-width: 88rem) 25rem, (min-width: 64rem) 30vw, 45vw";
+
 export const IMAGE_SIZES = {
   /** Full-viewport hero. */
   hero: "100vw",

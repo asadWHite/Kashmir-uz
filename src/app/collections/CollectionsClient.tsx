@@ -1,7 +1,7 @@
 "use client";
 
 import MediaImage from "@/app/components/MediaImage";
-import { IMAGE_SIZES } from "@/lib/media";
+import { CATALOG_CARD_SIZES } from "@/lib/media";
 
 import { useMemo, useState } from "react";
 import Reveal from "@/app/components/Reveal";
@@ -73,7 +73,7 @@ export default function CollectionsClient({
       {filtered.length === 0 ? (
         <p className="mt-20 text-center font-display text-2xl text-faint">{t("collection.empty")}</p>
       ) : (
-        <div className="mt-14 grid grid-cols-1 gap-x-6 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-14 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 md:gap-y-16 lg:grid-cols-3">
           {filtered.map((c, i) => {
             const isTop = c.id === topId;
             return (
@@ -86,7 +86,7 @@ export default function CollectionsClient({
                         alt={c.name}
                         recordType="curtain"
                         recordId={c.id}
-                        sizes={IMAGE_SIZES.card}
+                        sizes={CATALOG_CARD_SIZES}
                         eager={i < 4}
                         className="object-cover"
                       />
@@ -122,17 +122,13 @@ export default function CollectionsClient({
                         ⇄
                       </button>
                     </div>
-                    <div className="mt-5 flex items-baseline justify-between gap-4">
-                      <h2 className="font-display text-xl text-ink transition-colors group-hover:text-accent">
+                    <div className="mt-3 md:mt-5">
+                      <h2 className="break-words font-display text-base leading-tight text-ink sm:text-xl transition-colors group-hover:text-accent">
                         {c.name}
                       </h2>
-                      {c.category && <span className="eyebrow">{c.category}</span>}
                     </div>
                   </Link>
                   <div className="mt-1.5 flex items-center justify-between">
-                    <p className="text-sm text-muted">
-                      {[c.material, c.color].filter(Boolean).join(" · ")}
-                    </p>
                     <FavButton curtainId={c.id} initialLikes={c.likes} size="sm" />
                   </div>
                 </div>

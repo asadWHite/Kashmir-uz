@@ -98,8 +98,8 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
     await expect.poll(() => home.locator("main > section[id]").evaluateAll((nodes) => nodes.map((node) => node.id))).toEqual(
       expect.arrayContaining(["collection", "interiors", "blinds"]),
     );
-    expect(await section.evaluate((node) => node.previousElementSibling?.id)).toBe("interiors");
-    expect(await home.locator("#interiors").evaluate((node) => node.previousElementSibling?.id)).toBe("collection");
+    expect(await section.evaluate((node) => node.previousElementSibling?.id)).toBe("collection");
+    expect(await home.locator("#interiors").evaluate((node) => node.previousElementSibling?.id)).toBe("blinds");
     await expect(home.locator("header a[href='/blinds']")).toHaveCount(1);
 
     await page.getByRole("button", { name: "Добавить товар" }).click();
@@ -163,8 +163,8 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
       await expect(home.locator("html")).toHaveAttribute("lang", locale);
       await expect(section.getByRole("heading", { name: copy.heading, exact: true })).toBeVisible();
       const card = section.getByRole("article", { name: copy.name });
-      await expect(card.getByText(copy.description)).toBeVisible();
-      await expect(card.getByText(copy.category)).toBeVisible();
+      await expect(card.getByText(copy.description)).toHaveCount(0);
+      await expect(card.getByText(copy.category)).toHaveCount(0);
       for (const other of locales.filter((key) => key !== locale)) {
         await expect(section.getByText(ui[other].name, { exact: true })).toHaveCount(0);
         await expect(section.getByText(ui[other].description, { exact: true })).toHaveCount(0);
@@ -178,12 +178,14 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
     await expect(catalog.getByRole("heading", { level: 1 })).toHaveText(ui.ru.name);
     await expect(catalog.locator("main img").first()).toHaveAttribute("alt", ui.ru.name);
     await expect(catalog.locator("main [data-fabric]")).toHaveCount(0);
+    await expect(catalog.getByText(ui.ru.description, { exact: true })).toBeVisible();
+    await expect(catalog.locator("main section img")).toHaveCount(2);
     await catalog.goBack();
     await expect(catalog).toHaveURL(/\/blinds$/);
     await catalog.close();
 
     const photo = section.getByRole("article", { name: ui.ru.name }).locator("img").first();
-    for (const [width, height, columns] of [[1920, 1080, 3], [1366, 768, 3], [820, 1180, 2], [390, 844, 1], [320, 680, 1]]) {
+    for (const [width, height, columns] of [[1920, 1080, 3], [1366, 768, 3], [820, 1180, 2], [390, 844, 2], [320, 680, 2]]) {
       await home.setViewportSize({ width, height });
       await expect.poll(() => section.locator("article").first().evaluate((card) => getComputedStyle(card.parentElement!).gridTemplateColumns.split(" ").length)).toBe(columns);
       for (const theme of ["light", "dark"]) {
@@ -214,13 +216,6 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
     }
     await expect(photo).toHaveAttribute("loading", "lazy");
     await expect(photo).toHaveAttribute("srcset", /w=420/);
-    const details = section.locator("details");
-    await details.locator("summary").click();
-    await expect(details.locator("img")).toHaveCount(2);
-    for (const image of await details.locator("img").all()) {
-      await image.scrollIntoViewIfNeeded();
-      await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBeTruthy();
-    }
     const asset = await home.request.get(`/api/media/blinds/${main}?w=420`);
     expect(asset.headers()["content-type"]).toBe("image/webp");
     const etag = asset.headers().etag;
