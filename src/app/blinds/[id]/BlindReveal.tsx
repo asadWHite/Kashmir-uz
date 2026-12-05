@@ -9,8 +9,15 @@ import { FRAME_WIDTH, prepareRollers } from "./roller-layers";
 import styles from "./reveal.module.css";
 
 const colours = {
-  original: null, ivory: [230, 222, 203], sand: [186, 157, 123],
-  sage: [138, 151, 128], graphite: [82, 85, 88],
+  original: null,
+  white: [245, 244, 240],
+  beige: [207, 189, 165],
+  caramel: [179, 132, 89],
+  chocolate: [91, 64, 52],
+  silverGrey: [196, 197, 197],
+  grey: [142, 145, 147],
+  black: [44, 44, 47],
+  terracotta: [171, 104, 82],
 } as const;
 type Colour = keyof typeof colours;
 
