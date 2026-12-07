@@ -1,0 +1,199 @@
+// Run only against a disposable, newly migrated loopback database with a mocked Telegram transport.
+import assert from "node:assert/strict";
+import { createHmac, randomUUID } from "node:crypto";
+import { Pool } from "pg";
+import { chromium } from "@playwright/test";
+import { readFileSync } from "node:fs";
+const base = "http://localhost:3011";
+assert.equal(
+  process.env.DATABASE_URL,
+  "postgres://postgres:postgres@127.0.0.1:5545/postgres",
+);
+assert.equal(process.env.TELEGRAM_BOT_TOKEN, "local-dummy");
+const db = new Pool({ connectionString: process.env.DATABASE_URL });
+const img = readFileSync("public/assets/hero.jpg");
+await db.query(
+  "insert into blinds(is_published) values(true);insert into content_translations(entity,entity_id,locale,title,description) values('blind',1,'uz','Linen','Test')",
+);
+await db.query(
+  "insert into blind_images(blind_id,position,data_url,width,height) values(1,0,$1,800,600)",
+  ["data:image/jpeg;base64," + img.toString("base64")],
+);
+function auth(id, offset = 0) {
+  const p = new URLSearchParams({
+    auth_date: String(Math.floor(Date.now() / 1000) + offset),
+    user: JSON.stringify({ id, first_name: "Asad" }),
+  });
+  p.set(
+    "hash",
+    createHmac(
+      "sha256",
+      createHmac("sha256", "WebAppData").update("local-dummy").digest(),
+    )
+      .update([...p].map((x) => x.join("=")).join("\n"))
+      .digest("hex"),
+  );
+  return p.toString();
+}
+const api = (a, fields = {}) => {
+  const body = new FormData();
+  for (const [k, v] of Object.entries(fields)) body.set(k, v);
+  return fetch(base + "/api/concierge", {
+    method: "POST",
+    headers: { "x-telegram-init": a },
+    body,
+  });
+};
+assert.equal((await api("fake")).status, 401);
+assert.equal((await api(auth(1, -4000))).status, 401);
+const entry = await fetch(base + "/api/concierge/start", {
+  method: "POST",
+  headers: { origin: base },
+  body: new URLSearchParams({
+    kind: "blinds",
+    id: "1",
+    lang: "uz",
+    source: "/blinds/1",
+  }),
+  redirect: "manual",
+});
+assert.equal(entry.status, 303);
+assert.ok(entry.headers.get("location"));
+const link = new URL(entry.headers.get("location")).searchParams.get("start");
+const start = (n, secret) =>
+  fetch(base + "/api/concierge/bot", {
+    method: "POST",
+    headers: { "x-telegram-bot-api-secret-token": secret },
+    body: JSON.stringify({
+      update_id: n,
+      message: {
+        from: { id: 1 },
+        chat: { id: 1, type: "private" },
+        text: "/start " + link,
+      },
+    }),
+  });
+assert.equal((await start(1, "bad")).status, 403);
+for (const n of [1, 1, 2])
+  assert.equal((await start(n, "local-dummy")).status, 200);
+assert.equal(
+  (await db.query("select * from kc_events where kind='start'")).rowCount,
+  2,
+);
+assert.equal((await api(auth(2), { link })).status, 403);
+assert.equal(
+  (await (await api(auth(1), { link })).json()).context.product.name,
+  "Linen",
+);
+const product = (await (await api(auth(1), { link })).json()).context.product;
+assert.equal(
+  product.image,
+  "/api/media/blinds/" +
+    (await db.query("select id from blind_images")).rows[0].id,
+);
+console.log("PASS entry, signed identity, replayed webhook, bound product");
+const req = {
+  name: "Asad",
+  phone: "+998901234567",
+  nonce: randomUUID(),
+  service: "1",
+  op: "submit",
+  link,
+};
+assert.equal((await api(auth(1), req)).status, 422);
+Object.assign(req, {
+  day: "2030-01-23",
+  time: "11–13",
+  address: "Test",
+  photos: new Blob(["fake"], { type: "image/jpeg" }),
+});
+assert.equal((await api(auth(1), req)).status, 422);
+req.photos = new Blob([img], { type: "image/jpeg" });
+for (let i = 0; i < 2; i++)
+  assert.equal((await (await api(auth(1), req)).json()).id, 1);
+assert.equal((await (await api(auth(2))).json()).requests.length, 0);
+const photos = await db.query("select id from kc_photos");
+assert.equal(photos.rowCount, 1);
+const path = base + "/api/admin/concierge?photo=" + photos.rows[0].id;
+assert.equal((await fetch(path)).status, 401);
+console.log(
+  "PASS measurement, private image, duplicate suppression, owner isolation",
+);
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+  args: ["--no-sandbox"],
+});
+try {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(8000);
+  page.on("response", (r) => {
+    if (r.url().includes("media/blinds")) console.log("photo", r.status());
+  });
+  await page.route("https://telegram.org/**", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body:
+        "window.Telegram={WebApp:{initData:" +
+        JSON.stringify(auth(1)) +
+        ',ready(){},expand(){},colorScheme:"light"}}',
+    }),
+  );
+  await page.goto(base + "/concierge?link=" + link);
+  await page.locator(".kc-action").first().waitFor();
+  await page.locator(".kc-hero img").evaluate((img) => img.decode());
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(950);
+  await page.screenshot({ path: "docs/concierge/home.png" });
+  await page.locator(".kc nav button").last().click();
+  await page.getByText("English", { exact: true }).click();
+  await page.getByText("Services", { exact: true }).click();
+  await page
+    .getByText("Personal consultation", { exact: false })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Review/ }).click();
+  await page.getByText("Submit request", { exact: true }).click();
+  await page.getByText(/Request received/).waitFor();
+  await page.waitForTimeout(950);
+  await page.screenshot({ path: "docs/concierge/requests.png" });
+  console.log("PASS language, consultation, history");
+  const login = await page.request.post(base + "/api/auth/login", {
+    data: {
+      email: process.env.ADMIN_EMAIL,
+      password: process.env.ADMIN_PASSWORD,
+    },
+  });
+  assert.equal(login.status(), 200);
+  assert.equal((await page.request.get(path)).status(), 200);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(base + "/admin/concierge");
+  await page.locator("summary").filter({ hasText: "#1" }).click();
+  const form = page
+    .locator("form")
+    .filter({ has: page.locator('[name=id][value="1"]') });
+  await form.locator("select").selectOption("3");
+  await form.locator("[name=appointment]").fill("2030-01-23T12:00");
+  await form.locator("[name=note]").fill("PRIVATE");
+  await form.locator("[name=reply]").fill("Confirmed");
+  await form.locator("button").click();
+  await page
+    .getByText(/Встреча назначена/)
+    .filter({ visible: true })
+    .first()
+    .waitFor();
+  await page.waitForTimeout(950);
+  await page.screenshot({ path: "docs/concierge/crm.png" });
+  const history = await (await api(auth(1))).text();
+  assert.ok(history.includes("Confirmed") && !history.includes("PRIVATE"));
+  assert.equal(
+    (await db.query("select count(*) from kc_history where delivery='sent'"))
+      .rows[0].count,
+    "3",
+  );
+  console.log(
+    "PASS CRM confirmation, private notes, mocked notification delivery",
+  );
+} finally {
+  await browser.close();
+  await db.end();
+}

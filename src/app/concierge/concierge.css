@@ -1,28 +1,191 @@
-.kc{max-width:540px;margin:auto;padding:calc(16px + max(env(safe-area-inset-top),var(--tg-content-safe-area-inset-top,0px))) 22px 124px;min-height:var(--tg-viewport-stable-height,100dvh);color:var(--c-ink);background:var(--c-surface);font:15px/1.5 var(--font-body),sans-serif;overflow-wrap:anywhere}
-.kc header,.kc-row,.kc-action,.kc nav{display:flex;align-items:center;justify-content:space-between}
-.kc header{font:600 23px var(--font-display);letter-spacing:.085em;border-bottom:1px solid var(--c-line);padding-bottom:12px;margin-bottom:24px}
-.kc small,.kc header button{font:500 11px var(--font-body);letter-spacing:.1em;color:var(--c-muted)}
-.kc header small{margin:0 auto 0 10px}
-.kc h1,.kc h2{font:500 40px/1.03 var(--font-display),serif;margin:9px 0 20px;letter-spacing:-.025em}
-.kc h2{font-size:29px;margin:26px 0 12px}
-.kc-hero,.kc-loading{height:clamp(140px,23vh,230px);background:var(--c-panel) center 52%/cover;border-radius:16px}
-.kc button,.kc summary,.kc a{cursor:pointer;min-height:44px}
-.kc a{text-decoration:underline;text-underline-offset:4px}
-.kc-action,.kc-row{width:100%;text-align:left;gap:16px;padding:17px 0;border-bottom:1px solid var(--c-line)}
-.kc button span{margin-left:auto}
-.kc .kc-action{background:var(--c-ink);color:var(--c-surface);border-radius:14px;padding:16px 20px;margin:14px 0;font-weight:500}
-.kc section{padding:18px 0;border-bottom:1px solid var(--c-line)}
-.kc section p{margin:10px 0;white-space:pre-line}
-.kc nav{position:fixed;inset:auto 0 0;margin:auto;max-width:540px;padding:10px 0 calc(10px + max(env(safe-area-inset-bottom),var(--tg-safe-area-inset-bottom,0px)));border-top:1px solid var(--c-line);background:var(--c-surface);z-index:20}
-.kc nav button{width:25%;font-size:11px;color:var(--c-muted)}
-.kc nav svg{width:22px;margin:0 auto 5px;fill:none;stroke:currentColor;stroke-width:1.45}
-.kc nav [aria-current]{color:var(--c-ink);font-weight:700}
-.kc nav [aria-current] svg{stroke-width:2}
-.kc dialog{position:fixed;inset:auto 0 0;width:min(100%,540px);max-width:100%;max-height:90dvh;margin:auto;padding:14px 22px calc(24px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--c-surface);color:inherit;overflow:auto}
-.kc dialog::backdrop{background:#1e202380}
-.kc-close{float:right;font-size:26px;width:44px}
-.kc label,.kc summary{display:block;font-size:14px;margin-top:15px}
-.kc summary{display:list-item}
-.kc input,.kc textarea{display:block;width:100%;padding:12px;border:1px solid var(--c-line);border-radius:10px;font-size:16px;margin-top:6px;background:var(--c-base)}
-.kc button:disabled{opacity:.55}
-@media(prefers-reduced-motion:no-preference){.kc-screen,.kc dialog[open]{animation:kc-in .18s ease-out}@keyframes kc-in{from{opacity:.3;transform:translateY(6px)}}}
+.kc {
+  max-width: 540px;
+  margin: auto;
+  padding: calc(
+      16px +
+        max(
+          env(safe-area-inset-top),
+          var(--tg-content-safe-area-inset-top, 0px)
+        )
+    )
+    22px 124px;
+  min-height: var(--tg-viewport-stable-height, 100dvh);
+  color: var(--c-ink);
+  background: var(--c-surface);
+  font:
+    15px/1.5 var(--font-body),
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.kc header,
+.kc-row,
+.kc-action,
+.kc nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kc header {
+  font: 600 23px var(--font-display);
+  letter-spacing: 0.085em;
+  border-bottom: 1px solid var(--c-line);
+  padding-bottom: 12px;
+  margin-bottom: 24px;
+}
+.kc small,
+.kc header button {
+  font: 500 11px var(--font-body);
+  letter-spacing: 0.1em;
+  color: var(--c-muted);
+}
+.kc header small {
+  margin: 0 auto 0 10px;
+}
+.kc h1,
+.kc h2 {
+  font:
+    500 40px/1.03 var(--font-display),
+    serif;
+  margin: 9px 0 20px;
+  letter-spacing: -0.025em;
+}
+.kc h2 {
+  font-size: 29px;
+  margin: 26px 0 12px;
+}
+.kc-hero,
+.kc-loading {
+  height: clamp(140px, 23vh, 230px);
+  background: var(--c-panel) center 52% / cover;
+  border-radius: 16px;
+}
+.kc button,
+.kc summary,
+.kc a {
+  cursor: pointer;
+  min-height: 44px;
+}
+.kc a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.kc-action,
+.kc-row {
+  width: 100%;
+  text-align: left;
+  gap: 16px;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--c-line);
+}
+.kc button span {
+  margin-left: auto;
+}
+.kc .kc-action {
+  background: var(--c-ink);
+  color: var(--c-surface);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin: 14px 0;
+  font-weight: 500;
+}
+.kc section {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--c-line);
+}
+.kc section p {
+  margin: 10px 0;
+  white-space: pre-line;
+}
+.kc nav {
+  position: fixed;
+  inset: auto 0 0;
+  margin: auto;
+  max-width: 540px;
+  padding: 10px 0
+    calc(
+      10px +
+        max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px))
+    );
+  border-top: 1px solid var(--c-line);
+  background: var(--c-surface);
+  z-index: 20;
+}
+.kc nav button {
+  width: 25%;
+  font-size: 11px;
+  color: var(--c-muted);
+}
+.kc nav svg {
+  width: 22px;
+  margin: 0 auto 5px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.45;
+}
+.kc nav [aria-current] {
+  color: var(--c-ink);
+  font-weight: 700;
+}
+.kc nav [aria-current] svg {
+  stroke-width: 2;
+}
+.kc dialog {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, 540px);
+  max-width: 100%;
+  max-height: 90dvh;
+  margin: auto;
+  padding: 14px 22px calc(24px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--c-surface);
+  color: inherit;
+  overflow: auto;
+}
+.kc dialog::backdrop {
+  background: #1e202380;
+}
+.kc-close {
+  float: right;
+  font-size: 26px;
+  width: 44px;
+}
+.kc label,
+.kc summary {
+  display: block;
+  font-size: 14px;
+  margin-top: 15px;
+}
+.kc summary {
+  display: list-item;
+}
+.kc input,
+.kc textarea {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  font-size: 16px;
+  margin-top: 6px;
+  background: var(--c-base);
+}
+.kc button:disabled {
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kc-screen,
+  .kc dialog[open] {
+    animation: kc-in 0.18s ease-out;
+  }
+  @keyframes kc-in {
+    from {
+      opacity: 0.3;
+      transform: translateY(6px);
+    }
+  }
+}
+.kc-hero {
+  position: relative;
+  overflow: hidden;
+}
