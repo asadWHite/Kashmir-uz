@@ -1,5 +1,6 @@
 "use client";
 
+import {usePathname} from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
 import { useCompare } from "./useLocalState";
@@ -13,7 +14,8 @@ export default function CompareWidget() {
   const { t } = useT();
   const [open, setOpen] = useState(false);
 
-  if (items.length === 0) return null;
+  const path = usePathname();
+  if (path === "/concierge" || items.length === 0) return null;
 
   const specs = [
     { key: "category", label: t("detail.category") },

@@ -1,4 +1,5 @@
 "use client";
+import ConciergeLink from "@/app/components/ConciergeLink";
 
 import Reveal from "./Reveal";
 import { useSettings, useT } from "./I18nProvider";
@@ -32,7 +33,8 @@ export default function LocationSection() {
               <div>
                 <dt className="eyebrow mb-1.5">{t("location.phone")}</dt>
                 <dd>
-                  <a href={settings.phoneHref} className="link-underline text-ink transition-colors hover:text-accent">
+                  <ConciergeLink kind="showroom" />
+              <a href={settings.phoneHref} className="link-underline text-ink transition-colors hover:text-accent">
                     {settings.phone}
                   </a>
                 </dd>

@@ -40,6 +40,7 @@ export default function AdminNav() {
     { href: "/admin/categories", label: ta("a.categories") },
     { href: "/admin/statistics", label: ta("a.statistics") },
     { href: "/admin/leads", label: ta("a.leads") },
+    { href: "/admin/concierge", label: "Concierge CRM" },
     { href: "/admin/messages", label: ta("a.messages") },
     { href: "/admin/faq", label: ta("a.faq") },
     { href: "/admin/settings", label: ta("a.settings") },

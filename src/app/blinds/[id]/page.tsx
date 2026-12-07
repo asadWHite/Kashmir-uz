@@ -1,3 +1,4 @@
+import ConciergeLink from "@/app/components/ConciergeLink";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -39,7 +40,8 @@ export default async function BlindPage({ params }: Props) {
             {product.category && <p className="eyebrow mb-4">{product.category}</p>}
             <h1 className="break-words font-display text-[clamp(2.3rem,5vw,4.2rem)] leading-[1.05]">{product.name}</h1>
             <p className="mt-5 max-w-prose whitespace-pre-line break-words text-muted">{product.description}</p>
-            <Link href="/#contact" className="btn btn-ghost mt-8">{translate(locale, "detail.contact")}</Link>
+            <ConciergeLink kind="blinds" id={product.id} />
+              <Link href="/#contact" className="btn btn-ghost mt-8">{translate(locale, "detail.contact")}</Link>
           </div>
         </div>
         {product.gallery.length > 0 && (

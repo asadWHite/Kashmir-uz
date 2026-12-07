@@ -1,4 +1,5 @@
 "use client";
+import ConciergeLink from "@/app/components/ConciergeLink";
 
 import MediaImage from "@/app/components/MediaImage";
 import { IMAGE_SIZES } from "@/lib/media";
@@ -268,7 +269,8 @@ export default function CurtainDetailClient({ curtain }: Props) {
 
           {/* CTAs */}
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href="#contact" className="btn btn-solid">{t("detail.contact")}</a>
+            <ConciergeLink kind="curtains" id={curtain.id} />
+              <a href="#contact" className="btn btn-solid">{t("detail.contact")}</a>
             <button
               type="button"
               onClick={() => toggle(curtain.id)}
