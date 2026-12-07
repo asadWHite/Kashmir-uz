@@ -167,7 +167,7 @@ export default function PublicTracker() {
 
   // Page views: initial load + every client-side navigation.
   useEffect(() => {
-    if (!pathname) return;
+    if (!pathname || pathname === "/concierge") return;
     if (pathname === "/admin" || pathname.startsWith("/admin/")) return;
     if (pathname.startsWith("/api/")) return;
 

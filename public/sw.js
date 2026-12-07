@@ -25,7 +25,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
 
   // Never cache admin pages or API routes.
-  if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/api")) {
+  if (url.pathname === "/concierge" || url.pathname.startsWith("/admin") || url.pathname.startsWith("/api")) {
     return;
   }
 

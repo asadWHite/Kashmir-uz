@@ -8,7 +8,7 @@ import { useT } from "./I18nProvider";
 export default function MobileContactCTA() {
   const { t } = useT();
   const pathname = usePathname();
-  if (pathname.startsWith("/admin")) return null;
+  if (pathname === "/concierge" || pathname.startsWith("/admin")) return null;
 
   return (
     <Link

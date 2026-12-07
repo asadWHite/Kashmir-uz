@@ -1,4 +1,5 @@
 "use client";
+import ConciergeLink from "@/app/components/ConciergeLink";
 
 import MediaImage from "@/app/components/MediaImage";
 import { IMAGE_SIZES } from "@/lib/media";
@@ -99,6 +100,7 @@ export default function InteriorDetailClient({
               )}
             </dl>
             <div className="mt-8 flex flex-wrap gap-3">
+              <ConciergeLink kind="interiors" id={id} />
               <Link href="/#contact" className="btn btn-solid">{t("detail.contact")}</Link>
               <a href={settings.telegramUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">Telegram</a>
               <a href={settings.phoneHref} className="btn btn-ghost">{settings.phone}</a>

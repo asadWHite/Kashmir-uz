@@ -1,4 +1,5 @@
 "use client";
+import ConciergeLink from "@/app/components/ConciergeLink";
 
 import { useState } from "react";
 import SocialLinks from "./SocialLinks";
@@ -75,6 +76,7 @@ export default function Contact() {
             <div className="mt-10 space-y-4">
               <p className="eyebrow">{t("contact.with")}</p>
               <SocialLinks settings={settings} />
+              <ConciergeLink kind="contact" />
               <a href={settings.phoneHref} className="group flex items-center gap-4 text-ink transition-colors hover:text-accent">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line transition-colors group-hover:border-ink">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
