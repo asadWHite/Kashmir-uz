@@ -39,12 +39,13 @@ export function copy(l: Lang) {
       "Maslahat,O‘lchov,Dizayner,Narx so‘rash,Salon|Совет,Замер,Дизайнер,Стоимость,Салон|Consult,Measure,Designer,Get a quote,Showroom",
     ).split(","),
     emphasis: t("birga tanlaymiz|для вашего дома|to your home"),
+    greeting: t("Assalomu alaykum|Здравствуйте|Hello"),
     welcome: t(
-      "Xonangizni tasvirlab bering yoki suratini yuboring. Dizaynerimiz sizga mos parda va matolarni tavsiya qiladi.|Расскажите о комнате или пришлите её фото. Наш дизайнер предложит ткани и фасоны штор для вашего интерьера.|Tell us about your room or share a photo. Our designer will suggest fabrics and curtain styles to suit your space.",
+      "Pardalarni birga tanlaymiz. Xonangiz suratini yuboring yoki o‘lchov uchun qulay vaqtni belgilang.\n\nQaysi xizmatdan boshlaymiz?|Давайте подберём шторы для вашего дома. Пришлите фото комнаты или выберите удобное время для замера.\n\nС чего начнём?|Let’s find curtains for your home. Share a photo of your room or suggest a time for a home measurement.\n\nWhere would you like to start?",
     ),
     chosen: t("Siz tanlagan model|Ваш выбор|Your selection"),
     open: t(
-      "Kashmir Concierge’ni ochish|Открыть Kashmir Concierge|Open Kashmir Concierge",
+      "Xizmatlarni ko‘rish|Посмотреть услуги|Explore services",
     ),
     consult: t("Maslahat olish|Получить консультацию|Book a consultation"),
     quote: t("Narxini so‘rash|Узнать стоимость|Request a quote"),

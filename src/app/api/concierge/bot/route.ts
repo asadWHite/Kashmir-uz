@@ -66,8 +66,8 @@ export async function POST(req: Request) {
     .slice(0, 48);
   const model = state.link?.product?.name;
   const welcome = [
-    t.hello + (name ? ", " + name : "") + "!",
-    model ? t.chosen + " · " + model : "",
+    t.greeting + (name ? ", " + name : "") + "!",
+    model ? t.chosen + " — " + model : "",
     model ? t.descriptions[state.link.service] : t.welcome,
   ]
     .filter(Boolean)

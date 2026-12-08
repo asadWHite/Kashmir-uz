@@ -741,3 +741,34 @@ body:has(.kc dialog[open]) {
     background: linear-gradient(#0007, transparent 23%, #0008 40%, #000a);
   }
 }
+.kc dialog.kc-languages {
+  inset: auto;
+  margin: 0;
+  padding: 4px 14px;
+  width: min(183px, 80vw);
+  max-height: 65dvh;
+  border-radius: 21px;
+  border: 1px solid #ffffff52;
+  box-shadow: inset 0 1px 1px #ffffff26, 0 10px 32px #0002;
+  color: white;
+  background: #1e2023;
+}
+.kc-languages::before { display: none; }
+.kc dialog.kc-languages::backdrop { background: transparent; }
+.kc-languages .kc-choice {
+  align-items: center;
+  padding: 12px 3px;
+  font-size: 14px;
+  border-color: #ffffff2b;
+}
+.kc-languages .kc-choice:last-child { border: none; }
+.kc-languages button:focus-visible { outline-color: white; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media not all and (prefers-reduced-transparency: reduce) {
+    .kc dialog.kc-languages {
+      background: linear-gradient(140deg, #ffffff19, transparent), #1e2023b8;
+      -webkit-backdrop-filter: blur(24px) saturate(150%);
+      backdrop-filter: blur(24px) saturate(150%);
+    }
+  }
+}

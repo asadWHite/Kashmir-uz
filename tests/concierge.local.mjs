@@ -179,6 +179,20 @@ try {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(700);
   await page.screenshot({ path: "/tmp/welcome.png" });
+  await page.locator(".kc-hero header button").click();
+  const menu = page.locator(".kc-languages[open]");
+  await menu.waitFor();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: "/tmp/lang.png" });
+  await page.mouse.click(300, 330);
+  await menu.waitFor({ state: "hidden" });
+  await page.locator(".kc-hero header button").click();
+  await menu.getByText("English").click();
+  await page.getByText("Book a consultation").waitFor();
+  await page.locator(".kc-hero header button").click();
+  await menu.getByText("O‘zbekcha").click();
+  await page.getByText("Maslahat olish").waitFor();
+  console.log("PASS anchored menu, outside tap and language changes");
   const shortcuts = page.locator(".kc-quick button");
   assert.equal(await shortcuts.count(), 4);
   for (const shortcut of await shortcuts.all()) {

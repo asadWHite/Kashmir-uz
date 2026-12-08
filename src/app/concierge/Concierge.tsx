@@ -170,7 +170,15 @@ export default function Concierge() {
   const brand = (
     <header>
       <button
-        onClick={() => languageSheet.current?.showModal()}
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          const menu = languageSheet.current;
+          if (!menu) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          menu.style.left = Math.max(8, rect.left) + "px";
+          menu.style.top = Math.max(8, rect.bottom + 6) + "px";
+          menu.showModal();
+        }}
         aria-label={t.language}
       >
         {l.toUpperCase()}
@@ -492,15 +500,14 @@ export default function Concierge() {
               </button>
             ))}
           </nav>
-          <dialog ref={languageSheet} aria-label={t.language}>
-            <button
-              className="kc-close"
-              aria-label={t.close}
-              onClick={() => languageSheet.current?.close()}
-            >
-              <Icon name="close" />
-            </button>
-            <h2>{t.language}</h2>
+          <dialog
+            className="kc-languages"
+            ref={languageSheet}
+            aria-label={t.language}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) event.currentTarget.close();
+            }}
+          >
             {choices}
           </dialog>
           <dialog
