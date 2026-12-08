@@ -206,6 +206,7 @@ export async function POST(req: Request) {
                       ? t.quote
                       : t.services[state.link.service]
                     : t.open,
+                  style: "primary",
                   web_app: {
                     url:
                       base +
@@ -215,7 +216,7 @@ export async function POST(req: Request) {
                 },
               ],
               ...(specialist
-                ? [[{ text: t.contact, url: s.telegramUrl }]]
+                ? [[{ text: t.contact, url: s.telegramUrl, style: "success" }]]
                 : []),
             ],
           };
