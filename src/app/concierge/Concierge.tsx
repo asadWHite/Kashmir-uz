@@ -1,4 +1,5 @@
 "use client";
+import { Steps } from "./Steps";
 import { Icon } from "./Icon";
 import Image from "next/image";
 import Script from "next/script";
@@ -55,12 +56,11 @@ export default function Concierge() {
     [service, choose] = useState(-1),
     [busy, lock] = useState(false),
     [error, fail] = useState(""),
-    [review, preview] = useState<FormData>(),
     [sent, confirm] = useState(0);
   const nonce = useRef(""),
     dialog = useRef<HTMLDialogElement>(null),
     languageSheet = useRef<HTMLDialogElement>(null);
-  const [files, setFiles] = useState<string[]>([]);
+
   const l = data?.customer.lang || "uz",
     t = copy(l);
   function problem(e: unknown, sending = false) {
@@ -98,12 +98,11 @@ export default function Concierge() {
   }
   function open(i: number) {
     fail("");
-    preview(undefined);
+
     confirm(0);
     if (i !== service) {
       nonce.current = crypto.randomUUID();
       choose(i);
-      setFiles([]);
     }
     dialog.current?.showModal();
     dialog.current?.scrollTo(0, 0);
@@ -111,8 +110,8 @@ export default function Concierge() {
     f.set("service", String(i));
     void call("select", f).catch(() => {});
   }
-  async function submit() {
-    if (!review || busy) return;
+  async function submit(review: FormData) {
+    if (busy) return;
     lock(true);
     fail("");
     try {
@@ -121,7 +120,7 @@ export default function Concierge() {
       const result = await call("submit", review);
       confirm(result.id);
       choose(-1);
-      preview(undefined);
+
       dialog.current?.close();
       navigate(2);
       await load();
@@ -137,11 +136,6 @@ export default function Concierge() {
   const selected = product?.name;
   const active = data?.requests.find((r) => r.status < 4);
   const person = data?.customer.name || data?.first || "";
-  const fields = [
-    "name",
-    "phone",
-    ...(service === 1 ? (["address", "day", "time"] as const) : []),
-  ] as const;
   const images = [
     "curtain-01",
     "interior-01",
@@ -505,7 +499,8 @@ export default function Concierge() {
             ref={languageSheet}
             aria-label={t.language}
             onClick={(event) => {
-              if (event.target === event.currentTarget) event.currentTarget.close();
+              if (event.target === event.currentTarget)
+                event.currentTarget.close();
             }}
           >
             {choices}
@@ -527,142 +522,17 @@ export default function Concierge() {
               <Icon name="close" />
             </button>
             {service >= 0 && (
-              <div className="kc-sheet-label">
-                <Icon name={serviceIcons[service]} />
-                <small>Kashmir Concierge</small>
-              </div>
-            )}
-            <h2 id="kc-service">{t.services[service]}</h2>
-            {selected && (
-              <div className="kc-model">
-                {product?.image && (
-                  <Image
-                    width={54}
-                    height={50}
-                    unoptimized
-                    src={product.image}
-                    alt=""
-                  />
-                )}
-                {selected}
-              </div>
-            )}
-            {!review && <p>{t.descriptions[service]}</p>}
-            {service === 4 && !review && salon}
-            <form
-              key={service}
-              hidden={!!review}
-              onSubmit={(e) => {
-                e.preventDefault();
-                fail("");
-                const f = new FormData(e.currentTarget);
-                if (
-                  !/^\+[1-9]\d{7,14}$/.test(
-                    String(f.get("phone")).replace(/[ ()-]/g, ""),
-                  )
-                )
-                  return fail(t.invalid);
-                const photos = f.getAll("photos") as File[];
-                if (photos.length > 2 || photos.some((p) => p.size > 1500000))
-                  return fail(t.photo + " · 2 × 1.5 MB");
-                preview(f);
-                dialog.current?.scrollTo(0, 0);
-              }}
-            >
-              {fields.map((k) => (
-                <label key={k}>
-                  {t[k]}
-                  <input
-                    required
-                    name={k}
-                    type={k === "day" ? "date" : k === "phone" ? "tel" : "text"}
-                    autoComplete={
-                      k === "name" ? "name" : k === "phone" ? "tel" : undefined
-                    }
-                    maxLength={80}
-                    placeholder={
-                      k === "phone"
-                        ? "+998 90 123 45 67"
-                        : k === "time"
-                          ? "10:00 – 13:00"
-                          : ""
-                    }
-                    defaultValue={
-                      k === "name"
-                        ? data.customer.name || data.first
-                        : k === "phone"
-                          ? data.customer.phone || ""
-                          : ""
-                    }
-                  />
-                </label>
-              ))}
-              <details>
-                <summary>
-                  <Icon name="plus" />
-                  {service === 3 ? t.extra : t.optional}
-                </summary>
-                {service === 3 && (
-                  <label>
-                    {t.size}
-                    <input name="size" maxLength={80} />
-                  </label>
-                )}
-                <label>
-                  {t.notes}
-                  <textarea name="notes" maxLength={800} rows={3} />
-                </label>
-                <label className="kc-file">
-                  <Icon name="photo" />
-                  <span>
-                    {files.length ? files.join(", ") : t.photo}
-                    <small>JPEG · PNG · WEBP　/　2 × 1.5 MB</small>
-                  </span>
-                  <input
-                    type="file"
-                    multiple
-                    name="photos"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) =>
-                      setFiles(Array.from(e.target.files || [], (f) => f.name))
-                    }
-                  />
-                </label>
-              </details>
-              {(service === 1 || service === 4) && <p>{t.wait}</p>}
-              <button className="kc-action">
-                {t.review}
-                <Icon name="arrow" />
-              </button>
-            </form>
-            {review && (
-              <section className="kc-review">
-                {[...review].map(([k, v], i) => {
-                  const val = typeof v === "string" ? v : v.name;
-                  return val ? (
-                    <p key={i}>
-                      <small>
-                        {k === "photos"
-                          ? t.photo
-                          : t[k as (typeof fields)[number]]}
-                      </small>
-                      {val}
-                    </p>
-                  ) : null;
-                })}
-                {(service === 1 || service === 4) && <p>{t.wait}</p>}
-                <button
-                  className="kc-edit"
-                  disabled={busy}
-                  onClick={() => preview(undefined)}
-                >
-                  {t.back}
-                </button>
-                <button className="kc-action" disabled={busy} onClick={submit}>
-                  {busy ? "…" : t.send}
-                  <Icon name="arrow" />
-                </button>
-              </section>
+              <Steps
+                selected={selected}
+                key={service}
+                service={service}
+                lang={l}
+                name={person}
+                phone={data.customer.phone || ""}
+                busy={busy}
+                send={submit}
+                salon={salon}
+              />
             )}
             {alert}
           </dialog>

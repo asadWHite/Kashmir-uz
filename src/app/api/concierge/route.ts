@@ -1,4 +1,4 @@
-import {dispatch} from "@/lib/concierge/inbox";
+import { dispatch } from "@/lib/concierge/inbox";
 import { pool } from "@/db";
 import { getSettings } from "@/lib/data";
 import { language } from "@/lib/concierge/copy";
@@ -50,7 +50,17 @@ export async function POST(req: Request) {
     const name = value("name"),
       phone = value("phone").replace(/[ ()-]/g, ""),
       nonce = value("nonce");
+    const coords = value("coordinates");
+    if (
+      coords &&
+      (service !== 1 ||
+        !/^-?\d{1,2}\.\d{6},-?\d{1,3}\.\d{6}$/.test(coords) ||
+        Math.abs(Number(coords.split(",")[0])) > 90 ||
+        Math.abs(Number(coords.split(",")[1])) > 180)
+    )
+      return fail(422);
     const details = {
+      ...(coords ? { map: "https://www.google.com/maps?q=" + coords } : {}),
       address: value("address"),
       day: value("day"),
       time: value("time"),
@@ -112,7 +122,7 @@ export async function POST(req: Request) {
       );
       return { id: r.id, history: h.rows[0].id };
     });
-    if (result.history) dispatch("request",result.id);
+    if (result.history) dispatch("request", result.id);
     if (result.history) await notify(result.history).catch(() => false);
     return Response.json({ id: result.id });
   }

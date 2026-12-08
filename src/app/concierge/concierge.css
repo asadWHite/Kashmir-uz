@@ -749,26 +749,187 @@ body:has(.kc dialog[open]) {
   max-height: 65dvh;
   border-radius: 21px;
   border: 1px solid #ffffff52;
-  box-shadow: inset 0 1px 1px #ffffff26, 0 10px 32px #0002;
+  box-shadow:
+    inset 0 1px 1px #ffffff26,
+    0 10px 32px #0002;
   color: white;
   background: #1e2023;
 }
-.kc-languages::before { display: none; }
-.kc dialog.kc-languages::backdrop { background: transparent; }
+.kc-languages::before {
+  display: none;
+}
+.kc dialog.kc-languages::backdrop {
+  background: transparent;
+}
 .kc-languages .kc-choice {
   align-items: center;
   padding: 12px 3px;
   font-size: 14px;
   border-color: #ffffff2b;
 }
-.kc-languages .kc-choice:last-child { border: none; }
-.kc-languages button:focus-visible { outline-color: white; }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+.kc-languages .kc-choice:last-child {
+  border: none;
+}
+.kc-languages button:focus-visible {
+  outline-color: white;
+}
+@supports (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
   @media not all and (prefers-reduced-transparency: reduce) {
     .kc dialog.kc-languages {
       background: linear-gradient(140deg, #ffffff19, transparent), #1e2023b8;
       -webkit-backdrop-filter: blur(24px) saturate(150%);
       backdrop-filter: blur(24px) saturate(150%);
     }
+  }
+}
+.kc dialog:has(.kc-flow) {
+  padding-top: 20px;
+}
+.kf-meta,
+.kf-option,
+.kf-review,
+.kf-times {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kf-meta {
+  min-height: 44px;
+  margin-right: 40px;
+  color: var(--c-muted);
+  font-size: 12px;
+}
+.kf-meta span {
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.kf-meta button {
+  width: 44px;
+  margin-left: -10px;
+  display: grid;
+  place-items: center;
+  transform: rotate(180deg);
+}
+.kf-track {
+  height: 3px;
+  background: var(--c-panel);
+  border-radius: 8px;
+  margin: 14px 0 26px;
+}
+.kf-track div {
+  background: var(--c-ink);
+  height: 100%;
+  border-radius: inherit;
+}
+.kc .kc-flow h2 {
+  font-size: clamp(30px, 8.7vw, 42px);
+  margin-bottom: 24px;
+  line-height: 1.08;
+  text-wrap: pretty;
+}
+.kc .kc-flow input:not([type="file"]),
+.kc .kc-flow textarea {
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--c-surface);
+  padding: 16px;
+  font-size: 17px;
+}
+.kc .kc-flow input[type="date"] {
+  height: 56px;
+}
+.kc .kc-flow p {
+  margin: 13px 0;
+}
+.kc .kc-flow .kc-action {
+  margin-top: 26px;
+}
+.kc .kf-option {
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: var(--c-surface);
+  padding: 18px 16px;
+  margin-top: 10px;
+  width: 100%;
+  text-align: left;
+}
+.kf-option svg:last-child,
+.kf-review svg {
+  margin-left: auto;
+  width: 16px;
+}
+.kf-review {
+  width: 100%;
+  text-align: left;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.kf-review span {
+  min-width: 0;
+}
+.kf-review small {
+  margin-bottom: 4px;
+}
+.kf-link {
+  display: block;
+  margin: 6px auto 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 14px;
+}
+.kf-times {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+.kf-times button {
+  background: var(--c-panel);
+  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: 24px;
+}
+.kc .kc-flow [aria-pressed="true"] {
+  background: var(--c-ink);
+  color: var(--c-surface);
+}
+.kc-mapbox {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  margin: 14px 0;
+  height: clamp(190px, 34dvh, 350px);
+}
+.kc-map {
+  height: 100%;
+  width: 100%;
+  color: #1e2023;
+}
+.kc-mapbox i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  background: #1e2023;
+  border: 4px solid white;
+  border-radius: 50% 50% 50% 0;
+  transform: translate(-50%, -100%) rotate(-45deg);
+  pointer-events: none;
+  z-index: 500;
+  box-shadow: 0 2px 12px #0005;
+}
+.kc-mapbox img {
+  object-fit: fill;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kf-track div {
+    transition: width 0.2s;
+  }
+  .kc-flow section {
+    animation: kc-enter 0.18s ease-out;
   }
 }

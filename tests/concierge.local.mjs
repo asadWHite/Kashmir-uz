@@ -152,6 +152,7 @@ try {
     .getByText("Personal consultation", { exact: false })
     .first()
     .click();
+  for (let i = 0; i < 2; i++) await page.locator(".kc-flow .kc-action").click();
   await page.getByRole("button", { name: /Review/ }).click();
   await page.getByText("Submit request", { exact: true }).click();
   await page
@@ -267,6 +268,76 @@ try {
   );
   console.log(
     "PASS CRM confirmation, private notes, mocked notification delivery",
+  );
+  const p = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    permissions: ["geolocation"],
+    geolocation: { latitude: 41.315, longitude: 69.285 },
+  });
+  p.setDefaultTimeout(6500);
+  await p.route("https://telegram.org/**", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body:
+        "window.Telegram={WebApp:{initData:" +
+        JSON.stringify(auth(44)) +
+        ",ready(){},expand(){},colorScheme:'light'}}",
+    }),
+  );
+  await p.route("https://tile.openstreetmap.org/**", (r) => r.abort());
+  await p.goto(base + "/concierge");
+  await p.locator(".kc-quick button").first().click();
+  const advance = () => p.locator(".kc-flow .kc-action").click();
+  const fill = async (key, value) => {
+    await p.locator('.kc-flow [name="' + key + '"]').fill(value);
+    await advance();
+  };
+  const click = (text) =>
+    p.getByRole("button", { name: text, exact: true }).click();
+  await fill("name", "TEST STEPS");
+  await fill("phone", "900000003");
+  await p.waitForTimeout(350);
+  await p.screenshot({ path: "/tmp/address.png" });
+  await click("Xaritadan tanlash");
+  await p.locator(".leaflet-container").click({ position: { x: 130, y: 100 } });
+  await p.locator(".kc-flow button[type=submit]:enabled").waitFor();
+  await click("Boshqa usul");
+  await click("Manzilni yozish");
+  await fill("address", "TEST street");
+  await click("Hovli");
+  await fill("house", "12A");
+  await p.locator("[name=day]").waitFor();
+  for (let i = 0; i < 3; i++) await click("Orqaga");
+  assert.equal(await p.locator("[name=address]").inputValue(), "TEST street");
+  await click("Boshqa usul");
+  await click("Hozirgi joylashuvim");
+  await p.getByText("41.315000,69.285000").waitFor();
+  await advance();
+  await click("Ko‘p qavatli uy");
+  await advance();
+  await fill("unit", "34");
+  await fill("day", "2030-12-12");
+  await click("09:00 – 12:00");
+  await advance();
+  await advance();
+  await advance();
+  await p.waitForTimeout(350);
+  await p.screenshot({ path: "/tmp/review.png" });
+  await p.locator(".kf-review").filter({ hasText: "12A" }).click();
+  await fill("house", "12B");
+  await p.locator(".kf-review").filter({ hasText: "12B" }).waitFor();
+  await advance();
+  await p.locator(".kc-confirm").waitFor();
+  const saved = (await db.query("select details from kc_requests where uid=44"))
+    .rows[0].details;
+  assert.ok(
+    saved.address.includes("12B") &&
+      saved.address.includes("34") &&
+      !saved.address.includes("street"),
+  );
+  assert.equal(saved.map, "https://www.google.com/maps?q=41.315000,69.285000");
+  console.log(
+    "PASS wizard, map tap with blocked tiles, manual address, house, back, mock GPS, apartment and review",
   );
 } finally {
   await browser.close();

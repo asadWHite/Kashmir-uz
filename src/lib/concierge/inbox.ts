@@ -68,7 +68,7 @@ async function privateGroup() {
     throw Error("Invalid destination");
 }
 const select = `select i.*,coalesce(c.name,l.name,r.name) customer,coalesce(c.phone,l.phone,r.phone) phone,
-l.telegram,l.room,l.interest,r.service,coalesce(c.message,l.message,r.details->>'notes') notes,
+l.telegram,l.room,l.interest,r.service,r.details,coalesce(c.message,l.message,r.details->>'notes') notes,
 k.product->>'name' product from manager_inbox i left join contact_messages c on c.id=i.contact_id
 left join leads l on l.id=i.lead_id left join kc_requests r on r.id=i.request_id left join kc_links k on k.id=r.link`;
 type Row = {
@@ -80,6 +80,13 @@ type Row = {
   room: string;
   interest: string;
   service: number;
+  details?: {
+    map?: string;
+    address?: string;
+    day?: string;
+    time?: string;
+    size?: string;
+  };
   notes: string;
   product: string;
   lang: string;
@@ -119,6 +126,17 @@ function payload(r: Row) {
     r.phone && "📞 Telefon: " + esc(r.phone),
     r.telegram && "Telegram: " + esc(r.telegram),
     "🪟 Xizmat: " + (copy("uz").services[r.service] || "Maslahat"),
+    r.details?.address && "Manzil: " + esc(r.details.address.slice(0, 550)),
+    r.details?.map &&
+    /^https:\/\/www\.google\.com\/maps\?q=[0-9.,-]+$/.test(r.details.map)
+      ? '<a href="' + r.details.map + '">📍 Xaritada ochish</a>'
+      : null,
+    r.details?.day &&
+      "Qulay vaqt: " +
+        esc(r.details.day) +
+        " · " +
+        esc(r.details.time?.slice(0, 80)),
+    r.details?.size && "O‘lcham: " + esc(r.details.size.slice(0, 80)),
     r.product && "Model: " + esc(r.product),
     r.interest && "Uslub: " + esc(r.interest),
     r.room && "Xona: " + esc(r.room),
@@ -141,7 +159,12 @@ function payload(r: Row) {
   const btn = (text: string, action: string) => ({
     text,
     callback_data: ["ki", r.id, r.version, action].join(":"),
-    style: action === "cancel" ? "danger" : action === "contact" ? "primary" : "success",
+    style:
+      action === "cancel"
+        ? "danger"
+        : action === "contact"
+          ? "primary"
+          : "success",
   });
   const rows = [];
   if (r.phone || r.telegram) rows.push([btn("📞 Bog‘lanish", "contact")]);
