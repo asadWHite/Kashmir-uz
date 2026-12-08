@@ -20,3 +20,9 @@ Run from a clean checkout after npm ci using bash tests/concierge-local.sh. Supp
 The initial screenshot caught a stale catalog cache after replacing the disposable database. The test now moves the old fetch cache aside and asserts the underlying product image ID and browser decoding. Screenshots are [home](home.png), [requests](requests.png) and [CRM](crm.png).
 
 No live Telegram, iOS, Android, end-to-end Vercel transaction, full locale matrix, load test or production release was verified. See KNOWN_LIMITATIONS.md.
+
+## December 8, 2026 · Concierge interface refresh
+
+A fresh webpack production build, TypeScript and targeted ESLint passed. The disposable PGlite run passed migration replay and schema checks with warnings about extra objects. A local Telegram mock rejected empty launch labels and handled both direct and product starts. Chromium covered product context, consultation, history, language changes, the 390 × 844 light layout, the 320 × 640 dark layout and all four destinations without horizontal overflow. CRM appointment confirmation, private note isolation and the existing login/session test passed. This run used simulated Telegram authentication and transport. It did not exercise physical devices or send customer messages.
+
+The new screenshots are linked in [Design system](DESIGN_SYSTEM.md). The test runner writes its screenshots to the temporary directory.

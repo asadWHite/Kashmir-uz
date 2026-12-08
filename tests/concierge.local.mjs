@@ -60,7 +60,7 @@ const entry = await fetch(base + "/api/concierge/start", {
 assert.equal(entry.status, 303);
 assert.ok(entry.headers.get("location"));
 const link = new URL(entry.headers.get("location")).searchParams.get("start");
-const start = (n, secret) =>
+const start = (n, secret, command = "/start " + link) =>
   fetch(base + "/api/concierge/bot", {
     method: "POST",
     headers: { "x-telegram-bot-api-secret-token": secret },
@@ -69,7 +69,7 @@ const start = (n, secret) =>
       message: {
         from: { id: 1 },
         chat: { id: 1, type: "private" },
-        text: "/start " + link,
+        text: command,
       },
     }),
   });
@@ -80,6 +80,7 @@ assert.equal(
   (await db.query("select * from kc_events where kind='start'")).rowCount,
   2,
 );
+assert.equal((await start(3, "local-dummy", "/start")).status, 200);
 assert.equal((await api(auth(2), { link })).status, 403);
 assert.equal(
   (await (await api(auth(1), { link })).json()).context.product.name,
@@ -143,9 +144,9 @@ try {
   await page.locator(".kc-hero img").evaluate((img) => img.decode());
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(950);
-  await page.screenshot({ path: "docs/concierge/home.png" });
+  await page.screenshot({ path: "/tmp/home.png" });
   await page.locator(".kc nav button").last().click();
-  await page.getByText("English", { exact: true }).click();
+  await page.getByRole("button", { name: "English", exact: true }).click();
   await page.getByText("Services", { exact: true }).click();
   await page
     .getByText("Personal consultation", { exact: false })
@@ -153,10 +154,58 @@ try {
     .click();
   await page.getByRole("button", { name: /Review/ }).click();
   await page.getByText("Submit request", { exact: true }).click();
-  await page.getByText(/Request received/).waitFor();
+  await page.locator(".kc-confirm").getByText(/Request received/).waitFor();
   await page.waitForTimeout(950);
-  await page.screenshot({ path: "docs/concierge/requests.png" });
+  await page.screenshot({ path: "/tmp/requests.png" });
   console.log("PASS language, consultation, history");
+  // Signed first visit, with no product and no history.
+  let mode = "light";
+  await page.route("https://telegram.org/**", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body:
+        "window.Telegram={WebApp:{initData:" +
+        JSON.stringify(auth(2)) +
+        ",ready(){},expand(){},colorScheme:" +
+        JSON.stringify(mode) +
+        "}}",
+    }),
+  );
+  await page.goto(base + "/concierge");
+  await page.locator(".kc-hero img").evaluate((img) => img.decode());
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: "/tmp/welcome.png" });
+  await page.locator(".kc-hero button.kc-action").click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: "/tmp/form.png" });
+  await page.locator("dialog[open] .kc-close").click();
+  await page.locator(".kc nav button").nth(1).click();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: "/tmp/services.png" });
+  await page.locator(".kc nav button").nth(2).click();
+  await page.getByText("Hali ariza yubormagansiz").waitFor();
+  await page.locator(".kc nav button").last().click();
+  await page.getByRole("button", { name: "Русский", exact: true }).click();
+  await page.getByText("Профиль", { exact: true }).waitFor();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: "/tmp/profile.png" });
+  mode = "dark";
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(base + "/concierge");
+  await page.locator(".kc-hero img").evaluate((img) => img.decode());
+  await page.waitForTimeout(550);
+  await page.screenshot({ path: "/tmp/dark.png" });
+  for (const n of [0, 1, 2, 3]) {
+    await page.locator(".kc nav button").nth(n).click();
+    await page.waitForTimeout(300);
+    assert.ok(
+      await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+    );
+  }
+  console.log(
+    "PASS empty history, Russian, dark appearance, narrow navigation",
+  );
   const login = await page.request.post(base + "/api/auth/login", {
     data: {
       email: process.env.ADMIN_EMAIL,
@@ -177,12 +226,12 @@ try {
   await form.locator("[name=reply]").fill("Confirmed");
   await form.locator("button").click();
   await page
-    .getByText(/Встреча назначена/)
+    .getByText(/Встреча подтверждена/)
     .filter({ visible: true })
     .first()
     .waitFor();
   await page.waitForTimeout(950);
-  await page.screenshot({ path: "docs/concierge/crm.png" });
+  await page.screenshot({ path: "/tmp/crm.png" });
   const history = await (await api(auth(1))).text();
   assert.ok(history.includes("Confirmed") && !history.includes("PRIVATE"));
   assert.equal(

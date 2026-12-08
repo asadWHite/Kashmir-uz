@@ -11,50 +11,94 @@ export function copy(l: Lang) {
       "Asosiy,Xizmatlar,Arizalarim,Profil|Главная,Услуги,Заявки,Профиль|Home,Services,My requests,Profile",
     ).split(","),
     services: t(
-      "Shaxsiy maslahat,Uyda o‘lchov,Dizayner maslahati,Narx so‘rovi,Salonga tashrif|Консультация,Выезд на замер,Помощь дизайнера,Расчёт стоимости,Визит в салон|Personal consultation,Home measurement,Design consultation,Request a quote,Showroom visit",
+      "Shaxsiy maslahat,Uyda o‘lchov,Dizayner bilan tanlov,Narxni aniqlash,Salonga tashrif|Личная консультация,Замер на дому,Подбор с дизайнером,Расчёт стоимости,Визит в салон|Personal consultation,Home measurement,Design consultation,Personal quote,Showroom visit",
     ).split(","),
+    descriptions: [
+      t(
+        "Xonangizga mos mato, rang va parda uslubini birga tanlaymiz.|Подберём ткань, оттенок и фасон штор для вашей комнаты.|We’ll help you choose the fabric, colour and cut for your room.",
+      ),
+      t(
+        "Mutaxassisimiz derazalarni o‘lchash uchun uyingizga keladi.|Наш специалист приедет к вам и снимет мерки.|A specialist will visit your home to measure your windows.",
+      ),
+      t(
+        "Xona suratini yuboring. Dizaynerimiz mebel va yorug‘likka mos matolarni tavsiya qiladi.|Пришлите фото комнаты. Дизайнер подберёт ткани с учётом мебели и освещения.|Share a photo of your room. Our designer will suggest fabrics to complement your furniture and natural light.",
+      ),
+      t(
+        "Tanlagan modelingiz uchun hisob-kitob tayyorlaymiz. O‘lchamlarni bilsangiz, yozib qoldiring.|Рассчитаем стоимость выбранной модели. Если знаете размеры, укажите их в заявке.|We’ll prepare a quote for your selection. Include approximate dimensions if you know them.",
+      ),
+      t(
+        "Salonda matolarni yaqindan ko‘rib, ranglarini tabiiy yorug‘likda solishtiring.|Рассмотрите фактуру тканей и сравните оттенки при дневном свете в нашем салоне.|Visit the showroom to feel the fabrics and compare colours in daylight.",
+      ),
+    ],
     status: t(
-      "Qabul qilindi,Ko‘rib chiqilmoqda,Bog‘lanildi,Uchrashuv belgilandi,Yakunlandi,Bekor qilindi|Получена,На рассмотрении,Связались,Встреча назначена,Завершена,Отменена|Submitted,Under review,Contacted,Appointment scheduled,Completed,Cancelled",
+      "Ariza qabul qilindi,Ko‘rib chiqilmoqda,Bog‘landik,Uchrashuv tasdiqlandi,Yakunlandi,Bekor qilindi|Заявка принята,На рассмотрении,Связались с вами,Встреча подтверждена,Завершена,Отменена|Request received,Under review,Contacted,Appointment confirmed,Completed,Cancelled",
     ).split(","),
-    hello: t("Salom|Здравствуйте|Hello"),
-    title: t(
-      "Go‘zal interyer suhbatdan boshlanadi.|Красивый интерьер начинается с беседы.|Exceptional interiors begin with a conversation.",
+    hello: t("Xush kelibsiz|Добро пожаловать|Welcome"),
+    title: t("Uyingizga mos|Шторы для|Curtains for"),
+    emphasis: t("pardalar|вашего дома|your home"),
+    welcome: t(
+      "Parda tanlashni suhbatdan boshlaymiz. Sizga mos matolarni tavsiya qilamiz, o‘lchov yoki salonga tashrif vaqtini kelishamiz.|Расскажите, какие шторы вы ищете. Поможем выбрать ткань, договоримся о замере или встрече в салоне.|Tell us about your windows. We’ll help you choose fabrics, arrange a home measurement or plan a showroom visit.",
     ),
-    open: t("Xizmatlarni ochish|Открыть услуги|Open services"),
-    contact: t(
-      "Mutaxassis bilan bog‘lanish|Связаться со специалистом|Contact a specialist",
+    chosen: t("Siz tanlagan model|Ваш выбор|Your selection"),
+    open: t("Xizmatni tanlash|Выбрать услугу|Explore services"),
+    consult: t("Maslahat olish|Получить консультацию|Book a consultation"),
+    quote: t("Narxini so‘rash|Узнать стоимость|Request a quote"),
+    contact: t("Mutaxassisga yozish|Написать специалисту|Message a specialist"),
+    showroom: t(
+      "Kashmir Decor saloni|Салон Kashmir Decor|Kashmir Decor showroom",
     ),
+    more: t("Barchasi|Все услуги|View all"),
     address: t("Manzil|Адрес|Address"),
-    day: t("Qulay sana|Желаемая дата|Preferred date"),
-    time: t("Qulay vaqt oralig‘i|Удобный интервал|Preferred time range"),
-    name: t("Ism|Имя|Name"),
-    phone: t(
-      "Xalqaro telefon raqami|Телефон с кодом страны|International phone number",
-    ),
-    notes: t("Izoh va istaklar|Пожелания|Notes and preferences"),
+    day: t("Qulay sana|Удобная дата|Preferred date"),
+    time: t("Qulay vaqt|Удобное время|Preferred time"),
+    name: t("Ismingiz|Ваше имя|Your name"),
+    phone: t("Telefon raqamingiz|Ваш телефон|Phone number"),
+    notes: t("Istaklaringiz|Ваши пожелания|Your preferences"),
     size: t("Taxminiy o‘lchamlar|Примерные размеры|Approximate dimensions"),
-    photo: t("Xona rasmlari|Фото комнаты|Room photos"),
-    optional: t("Ixtiyoriy|Необязательно|Optional"),
-    review: t("Tekshirish|Проверить|Review"),
-    send: t("Ariza yuborish|Отправить заявку|Submit request"),
-    back: t("Orqaga|Назад|Back"),
-    wait: t(
-      "Tashrif vaqtini mutaxassis tasdiqlaydi.|Время визита подтвердит специалист.|A specialist will confirm your visit.",
+    photo: t("Xona suratlari|Фото комнаты|Room photos"),
+    optional: t(
+      "Izoh yoki surat qo‘shish|Добавить пожелания или фото|Add notes or photos",
     ),
-    empty: t("Hali arizalar yo‘q|Заявок пока нет|No requests yet"),
+    extra: t(
+      "O‘lcham, izoh yoki surat qo‘shish|Добавить размеры, пожелания или фото|Add dimensions, notes or photos",
+    ),
+    review: t("Ma’lumotlarni tekshirish|Проверить данные|Review details"),
+    send: t("Arizani yuborish|Отправить заявку|Submit request"),
+    back: t("Tahrirlash|Изменить|Edit"),
+    close: t("Yopish|Закрыть|Close"),
+    wait: t(
+      "Tashrif vaqtini siz bilan kelishib olamiz.|Мы свяжемся с вами, чтобы согласовать время визита.|We’ll contact you to agree on a visit time.",
+    ),
+    empty: t("Hali ariza yubormagansiz|Пока нет заявок|No requests yet"),
+    historyHint: t(
+      "Bu yerda arizalaringiz, mutaxassis javobi va uchrashuv vaqti ko‘rinadi.|Здесь появятся ваши заявки, ответы специалиста и время встреч.|Your requests, specialist replies and appointments will appear here.",
+    ),
     error: t(
-      "Amal bajarilmadi. Ma’lumotlarni tekshirib, qayta urinib ko‘ring.|Проверьте данные и повторите попытку.|Check your details and try again.",
+      "Ma’lumotlarni yuklab bo‘lmadi. Qayta urinib ko‘ring.|Не удалось загрузить данные. Попробуйте ещё раз.|We couldn’t load your details. Please try again.",
+    ),
+    sendError: t(
+      "Ariza yuborilganini tasdiqlay olmadik. Ma’lumotlarni tekshirib, qayta urinib ko‘ring.|Не удалось подтвердить отправку. Проверьте данные и повторите попытку.|We couldn’t confirm your request. Check your details and try again.",
     ),
     login: t(
-      "Ilovani Telegram orqali qayta oching.|Откройте приложение заново в Telegram.|Reopen this app in Telegram.",
+      "Davom etish uchun Kashmir Concierge’ni Telegram’da oching.|Откройте Kashmir Concierge в Telegram, чтобы продолжить.|Open Kashmir Concierge in Telegram to continue.",
     ),
-    retry: t("Qayta urinish|Повторить|Retry"),
-    map: t("Xaritada ochish|На карте|Directions"),
-    sent: t("Arizangiz qabul qilindi|Заявка получена|Request received"),
+    retry: t("Qayta urinish|Повторить|Try again"),
+    map: t("Yo‘lni ko‘rish|Построить маршрут|Get directions"),
+    sent: t(
+      "Rahmat. Arizangizni oldik.|Спасибо, ваша заявка принята.|Thank you. Request received.",
+    ),
     invalid: t(
       "Raqamni + va mamlakat kodi bilan kiriting.|Начните номер с + и кода страны.|Start with + and your country code.",
     ),
     language: t("Til|Язык|Language"),
     refresh: t("Yangilash|Обновить|Refresh"),
+    reply: t("Mutaxassis javobi|Ответ специалиста|Specialist’s reply"),
+    appointment: t("Uchrashuv vaqti|Время встречи|Appointment"),
+    newRequest: t("Xizmat tanlash|Выбрать услугу|Choose a service"),
+    active: t("So‘nggi ariza|Текущая заявка|In progress"),
+    follow: t(
+      "Mutaxassisimiz siz bilan bog‘lanadi.|Наш специалист свяжется с вами.|A specialist will be in touch.",
+    ),
+    call: t("Qo‘ng‘iroq qilish|Позвонить|Call the showroom"),
   };
 }

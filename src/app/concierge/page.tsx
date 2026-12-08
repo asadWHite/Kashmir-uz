@@ -1,3 +1,4 @@
+import "@fontsource/cormorant-garamond/500-italic.css";
 import Concierge from "./Concierge";
 export const metadata = {
   title: "Kashmir Concierge",

@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     const link = uuid(arg || "")
       ? (
           await c.query(
-            "update kc_links set uid=$1 where id=$2 and (uid is null or uid=$1) and created>now()-interval '7 days' returning id,product",
+            "update kc_links set uid=$1 where id=$2 and (uid is null or uid=$1) and created>now()-interval '7 days' returning id,product,service",
             [uid, arg],
           )
         ).rows[0]
@@ -61,23 +61,35 @@ export async function POST(req: Request) {
   const info = [s.address, s.workingHours, s.phone, s.mapsHref]
     .filter(Boolean)
     .join("\n");
+  const name = String(m.from.first_name || "")
+    .replace(/[\r\n]/g, " ")
+    .slice(0, 48);
+  const model = state.link?.product?.name;
+  const welcome = [
+    t.hello + (name ? ", " + name : "") + "!",
+    model ? t.chosen + " · " + model : "",
+    t.welcome,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  const contact = s.telegramUrl
+    .split(/[?#]/)[0]
+    .replace(/\/$/, "")
+    .toLowerCase();
+  const specialist =
+    /^https:\/\/t\.me\//.test(contact) &&
+    contact !==
+      "https://t.me/" + process.env.NEXT_PUBLIC_CONCIERGE_BOT?.toLowerCase();
   const text =
     cmd === "/language"
       ? t.language
       : cmd === "/showroom"
         ? info
         : cmd === "/contact"
-          ? [s.phone, s.telegramUrl].join("\n")
-          : [
-              "Kashmir Concierge",
-              state.link?.product?.name,
-              t.title,
-              "/language · " + t.language,
-              "/showroom · " + t.services[4],
-              "/contact · " + t.contact,
-            ]
+          ? [t.contact, s.phone, specialist ? s.telegramUrl : ""]
               .filter(Boolean)
-              .join("\n");
+              .join("\n")
+          : welcome;
   const keyboard =
     cmd === "/language"
       ? { keyboard: [choice], one_time_keyboard: true, resize_keyboard: true }
@@ -85,7 +97,11 @@ export async function POST(req: Request) {
           inline_keyboard: [
             [
               {
-                text: t.open,
+                text: model
+                  ? state.link.service === 3
+                    ? t.quote
+                    : t.services[state.link.service]
+                  : t.open,
                 web_app: {
                   url:
                     base +
@@ -94,14 +110,17 @@ export async function POST(req: Request) {
                 },
               },
             ],
-            ...(/^https:\/\/t\.me\//.test(s.telegramUrl)
-              ? [[{ text: t.contact, url: s.telegramUrl }]]
-              : []),
+            ...(specialist ? [[{ text: t.contact, url: s.telegramUrl }]] : []),
           ],
         };
   if (
     !base?.startsWith("https://") ||
-    !(await send(uid, text, keyboard).catch(() => false))
+    !(await send(
+      uid,
+      text,
+      keyboard,
+      cmd === "/start" && !model ? base + "/assets/hero.jpg" : undefined,
+    ).catch(() => false))
   ) {
     await pool.query("delete from kc_events where update_id=$1", [update]);
     return new Response(null, { status: 503 });

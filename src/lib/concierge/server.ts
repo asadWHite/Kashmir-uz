@@ -33,7 +33,33 @@ export async function limit(key: string, max: number) {
   );
   return r.rows[0].hits <= max;
 }
-export async function send(uid: string, text: string, keyboard?: unknown) {
+export async function send(
+  uid: string,
+  text: string,
+  keyboard?: unknown,
+  photo?: string,
+) {
+  // Text fallback keeps the launch button available if Telegram rejects the image.
+  if (photo) {
+    const image = await fetch(
+      "https://api.telegram.org/bot" +
+        process.env.TELEGRAM_BOT_TOKEN +
+        "/sendPhoto",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: uid,
+          photo,
+          caption: text,
+          reply_markup: keyboard,
+        }),
+        signal: AbortSignal.timeout(6000),
+      },
+    );
+    if (image.ok) return (await image.json()).ok;
+    if (image.status !== 400) return false;
+  }
   const res = await fetch(
     "https://api.telegram.org/bot" +
       process.env.TELEGRAM_BOT_TOKEN +
@@ -59,13 +85,27 @@ export async function notify(id: number) {
   const ok = await send(
     h.uid,
     [
-      "#" + h.request + " · " + t.services[h.service],
+      t.services[h.service] + "  ·  № " + h.request,
       t.status[h.status],
-      h.appointment,
-      h.reply,
+      h.appointment
+        ? t.appointment + " · " + h.appointment.replace("T", " ")
+        : "",
+      h.reply || (h.status === 0 ? t.follow : ""),
     ]
       .filter(Boolean)
-      .join("\n"),
+      .join("\n\n"),
+    origin()
+      ? {
+          inline_keyboard: [
+            [
+              {
+                text: t.nav[2],
+                web_app: { url: origin() + "/concierge?tab=requests" },
+              },
+            ],
+          ],
+        }
+      : undefined,
   ).catch(() => false);
   await pool.query("update kc_history set delivery=$2 where id=$1", [
     id,
