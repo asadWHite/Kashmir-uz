@@ -154,7 +154,10 @@ try {
     .click();
   await page.getByRole("button", { name: /Review/ }).click();
   await page.getByText("Submit request", { exact: true }).click();
-  await page.locator(".kc-confirm").getByText(/Request received/).waitFor();
+  await page
+    .locator(".kc-confirm")
+    .getByText(/Request received/)
+    .waitFor();
   await page.waitForTimeout(950);
   await page.screenshot({ path: "/tmp/requests.png" });
   console.log("PASS language, consultation, history");
@@ -176,6 +179,15 @@ try {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(700);
   await page.screenshot({ path: "/tmp/welcome.png" });
+  const shortcuts = page.locator(".kc-quick button");
+  assert.equal(await shortcuts.count(), 4);
+  for (const shortcut of await shortcuts.all()) {
+    const title = await shortcut.getAttribute("aria-label");
+    await shortcut.click();
+    await page.getByRole("dialog", { name: title, exact: true }).waitFor();
+    await page.locator("dialog[open] .kc-close").click();
+  }
+  console.log("PASS four service shortcuts open the matching sheet");
   await page.locator(".kc-hero button.kc-action").click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: "/tmp/form.png" });

@@ -68,7 +68,7 @@ export async function POST(req: Request) {
   const welcome = [
     t.hello + (name ? ", " + name : "") + "!",
     model ? t.chosen + " · " + model : "",
-    t.welcome,
+    model ? t.descriptions[state.link.service] : t.welcome,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -119,7 +119,7 @@ export async function POST(req: Request) {
       uid,
       text,
       keyboard,
-      cmd === "/start" && !model ? base + "/assets/hero.jpg" : undefined,
+      cmd === "/start" && !model ? base + "/assets/interior-03.jpg" : undefined,
     ).catch(() => false))
   ) {
     await pool.query("delete from kc_events where update_id=$1", [update]);

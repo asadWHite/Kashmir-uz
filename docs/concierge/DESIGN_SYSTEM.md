@@ -6,6 +6,6 @@ The mobile surface caps at 540 CSS pixels. Four fixed navigation buttons respect
 
 ## Concierge refresh
 
-The home screen pairs the selected website product with its service action. Direct launches use the existing studio photograph. The two-column service grid and full service list use the site's own photography. Cormorant Garamond italic accents the second line of the headline. The four destinations use a floating navigation bar with a distinct selected state. Blur is limited to navigation and controls over photography, with solid navigation when blur is unavailable or reduced transparency is requested. Inputs and review sheets stay opaque.
+The home screen pairs the selected website product with its service action. Direct launches use the existing studio photograph. The cover fills the stable Telegram viewport. Four icon shortcuts open the remaining services directly. The full service list pairs each service with a photograph from the website. Cormorant Garamond italic accents the second line of the headline. The four destinations use a fixed bottom navigation bar with a distinct selected state. Blur is limited to navigation and controls over photography, with solid navigation when blur is unavailable or reduced transparency is requested. Inputs and review sheets stay opaque.
 
 [Home](welcome.png) · [Services](services.png) · [Consultation](form.png) · [Narrow dark appearance](dark.png)

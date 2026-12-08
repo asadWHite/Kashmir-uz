@@ -149,8 +149,16 @@ export default function Concierge() {
     "curtain-02",
     "about",
   ];
-  const navIcons = ["home", "services", "requests", "person"] as const;
+  const navIcons = ["home", "folds", "requests", "person"] as const;
+  const serviceIcons = [
+    "advice",
+    "window",
+    "swatches",
+    "estimate",
+    "studio",
+  ] as const;
   function navigate(i: number) {
+    if (i !== 2) confirm(0);
     go(i);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -225,7 +233,7 @@ export default function Concierge() {
       />
     );
   }
-  function card(r: Item, compact = false) {
+  function card(r: Item) {
     const details = (
       <>
         <div className="kc-between">
@@ -238,11 +246,12 @@ export default function Concierge() {
               timeZone: "Asia/Tashkent",
             })}
           </small>
-          {compact && <Icon name="next" />}
         </div>
         <h2>{t.services[r.service]}</h2>
         {r.product?.name && <p>{r.product.name}</p>}
-        <span className="kc-status">{t.status[r.status]}</span>
+        {!(sent && String(sent) === String(r.id) && r.status === 0) && (
+          <span className="kc-status">{t.status[r.status]}</span>
+        )}
         {r.appointment && (
           <p className="kc-message">
             <small>{t.appointment}</small>
@@ -260,7 +269,7 @@ export default function Concierge() {
             · {l === "uz" ? "Toshkent" : l === "ru" ? "Ташкент" : "Tashkent"}
           </p>
         )}
-        {r.reply && !compact && (
+        {r.reply && (
           <p className="kc-message">
             <small>{t.reply}</small>
             {r.reply}
@@ -268,17 +277,7 @@ export default function Concierge() {
         )}
       </>
     );
-    return compact ? (
-      <button
-        className="kc-card"
-        onClick={() => {
-          navigate(2);
-          void load();
-        }}
-      >
-        {details}
-      </button>
-    ) : (
+    return (
       <article className="kc-card" key={r.id}>
         {details}
       </article>
@@ -295,11 +294,11 @@ export default function Concierge() {
       {!data ? (
         <div className="kc-intro">
           <Image
-            src="/assets/curtain-01.jpg"
+            src="/assets/interior-03.jpg"
             fill
             alt=""
             priority
-            sizes="540px"
+            unoptimized
           />
           {mark}
           {error ? (
@@ -334,16 +333,31 @@ export default function Concierge() {
           <div key={tab} className="kc-screen">
             {tab === 0 && (
               <>
-                <div className="kc-hero">
+                <div
+                  className="kc-hero"
+                  data-product={selected ? "true" : undefined}
+                >
                   <Image
                     fill
                     priority
                     unoptimized
                     alt={selected || ""}
-                    src={product?.image || "/assets/hero.jpg"}
+                    src={product?.image || "/assets/interior-03.jpg"}
                   />
                   {brand}
                   <div className="kc-caption">
+                    {active && (
+                      <button
+                        className="kc-live"
+                        onClick={() => {
+                          navigate(2);
+                          void load();
+                        }}
+                      >
+                        № {active.id} · {t.status[active.status]}{" "}
+                        <Icon name="next" />
+                      </button>
+                    )}
                     <div className="kc-kicker">
                       {selected
                         ? t.chosen
@@ -351,8 +365,8 @@ export default function Concierge() {
                     </div>
                     <h1>
                       {selected ||
-                        (primary === 4 ? (
-                          t.services[4]
+                        (primary !== 0 ? (
+                          t.services[primary]
                         ) : (
                           <>
                             {t.title}
@@ -368,33 +382,28 @@ export default function Concierge() {
                           : t.services[primary]}
                       <Icon name="arrow" />
                     </button>
+                    <div
+                      className="kc-quick"
+                      role="group"
+                      aria-label={t.nav[1]}
+                    >
+                      {t.services.map(
+                        (label, i) =>
+                          i !== primary && (
+                            <button
+                              key={i}
+                              aria-label={label}
+                              onClick={() => open(i)}
+                            >
+                              <Icon name={serviceIcons[i]} />
+                              <span>{t.shortcuts[i]}</span>
+                            </button>
+                          ),
+                      )}
+                    </div>
                   </div>
                 </div>
-                <div className="kc-wrap">
-                  {active && card(active, true)}
-                  <div className="kc-between kc-section">
-                    <h2>{t.nav[1]}</h2>
-                    <button onClick={() => navigate(1)}>
-                      {t.more}
-                      <Icon name="arrow" />
-                    </button>
-                  </div>
-                  <div className="kc-grid">
-                    {t.services.map(
-                      (label, i) =>
-                        i !== primary && (
-                          <button key={i} onClick={() => open(i)}>
-                            <div className="kc-tile">{picture(i)}</div>
-                            <span>
-                              {label}
-                              <Icon name="external" />
-                            </span>
-                          </button>
-                        ),
-                    )}
-                  </div>
-                  {salon}
-                </div>
+                <div className="kc-wrap">{salon}</div>
               </>
             )}
             {tab === 1 && (
@@ -407,7 +416,7 @@ export default function Concierge() {
                       <h2>{label}</h2>
                       <p>{t.descriptions[i]}</p>
                     </div>
-                    <Icon name="next" />
+                    <Icon name="external" />
                   </button>
                 ))}
                 {salon}
@@ -468,7 +477,7 @@ export default function Concierge() {
               </div>
             )}
           </div>
-          <nav>
+          <nav className={tab === 0 ? "kc-overlay" : undefined}>
             {t.nav.map((label, i) => (
               <button
                 key={i}
@@ -510,7 +519,12 @@ export default function Concierge() {
             >
               <Icon name="close" />
             </button>
-            <small>Kashmir Concierge</small>
+            {service >= 0 && (
+              <div className="kc-sheet-label">
+                <Icon name={serviceIcons[service]} />
+                <small>Kashmir Concierge</small>
+              </div>
+            )}
             <h2 id="kc-service">{t.services[service]}</h2>
             {selected && (
               <div className="kc-model">

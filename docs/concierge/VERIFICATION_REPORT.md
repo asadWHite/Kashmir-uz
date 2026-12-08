@@ -26,3 +26,7 @@ No live Telegram, iOS, Android, end-to-end Vercel transaction, full locale matri
 A fresh webpack production build, TypeScript and targeted ESLint passed. The disposable PGlite run passed migration replay and schema checks with warnings about extra objects. A local Telegram mock rejected empty launch labels and handled both direct and product starts. Chromium covered product context, consultation, history, language changes, the 390 × 844 light layout, the 320 × 640 dark layout and all four destinations without horizontal overflow. CRM appointment confirmation, private note isolation and the existing login/session test passed. This run used simulated Telegram authentication and transport. It did not exercise physical devices or send customer messages.
 
 The new screenshots are linked in [Design system](DESIGN_SYSTEM.md). The test runner writes its screenshots to the temporary directory.
+
+## December 8, 2026 · Full-screen design
+
+The local test now opens all four cover shortcuts, checks each dialog against the service name and closes it. Both test runs passed including product context, consultation, CRM and existing authentication checks. The final build used the isolated fixture runner, which starts the local database after compilation. Static generation logged connection-refused warnings before database startup. TypeScript, the build and targeted ESLint passed. The linked [screenshots](DESIGN_SYSTEM.md) use test data and simulated Telegram. Physical devices and live Telegram delivery were outside this run.
