@@ -30,3 +30,7 @@ The new screenshots are linked in [Design system](DESIGN_SYSTEM.md). The test ru
 ## December 8, 2026 · Full-screen design
 
 The local test now opens all four cover shortcuts, checks each dialog against the service name and closes it. Both test runs passed including product context, consultation, CRM and existing authentication checks. The final build used the isolated fixture runner, which starts the local database after compilation. Static generation logged connection-refused warnings before database startup. TypeScript, the build and targeted ESLint passed. The linked [screenshots](DESIGN_SYSTEM.md) use test data and simulated Telegram. Physical devices and live Telegram delivery were outside this run.
+
+## Unified manager inbox
+
+Local Chromium and the isolated database exercised all three website confirmation languages, duplicate contact POSTs, a Telegram username lead, signed Mini App requests, private bot contact replay, failed delivery and authenticated retry, competing managers, unauthorized user and wrong message, completion, cancellation and CRM synchronization. Telegram HTTP responses were mocked. Existing session and admin tests passed. The local build logs database connection warnings because the fixture starts after compilation. The isolated Neon preview branch accepted migration 0007 with three triggers and no historical leads queued. See [manager operations](MANAGER_INBOX.md) for scheduling and delivery limitations. No real group delivery or physical Telegram device test is claimed.

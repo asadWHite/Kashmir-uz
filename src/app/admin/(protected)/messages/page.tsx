@@ -14,12 +14,12 @@ type Message = {
   createdAt: string;
 };
 
-const STATUSES = ["new", "contacted", "closed"];
+const STATUSES = ["new", "contacted", "in_progress", "converted", "closed"];
 const STATUS_LABELS: Record<string, string> = {
   all: "Все",
   new: "Новые",
   contacted: "Связались",
-  closed: "Закрыто",
+  in_progress: "В работе", converted: "Завершено", closed: "Отменено",
 };
 
 export default function MessagesAdmin() {

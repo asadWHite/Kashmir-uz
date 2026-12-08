@@ -1,3 +1,4 @@
+import { callback, dispatch } from "@/lib/concierge/inbox";
 import { pool } from "@/db";
 import { equal, uuid } from "@/lib/concierge/security";
 import { copy, language, languages } from "@/lib/concierge/copy";
@@ -11,20 +12,105 @@ export async function POST(req: Request) {
     )
   )
     return new Response(null, { status: 403 });
-  const { message: m, update_id: update } = await req.json();
+  const data = await req.json().catch(() => null);
+  if (!data || typeof data !== "object")
+    return new Response(null, { status: 400 });
+  const { message: m, update_id: update, callback_query: q } = data;
   const ok = () => new Response("ok");
+  if (q) {
+    try {
+      await callback(q);
+    } catch {
+      console.warn("Manager callback deferred");
+      return new Response(null, { status: 503 });
+    }
+    return ok();
+  }
+  // Only reveal the current chat ID, never IDs of other group members.
+  const target = "/id@" + process.env.NEXT_PUBLIC_CONCIERGE_BOT?.toLowerCase();
+  if (
+    Number.isSafeInteger(m?.chat?.id) &&
+    Number.isSafeInteger(update) &&
+    !m.from?.is_bot &&
+    ((m.chat.type === "private" &&
+      m.from?.id === m.chat.id &&
+      m.text === "/id") ||
+      (["group", "supergroup"].includes(m.chat.type) &&
+        !m.chat.username &&
+        String(m.text).toLowerCase() === target))
+  ) {
+    if (await limit("id" + m.chat.id, 5))
+      await send(String(m.chat.id), "ID · " + m.chat.id).catch(() => false);
+    return ok();
+  }
   if (
     m?.chat?.type !== "private" ||
     m.from?.id !== m.chat.id ||
     !Number.isSafeInteger(update) ||
-    !m.text
+    (!m.text && !m.contact)
   )
     return ok();
   const uid = String(m.chat.id),
     [cmd, arg] = String(m.text).split(" ");
+  if (m.contact) {
+    if (m.contact.user_id !== m.from.id || !(await limit("submit" + uid, 5)))
+      return ok();
+    const phone =
+      "+" +
+      String(m.contact.phone_number)
+        .replace(/^\+/, "")
+        .replace(/[ ()-]/g, "");
+    const name = String(m.from.first_name || "")
+      .trim()
+      .slice(0, 80);
+    if (!name || !/^\+[1-9]\d{7,14}$/.test(phone)) return ok();
+    const result = await transaction(async (c) => {
+      const once = await c.query(
+        "insert into kc_events(kind,update_id) values('command',$1) on conflict do nothing",
+        [update],
+      );
+      if (!once.rowCount) return;
+      const user = (
+        await c.query(
+          "update kc_customers set request_until=null,name=$2,phone=$3 where uid=$1 and request_until>now() returning lang",
+          [uid, name, phone],
+        )
+      ).rows[0];
+      if (!user) return;
+      await c.query("select set_config('kashmir.channel','bot',true)");
+      const r = (
+        await c.query(
+          "insert into kc_requests(uid,nonce,service,name,phone,details) values($1,gen_random_uuid(),0,$2,$3,'{}') returning id",
+          [uid, name, phone],
+        )
+      ).rows[0];
+      const h = (
+        await c.query(
+          "insert into kc_history(request,status) values($1,0) returning id",
+          [r.id],
+        )
+      ).rows[0];
+      return { id: r.id, history: h.id, lang: language(user.lang) };
+    });
+    if (result) {
+      dispatch("request", result.id);
+      const t = copy(result.lang);
+      const sent = await send(uid, t.sent + " " + t.follow, {
+        remove_keyboard: true,
+      }).catch(() => false);
+      if (sent)
+        await pool.query("update kc_history set delivery='sent' where id=$1", [
+          result.history,
+        ]);
+    }
+    return ok();
+  }
   const choice = ["🇺🇿 O‘zbekcha", "🇷🇺 Русский", "🇬🇧 English"];
   const lang = languages[choice.indexOf(m.text)];
-  if (!lang && !["/start", "/language", "/showroom", "/contact"].includes(cmd))
+  if (
+    !lang &&
+    !["/start", "/request", "/language", "/showroom", "/contact"].includes(cmd)
+  )
     return ok();
   if (!(await limit("bot" + uid, 20))) return ok();
   const state = await transaction(async (c) => {
@@ -39,6 +125,16 @@ export async function POST(req: Request) {
         [uid, lang || null],
       )
     ).rows[0].lang;
+    if (cmd === "/request")
+      await c.query(
+        "update kc_customers set request_until=now()+interval '10 minutes' where uid=$1",
+        [uid],
+      );
+    else
+      await c.query(
+        "update kc_customers set request_until=null where uid=$1 and request_until is not null",
+        [uid],
+      );
     const link = uuid(arg || "")
       ? (
           await c.query(
@@ -81,38 +177,48 @@ export async function POST(req: Request) {
     contact !==
       "https://t.me/" + process.env.NEXT_PUBLIC_CONCIERGE_BOT?.toLowerCase();
   const text =
-    cmd === "/language"
-      ? t.language
-      : cmd === "/showroom"
-        ? info
-        : cmd === "/contact"
-          ? [t.contact, s.phone, specialist ? s.telegramUrl : ""]
-              .filter(Boolean)
-              .join("\n")
-          : welcome;
+    cmd === "/request"
+      ? t.sharePrompt
+      : cmd === "/language"
+        ? t.language
+        : cmd === "/showroom"
+          ? info
+          : cmd === "/contact"
+            ? [t.contact, s.phone, specialist ? s.telegramUrl : ""]
+                .filter(Boolean)
+                .join("\n")
+            : welcome;
   const keyboard =
-    cmd === "/language"
-      ? { keyboard: [choice], one_time_keyboard: true, resize_keyboard: true }
-      : {
-          inline_keyboard: [
-            [
-              {
-                text: model
-                  ? state.link.service === 3
-                    ? t.quote
-                    : t.services[state.link.service]
-                  : t.open,
-                web_app: {
-                  url:
-                    base +
-                    "/concierge" +
-                    (state.link ? "?link=" + state.link.id : ""),
+    cmd === "/request"
+      ? {
+          keyboard: [[{ text: t.share, request_contact: true }]],
+          one_time_keyboard: true,
+          resize_keyboard: true,
+        }
+      : cmd === "/language"
+        ? { keyboard: [choice], one_time_keyboard: true, resize_keyboard: true }
+        : {
+            inline_keyboard: [
+              [
+                {
+                  text: model
+                    ? state.link.service === 3
+                      ? t.quote
+                      : t.services[state.link.service]
+                    : t.open,
+                  web_app: {
+                    url:
+                      base +
+                      "/concierge" +
+                      (state.link ? "?link=" + state.link.id : ""),
+                  },
                 },
-              },
+              ],
+              ...(specialist
+                ? [[{ text: t.contact, url: s.telegramUrl }]]
+                : []),
             ],
-            ...(specialist ? [[{ text: t.contact, url: s.telegramUrl }]] : []),
-          ],
-        };
+          };
   if (
     !base?.startsWith("https://") ||
     !(await send(

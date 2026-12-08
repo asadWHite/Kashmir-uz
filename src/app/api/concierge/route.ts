@@ -1,3 +1,4 @@
+import {dispatch} from "@/lib/concierge/inbox";
 import { pool } from "@/db";
 import { getSettings } from "@/lib/data";
 import { language } from "@/lib/concierge/copy";
@@ -111,6 +112,7 @@ export async function POST(req: Request) {
       );
       return { id: r.id, history: h.rows[0].id };
     });
+    if (result.history) dispatch("request",result.id);
     if (result.history) await notify(result.history).catch(() => false);
     return Response.json({ id: result.id });
   }

@@ -1,7 +1,7 @@
 "use client";
 import ConciergeLink from "@/app/components/ConciergeLink";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import SocialLinks from "./SocialLinks";
 import Reveal from "./Reveal";
 import { useSettings, useT } from "./I18nProvider";
@@ -9,7 +9,8 @@ import { useSettings, useT } from "./I18nProvider";
 type Status = "idle" | "submitting" | "success" | "error";
 
 export default function Contact() {
-  const { t } = useT();
+  const { t, locale } = useT();
+  const key = useRef("");
   const settings = useSettings();
   const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setErrorMsg] = useState("");
@@ -22,7 +23,10 @@ export default function Contact() {
     setStatus("submitting");
     setErrorMsg("");
     const form = new FormData(formEl);
+    key.current ||= crypto.randomUUID();
     const payload = {
+      nonce: key.current,
+      lang: locale,
       name: String(form.get("name") || ""),
       phone: String(form.get("phone") || ""),
       message: String(form.get("message") || ""),
@@ -40,10 +44,11 @@ export default function Contact() {
         const data = await res.json();
         if (res.ok && data.ok) {
           setStatus("success");
+          key.current = "";
           formEl.reset();
           return;
         }
-        lastError = data.error || t("form.error");
+        lastError = res.status === 422 ? t("lead.phone") + " (+998 90 123 45 67)" : t("form.error");
         break; // server responded with error — don't retry
       } catch {
         lastError = t("form.error");
@@ -92,7 +97,6 @@ export default function Contact() {
         <Reveal delay={120}>
           {status === "success" ? (
             <div className="flex min-h-[18rem] flex-col items-start justify-center border border-line bg-surface p-10">
-              <p className="eyebrow text-accent">{t("form.successTitle").split(".")[0]}</p>
               <p className="mt-4 font-display text-2xl text-ink">{t("form.successTitle")}</p>
               <p className="mt-3 text-muted">{t("form.successText")}</p>
               <button type="button" onClick={() => setStatus("idle")} className="btn btn-ghost mt-8">
@@ -100,18 +104,18 @@ export default function Contact() {
               </button>
             </div>
           ) : (
-            <form onSubmit={onSubmit} className="space-y-7" noValidate>
+            <form onSubmit={onSubmit} className="space-y-7">
               <div>
                 <label htmlFor="name" className="eyebrow">{t("form.name")} *</label>
-                <input id="name" name="name" required className="field" placeholder={t("form.namePh")} />
+                <input id="name" name="name" maxLength={160} required className="field" placeholder={t("form.namePh")} />
               </div>
               <div>
-                <label htmlFor="phone" className="eyebrow">{t("form.phone")}</label>
-                <input id="phone" name="phone" type="tel" className="field" placeholder={t("form.phonePh")} />
+                <label htmlFor="phone" className="eyebrow">{t("form.phone")} *</label>
+                <input id="phone" name="phone" type="tel" required className="field" placeholder={t("form.phonePh")} />
               </div>
               <div>
                 <label htmlFor="message" className="eyebrow">{t("form.message")} *</label>
-                <textarea id="message" name="message" required rows={4} className="field resize-none" placeholder={t("form.messagePh")} />
+                <textarea id="message" name="message" maxLength={4000} required rows={4} className="field resize-none" placeholder={t("form.messagePh")} />
               </div>
 
               {status === "error" && (

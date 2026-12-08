@@ -39,14 +39,16 @@ export function copy(l: Lang) {
       "Maslahat,O‘lchov,Dizayner,Narx so‘rash,Salon|Совет,Замер,Дизайнер,Стоимость,Салон|Consult,Measure,Designer,Get a quote,Showroom",
     ).split(","),
     emphasis: t("birga tanlaymiz|для вашего дома|to your home"),
+    sharePrompt: t(
+      "Maslahat olish uchun 10 daqiqa ichida o‘z raqamingizni yuboring. Ismingiz va raqamingiz salon menejerlariga beriladi.|Чтобы заказать консультацию, отправьте свой номер в течение 10 минут. Ваше имя и номер получат менеджеры салона.|Share your number within 10 minutes to request a consultation. The showroom team will receive your name and number.",
+    ),
+    share: t("Raqamimni yuborish|Отправить мой номер|Share my number"),
     greeting: t("Assalomu alaykum|Здравствуйте|Hello"),
     welcome: t(
       "Pardalarni birga tanlaymiz. Xonangiz suratini yuboring yoki o‘lchov uchun qulay vaqtni belgilang.\n\nQaysi xizmatdan boshlaymiz?|Давайте подберём шторы для вашего дома. Пришлите фото комнаты или выберите удобное время для замера.\n\nС чего начнём?|Let’s find curtains for your home. Share a photo of your room or suggest a time for a home measurement.\n\nWhere would you like to start?",
     ),
     chosen: t("Siz tanlagan model|Ваш выбор|Your selection"),
-    open: t(
-      "Xizmatlarni ko‘rish|Посмотреть услуги|Explore services",
-    ),
+    open: t("Xizmatlarni ko‘rish|Посмотреть услуги|Explore services"),
     consult: t("Maslahat olish|Получить консультацию|Book a consultation"),
     quote: t("Narxini so‘rash|Узнать стоимость|Request a quote"),
     contact: t("Mutaxassisga yozish|Написать специалисту|Message a specialist"),
@@ -90,7 +92,7 @@ export function copy(l: Lang) {
     retry: t("Qayta urinish|Повторить|Try again"),
     map: t("Yo‘lni ko‘rish|Построить маршрут|Get directions"),
     sent: t(
-      "Rahmat. Arizangizni oldik.|Спасибо, ваша заявка принята.|Thank you. Request received.",
+      "Arizangiz qabul qilindi.|Ваша заявка принята.|Your request has been received.",
     ),
     invalid: t(
       "Raqamni + va mamlakat kodi bilan kiriting.|Начните номер с + и кода страны.|Start with + and your country code.",
@@ -102,7 +104,7 @@ export function copy(l: Lang) {
     newRequest: t("Xizmat tanlash|Выбрать услугу|Choose a service"),
     active: t("So‘nggi ariza|Текущая заявка|In progress"),
     follow: t(
-      "Mutaxassisimiz siz bilan bog‘lanadi.|Наш специалист свяжется с вами.|A specialist will be in touch.",
+      "Kashmir Decor mutaxassisi tez orada siz bilan bog‘lanadi.|Специалист Kashmir Decor свяжется с вами в ближайшее время.|A Kashmir Decor specialist will contact you shortly.",
     ),
     call: t("Qo‘ng‘iroq qilish|Позвонить|Call the showroom"),
   };
