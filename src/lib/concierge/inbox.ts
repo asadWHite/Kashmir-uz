@@ -141,6 +141,7 @@ function payload(r: Row) {
   const btn = (text: string, action: string) => ({
     text,
     callback_data: ["ki", r.id, r.version, action].join(":"),
+    style: action === "cancel" ? "danger" : action === "contact" ? "primary" : "success",
   });
   const rows = [];
   if (r.phone || r.telegram) rows.push([btn("📞 Bog‘lanish", "contact")]);
