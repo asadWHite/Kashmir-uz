@@ -71,12 +71,12 @@ export async function update(f: FormData) {
   if (h) await notify(h);
   revalidatePath("/admin/concierge");
 }
-export async function connectPreview() {
+export async function connectBot() {
   await staff();
   const token = process.env.TELEGRAM_BOT_TOKEN,
     secret = process.env.TELEGRAM_WEBHOOK_SECRET,
     base = origin();
-  if (process.env.VERCEL_ENV !== "preview" || !token || !secret || !base)
+  if (!(process.env.VERCEL_ENV === "preview" || (process.env.VERCEL_ENV === "production" && base === "https://kashmirdecor.uz")) || !token || !secret || !base)
     redirect("/admin/concierge?bot=config");
   async function telegram(method: string, body: object = {}) {
     const response = await fetch(
@@ -98,7 +98,7 @@ export async function connectPreview() {
     const url = base + "/api/concierge/bot";
     if (
       !me.username ||
-      me.username !== process.env.NEXT_PUBLIC_CONCIERGE_BOT ||
+      me.username.toLowerCase() !== process.env.NEXT_PUBLIC_CONCIERGE_BOT?.toLowerCase() ||
       (hook.url && hook.url !== url)
     )
       state = "conflict";
@@ -110,7 +110,7 @@ export async function connectPreview() {
         drop_pending_updates: false,
       })
     )
-      state = "connected";
+      state = (await telegram("getWebhookInfo")).url === url ? "connected" : "failed";
   } catch {}
   redirect("/admin/concierge?bot=" + state);
 }

@@ -1,7 +1,7 @@
 import { pool } from "@/db";
 import { admin } from "@/lib/concierge/server";
 import { copy } from "@/lib/concierge/copy";
-import { retry, update, connectPreview } from "./actions";
+import { retry, update, connectBot } from "./actions";
 const t = copy("ru");
 function options(list: string[]) {
   return list.map((v, i) => (
@@ -57,16 +57,16 @@ from (select r.*, (select min(h.created) from kc_history h where request=r.id an
   return (
     <main className="space-y-5 [&_input]:border [&_select]:border [&_textarea]:border [&_input]:p-2 [&_select]:p-2 [&_textarea]:p-2 [&_button]:underline [&_button]:p-2 [&_option]:bg-surface">
       <h1 className="font-display text-4xl">Concierge CRM</h1>
-      {process.env.VERCEL_ENV === "preview" && (
-        <form action={connectPreview}>
-          <button>Подключить тестового бота Telegram</button>
+      {(process.env.VERCEL_ENV === "preview" || process.env.VERCEL_ENV === "production") && (
+        <form action={connectBot}>
+          <button>Подключить бота Telegram</button>
           {p.bot && (
             <p>
               {p.bot === "connected"
                 ? "Webhook зарегистрирован"
                 : p.bot === "conflict"
                   ? "Проверьте имя бота и существующий webhook"
-                  : "Проверьте настройки тестового бота"}
+                  : "Проверьте настройки бота"}
             </p>
           )}
         </form>
