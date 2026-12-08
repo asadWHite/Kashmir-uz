@@ -156,7 +156,7 @@ try {
   await page.getByText("Submit request", { exact: true }).click();
   await page
     .locator(".kc-confirm")
-    .getByText(/Request received/)
+    .getByText(/Your request has been received/)
     .waitFor();
   await page.waitForTimeout(950);
   await page.screenshot({ path: "/tmp/requests.png" });

@@ -24,7 +24,7 @@ const STATUS_LABELS: Record<string, string> = {
   contacted: "Связались",
   in_progress: "В работе",
   converted: "Конверсия",
-  closed: "Закрыто",
+  closed: "Отменено",
 };
 
 export default function LeadsAdmin() {

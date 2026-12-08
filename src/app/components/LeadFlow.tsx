@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef,useState } from "react";
 import { useT } from "./I18nProvider";
 
 type Step = 0 | 1 | 2 | 3 | 4;
@@ -23,6 +23,8 @@ export default function LeadFlow({ open, onClose }: { open: boolean; onClose: ()
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
+  const key=useRef("");
+  const [failed,setFailed]=useState(false);
   const [done, setDone] = useState(false);
 
   if (!open) return null;
@@ -34,7 +36,7 @@ export default function LeadFlow({ open, onClose }: { open: boolean; onClose: ()
     setContactMethod("phone");
     setName("");
     setPhone("");
-    setDone(false);
+    setDone(false);setFailed(false);key.current="";
   };
 
   const close = () => {
@@ -44,9 +46,11 @@ export default function LeadFlow({ open, onClose }: { open: boolean; onClose: ()
 
   async function submit() {
     if (!name.trim()) return;
-    setBusy(true);
+    setBusy(true);setFailed(false);key.current ||= crypto.randomUUID();
     const body = JSON.stringify({
       name,
+      lang: locale,
+      nonce: key.current,
       phone: contactMethod === "phone" ? phone : null,
       telegram: contactMethod === "telegram" ? phone : null,
       interest,
@@ -60,12 +64,13 @@ export default function LeadFlow({ open, onClose }: { open: boolean; onClose: ()
           headers: { "Content-Type": "application/json" },
           body,
         });
-        if (res.ok) { setDone(true); break; }
+        if (res.ok && (await res.json()).ok) { setDone(true); break; }
+        if (res.status < 500) { setFailed(true); break; }
         if (attempt < 2) { await new Promise((r) => setTimeout(r, 1200)); continue; }
-        setDone(true);
+        setFailed(true);
       } catch {
         if (attempt < 2) { await new Promise((r) => setTimeout(r, 1200)); continue; }
-        setDone(true);
+        setFailed(true);
       }
     }
     setBusy(false);
@@ -178,10 +183,11 @@ export default function LeadFlow({ open, onClose }: { open: boolean; onClose: ()
                     placeholder={contactMethod === "phone" ? t("lead.phone") : "Telegram @username"}
                     className="field"
                   />
+                  {failed && <p role="alert">{t("form.error")}</p>}
                   <button
                     type="button"
                     onClick={submit}
-                    disabled={busy || !name.trim()}
+                    disabled={busy || !name.trim() || !phone.trim()}
                     className="btn btn-solid w-full justify-center disabled:opacity-60"
                   >
                     {busy ? "…" : t("lead.send")}

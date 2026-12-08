@@ -1,9 +1,34 @@
 if (process.env.TELEGRAM_BOT_TOKEN !== "local-dummy")
   throw Error("Local fixtures only");
+let serial = 1000,
+  failed = false;
 const orig = global.fetch;
 global.fetch = async (u, ...a) => {
   if (String(u.url || u).startsWith("https://api.telegram.org/")) {
     const payload = JSON.parse(a[0]?.body || (await u.clone().text()));
+    const method = String(u.url || u)
+      .split("/")
+      .pop();
+    const ok = (result) => Response.json({ ok: true, result });
+    if (method === "getChat") return ok({ type: "supergroup", id: -12345 });
+    if (method === "getChatMember")
+      return ok({ user: { id: payload.user_id }, status: "member" });
+    if (String(payload.chat_id) === "-12345") {
+      if (!failed && payload.text.includes("TEST RETRY")) {
+        failed = true;
+        return Response.json({ ok: false, error_code: 503 }, { status: 503 });
+      }
+      if (
+        !payload.text.includes("KASHMIR DECOR") ||
+        payload.text.includes("<unsafe>")
+      )
+        return Response.json({ ok: false });
+      if (method === "editMessageText" && payload.message_id)
+        return ok({ message_id: payload.message_id });
+      if (method === "sendMessage" && payload.protect_content)
+        return ok({ message_id: ++serial });
+      return Response.json({ ok: false });
+    }
     const launch = payload.reply_markup?.inline_keyboard?.[0]?.[0];
     if (launch?.web_app && !launch.text?.trim()) {
       return Response.json({ ok: false }, { status: 400 });

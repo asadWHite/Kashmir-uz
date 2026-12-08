@@ -9,5 +9,6 @@ export const migrations = [
   { id: "0004_visitor_analytics", checksum: "73ef31f50069fe2d23e75fc8b2711548b45ddc4947324b09247d3dc23242d344" },
   { id: "0005_blinds_catalog", checksum: "ebd31f3697b5f9965d3271bfb6a45efb609c2611c8c706f0f8a8b47ea345f5be" },
   { id: "0006_concierge", checksum: "747017fe0efa239319be57cd4a900fd522627423231e52c10059747578050645" },
+  { id: "0007_manager_inbox", checksum: "e4fa3b6ebb60626a1241da4a15cad874d4294a9b84f76b7a97d52e40656e761a" },
 ];
 export const MIGRATION_LOCK = 741903261;

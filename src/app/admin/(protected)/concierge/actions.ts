@@ -6,6 +6,7 @@ import {
   limit,
   origin,
 } from "@/lib/concierge/server";
+import { dispatch } from "@/lib/concierge/inbox";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 async function staff() {
@@ -68,6 +69,7 @@ export async function update(f: FormData) {
     return visible ? history.rows[0].id : 0;
   });
   if (h === null) redirect("/admin/concierge?error=conflict");
+  dispatch("request",id);
   if (h) await notify(h);
   revalidatePath("/admin/concierge");
 }
@@ -106,7 +108,7 @@ export async function connectBot() {
       await telegram("setWebhook", {
         url,
         secret_token: secret,
-        allowed_updates: ["message"],
+        allowed_updates: ["message","callback_query"],
         drop_pending_updates: false,
       })
     )

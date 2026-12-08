@@ -1,0 +1,191 @@
+import { chromium } from "@playwright/test";
+import assert from "node:assert/strict";
+import { Pool } from "pg";
+import { randomUUID } from "node:crypto";
+assert.equal(
+  process.env.DATABASE_URL,
+  "postgres://postgres:postgres@127.0.0.1:5545/postgres",
+);
+assert.equal(process.env.TELEGRAM_BOT_TOKEN, "local-dummy");
+const db = new Pool({ connectionString: process.env.DATABASE_URL });
+const base = "http://localhost:3011/api/";
+const post = async (path, body) => {
+  const res = await fetch(base + path, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-telegram-bot-api-secret-token": "local-dummy",
+    },
+    body: JSON.stringify(body),
+  });
+  assert.equal(res.status, 200, path);
+};
+const query = async (sql) => (await db.query(sql)).rows;
+async function wait(where) {
+  for (let i = 0; i < 70; i++) {
+    const row = (await query("select * from manager_inbox where " + where))[0];
+    if (row) return row;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw Error("Missing " + where);
+}
+const bot = (body) => post("concierge/bot", body);
+const cb = (r, id, action) =>
+  bot({
+    callback_query: {
+      id: randomUUID(),
+      data: "ki:" + r.id + ":" + r.version + ":" + action,
+      from: { id, first_name: "TEST " + id },
+      message: {
+        chat: { id: -12345, type: "supergroup" },
+        message_id: Number(r.message_id),
+      },
+    },
+  });
+try {
+  await wait("request_id=1 and status='IN_PROGRESS' and delivery='sent'");
+  const b = {
+    name: "TEST RETRY",
+    phone: "+998900000001",
+    lang: "ru",
+    message: "TEST <unsafe>",
+    nonce: randomUUID(),
+  };
+  await Promise.all([post("contact", b), post("contact", b)]);
+  await wait("contact_id is not null and delivery='failed'");
+  assert.equal((await query("select id from contact_messages")).length, 1);
+  assert.equal((await fetch(base + "manager-retry")).status, 403);
+  await query("update manager_inbox set due=now() where delivery='failed'");
+  assert.equal(
+    (
+      await fetch(base + "manager-retry", {
+        headers: { authorization: "Bearer local-only" },
+      })
+    ).status,
+    200,
+  );
+  const row = await wait("contact_id is not null and delivery='sent'");
+  assert.equal(row.lang, "ru");
+  await cb(row, 99, "accept");
+  await cb({ ...row, message_id: 456 }, 77, "accept");
+  assert.equal((await query("select * from manager_actions")).length, 0);
+  await Promise.all([cb(row, 77, "accept"), cb(row, 88, "accept")]);
+  const owned = await wait(
+    "contact_id is not null and status='IN_PROGRESS' and delivery='sent'",
+  );
+  assert.equal((await query("select * from manager_actions")).length, 1);
+  assert.ok(owned.accepted_at);
+  await cb(owned, Number(owned.manager_id), "finish");
+  const closed = await wait(
+    "contact_id is not null and status='COMPLETED' and delivery='sent'",
+  );
+  assert.equal(closed.message_id, row.message_id);
+  assert.ok(closed.completed_at);
+  assert.equal(
+    (await query("select status from contact_messages"))[0].status,
+    "converted",
+  );
+  console.log(
+    "PASS website duplicate, failure recovery, manager isolation, race, completion and original message",
+  );
+  await post("leads", {
+    name: "TEST LEAD",
+    telegram: "@test_test",
+    lang: "en",
+    nonce: randomUUID(),
+  });
+  const lead = await wait("lead_id is not null and delivery='sent'");
+  await cb(lead, 77, "cancel");
+  await wait("lead_id is not null and status='CANCELLED' and delivery='sent'");
+  assert.equal((await query("select status from leads"))[0].status, "closed");
+  const msg = {
+    from: { id: 333, first_name: "TEST BOT" },
+    chat: { id: 333, type: "private" },
+  };
+  await bot({ message: { ...msg, text: "/request" }, update_id: 301 });
+  for (const n of [302, 302, 303])
+    await bot({
+      message: {
+        ...msg,
+        contact: { user_id: 333, phone_number: "998900000002" },
+      },
+      update_id: n,
+    });
+  const direct = await wait("source='bot' and delivery='sent'");
+  assert.equal(
+    (await query("select id from kc_requests where uid=333")).length,
+    1,
+  );
+  await cb(direct, 88, "accept");
+  await wait("source='bot' and status='IN_PROGRESS' and delivery='sent'");
+  assert.equal(
+    (await query("select status from kc_requests where uid=333"))[0].status,
+    1,
+  );
+  console.log(
+    "PASS lead cancellation, bot contact replay and Concierge CRM sync",
+  );
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    args: ["--no-sandbox"],
+  });
+  try {
+    for (const [locale, title, follow] of [
+      [
+        "uz",
+        "Arizangiz qabul qilindi.",
+        "Kashmir Decor mutaxassisi tez orada siz bilan bog‘lanadi.",
+      ],
+      [
+        "ru",
+        "Ваша заявка принята.",
+        "Специалист Kashmir Decor свяжется с вами в ближайшее время.",
+      ],
+      [
+        "en",
+        "Your request has been received.",
+        "A Kashmir Decor specialist will contact you shortly.",
+      ],
+    ]) {
+      const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        extraHTTPHeaders: { "x-locale": locale },
+      });
+      await page
+        .context()
+        .addCookies([
+          {
+            name: "kashmir-locale",
+            value: locale,
+            url: "http://localhost:3011",
+          },
+        ]);
+      page.setDefaultTimeout(9000);
+      await page.goto("http://localhost:3011/#contact", {
+        waitUntil: "domcontentloaded",
+      });
+      const form = page
+        .locator("#contact form")
+        .filter({ has: page.locator("textarea") });
+      await form.locator("[name=name]").fill("TEST MOBILE " + locale);
+      await form.locator("[name=phone]").fill("900000003");
+      await form.locator("textarea").fill("TEST MOBILE");
+      await form.locator("button[type=submit]").click();
+      await page.getByText(title, { exact: true }).waitFor();
+      await page.getByText(follow, { exact: true }).waitFor();
+      await wait(
+        "lang='" +
+          locale +
+          "' and delivery='sent' and contact_id in (select id from contact_messages where name='TEST MOBILE " +
+          locale +
+          "')",
+      );
+      await page.close();
+      console.log("PASS mobile website confirmation", locale);
+    }
+  } finally {
+    await browser.close();
+  }
+} finally {
+  await db.end();
+}
