@@ -284,10 +284,11 @@ export default function CurtainDetailClient({ curtain }: Props) {
           </div>
 
           {/* Direct contact */}
-          <div className="mt-8 flex gap-4 text-sm">
+          <div className="mt-8 flex flex-wrap items-center gap-4 text-sm">
             <a href={settings.telegramUrl} target="_blank" rel="noopener noreferrer" className="link-underline text-muted hover:text-ink">Telegram</a>
             <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer" className="link-underline text-muted hover:text-ink">Instagram</a>
             <a href={settings.phoneHref} className="link-underline text-muted hover:text-ink">{settings.phone}</a>
+            <ConciergeLink kind="curtains" id={curtain.id} compact />
           </div>
         </div>
       </div>

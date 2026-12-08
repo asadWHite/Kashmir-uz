@@ -343,8 +343,8 @@ export default function Concierge() {
                     fill
                     priority
                     unoptimized
-                    alt={selected || ""}
-                    src={product?.image || "/assets/interior-03.jpg"}
+                    alt=""
+                    src="/assets/interior-03.jpg"
                   />
                   {brand}
                   <div className="kc-caption">
@@ -360,22 +360,28 @@ export default function Concierge() {
                         <Icon name="next" />
                       </button>
                     )}
-                    <div className="kc-kicker">
-                      {selected
-                        ? t.chosen
-                        : t.hello + (person ? ", " + person : "")}
-                    </div>
-                    <h1>
-                      {selected ||
-                        (primary !== 0 ? (
-                          t.services[primary]
-                        ) : (
-                          <>
-                            {t.title}
-                            <em>{t.emphasis}</em>
-                          </>
-                        ))}
-                    </h1>
+                    {selected ? (
+                      <div className="kc-selection">
+                        {product?.image && (
+                          <Image unoptimized priority width={108} height={132} src={product.image} alt={selected} />
+                        )}
+                        <div>
+                          <div className="kc-kicker">{t.chosen}</div>
+                          <h1>{selected}</h1>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="kc-kicker">
+                          {t.hello + (person ? ", " + person : "")}
+                        </div>
+                        <h1>
+                          {primary !== 0 ? t.services[primary] : (
+                            <>{t.title}<em>{t.emphasis}</em></>
+                          )}
+                        </h1>
+                      </>
+                    )}
                     <button className="kc-action" onClick={() => open(primary)}>
                       {primary === 0
                         ? t.consult

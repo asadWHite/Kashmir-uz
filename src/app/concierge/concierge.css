@@ -140,7 +140,7 @@ body:has(.kc dialog[open]) {
   justify-content: space-between;
   min-height: var(--tg-viewport-stable-height, 100dvh);
 }
-.kc-hero img,
+.kc-hero > img,
 .kc-intro img {
   z-index: -2;
   object-position: 54% center;
@@ -197,7 +197,32 @@ body:has(.kc dialog[open]) {
   background: linear-gradient(#0009, #0001 26%, #0009 61%, #000b);
 }
 .kc-hero[data-product] h1 {
-  font-size: clamp(33px, 10vw, 48px);
+  font-size: clamp(24px, 7vw, 34px);
+  margin: 7px 0 0;
+  line-height: 1.06;
+}
+.kc-selection {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  gap: 16px;
+  padding: 12px;
+  margin: 0 auto 18px;
+  background: rgb(22 21 20 / 65%);
+  backdrop-filter: blur(18px);
+  border: 1px solid #ffffff36;
+  border-radius: 22px;
+}
+.kc-selection .kc-kicker {
+  letter-spacing: .14em;
+}
+.kc-selection img {
+  width: clamp(80px, 25vw, 108px);
+  height: clamp(96px, 30vw, 132px);
+  flex: none;
+  border-radius: 13px;
+  object-fit: contain;
+  background: #ffffff0d;
 }
 .kc-live {
   display: inline-flex;

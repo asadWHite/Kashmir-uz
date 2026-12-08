@@ -1,3 +1,4 @@
+import ConciergeLink from "./ConciergeLink";
 import type { SettingsView } from "@/lib/types";
 
 export default function SocialLinks({ settings }: { settings: Pick<SettingsView, "instagramUrl" | "telegramUrl"> }) {
@@ -17,11 +18,12 @@ export default function SocialLinks({ settings }: { settings: Pick<SettingsView,
     <div className="flex flex-wrap gap-2">
       {links.map(({ label, href, icon }) => (
         <a key={label} href={href} target="_blank" rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-2.5 rounded-full border border-line px-4 text-sm text-ink transition-colors hover:border-ink hover:bg-ink hover:text-base">
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-2.5 text-sm text-ink transition-colors hover:border-ink hover:bg-ink hover:text-base">
           <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor">{icon}</svg>
           {label}
         </a>
       ))}
+      <ConciergeLink kind="contact" compact />
     </div>
   );
 }
