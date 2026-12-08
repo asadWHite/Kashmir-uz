@@ -1,3 +1,4 @@
+import { conciergeReady } from "@/lib/concierge/readiness";
 import { pool } from "@/db";
 import { admin } from "@/lib/concierge/server";
 import { copy } from "@/lib/concierge/copy";
@@ -16,11 +17,7 @@ export default async function CRM({
   searchParams: Promise<Record<string, string>>;
 }) {
   if (!(await admin())) return <p>Войдите повторно</p>;
-  if (
-    !(await pool.query("select to_regclass('public.kc_requests') as ready"))
-      .rows[0].ready
-  )
-    return <p>Concierge · Требуется миграция 0006</p>;
+  if (!(await conciergeReady(pool))) return <p>Concierge · Проверьте подключение, права и схему базы данных. <a href="/api/health">Диагностика</a></p>;
   const p = await searchParams;
   const page = Math.max(0, Math.min(10000, parseInt(p.page) || 0));
   const rows = (

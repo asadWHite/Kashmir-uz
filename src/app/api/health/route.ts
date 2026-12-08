@@ -1,3 +1,4 @@
+import { conciergeReady } from "@/lib/concierge/readiness";
 import { pool } from "@/db";
 import { verifyCatalog, verifyHistory } from "@/db/recovery/verify";
 
@@ -15,8 +16,9 @@ export async function GET() {
     checks.database = "PASS";
     checks.schema = (await verifyCatalog(c)).valid ? "PASS" : "FAIL";
     checks.migrations = await verifyHistory(c) ? "PASS" : "FAIL";
-    const ok = checks.schema === "PASS" && checks.migrations === "PASS";
-    return Response.json({ ok, checks }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+    const concierge = await conciergeReady(c) ? "PASS" : "FAIL";
+    const ok = concierge === "PASS" && checks.schema === "PASS" && checks.migrations === "PASS";
+    return Response.json({ ok, checks: { ...checks, concierge } }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
   } catch {
     if (checks.database === "NOT VERIFIED") checks.database = "FAIL";
     return Response.json({ ok: false, checks }, { status: 503, headers: { "Cache-Control": "no-store" } });
