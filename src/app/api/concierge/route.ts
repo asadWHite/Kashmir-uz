@@ -38,11 +38,13 @@ export async function POST(req: Request) {
   const service = Number(value("service"));
   if (op === "launch" || op === "select")
     await pool.query(
-      "insert into kc_events(kind,link,service) values($1,$2,$3)",
+      "insert into kc_events(kind,link,service,uid,entry) values($1,$2,$3,$4,$5)",
       [
         op,
         link || null,
         op === "select" && [0, 1, 2, 3, 4].includes(service) ? service : null,
+        uid,
+        link ? "site" : "unknown",
       ],
     );
   if (op === "select") return Response.json({});

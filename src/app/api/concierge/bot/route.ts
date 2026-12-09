@@ -1,3 +1,4 @@
+import { reportCommand } from "@/lib/concierge/reports";
 import { callback, dispatch } from "@/lib/concierge/inbox";
 import { pool } from "@/db";
 import { equal, uuid } from "@/lib/concierge/security";
@@ -25,6 +26,17 @@ export async function POST(req: Request) {
       return new Response(null, { status: 503 });
     }
     return ok();
+  }
+  if (
+    ["group", "supergroup"].includes(m?.chat?.type) &&
+    Number.isSafeInteger(update)
+  ) {
+    try {
+      if (await reportCommand(m, update)) return ok();
+    } catch {
+      console.warn("Report command deferred");
+      return new Response(null, { status: 503 });
+    }
   }
   // Only reveal the current chat ID, never IDs of other group members.
   const target = "/id@" + process.env.NEXT_PUBLIC_CONCIERGE_BOT?.toLowerCase();
@@ -66,8 +78,8 @@ export async function POST(req: Request) {
     if (!name || !/^\+[1-9]\d{7,14}$/.test(phone)) return ok();
     const result = await transaction(async (c) => {
       const once = await c.query(
-        "insert into kc_events(kind,update_id) values('command',$1) on conflict do nothing",
-        [update],
+        "insert into kc_events(kind,update_id,uid,entry) select 'command',$1,uid,'unknown' from kc_customers where uid=$2 on conflict do nothing",
+        [update, uid],
       );
       if (!once.rowCount) return;
       const user = (
@@ -143,11 +155,15 @@ export async function POST(req: Request) {
           )
         ).rows[0]
       : null;
-    if (link)
-      await c.query("update kc_events set link=$1 where update_id=$2", [
-        link.id,
+    await c.query(
+      "update kc_events set link=$1, uid=$2, entry=$3 where update_id=$4",
+      [
+        link?.id ?? null,
+        uid,
+        link ? "site" : cmd === "/start" && !arg ? "direct" : "unknown",
         update,
-      ]);
+      ],
+    );
     return { l: language(l), link };
   });
   if (!state) return ok();

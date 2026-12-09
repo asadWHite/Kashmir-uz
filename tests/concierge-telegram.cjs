@@ -1,5 +1,6 @@
 if (process.env.TELEGRAM_BOT_TOKEN !== "local-dummy")
   throw Error("Local fixtures only");
+let reportRejected = false;
 let serial = 1000,
   failed = false;
 const orig = global.fetch;
@@ -12,8 +13,16 @@ global.fetch = async (u, ...a) => {
     const ok = (result) => Response.json({ ok: true, result });
     if (method === "getChat") return ok({ type: "supergroup", id: -12345 });
     if (method === "getChatMember")
-      return ok({ user: { id: payload.user_id }, status: "member" });
+      return ok({
+        user: { id: payload.user_id },
+        status: payload.user_id === 77 ? "administrator" : "member",
+      });
     if (String(payload.chat_id) === "-12345") {
+      if (payload.text.includes("TEST UNCERTAIN")) throw Error("No receipt");
+      if (!reportRejected && payload.text.includes("TEST REPORT RETRY")) {
+        reportRejected = true;
+        return Response.json({ ok: false, error_code: 429 }, { status: 429 });
+      }
       if (!failed && payload.text.includes("TEST RETRY")) {
         failed = true;
         return Response.json({ ok: false, error_code: 503 }, { status: 503 });

@@ -14,4 +14,5 @@ node --require ./tests/concierge-telegram.cjs node_modules/next/dist/bin/next st
 sleep 2
 node tests/concierge.local.mjs
 node tests/manager.local.mjs
+node --import tsx tests/reports.local.ts
 node --import tsx --test tests/database-http.node.ts

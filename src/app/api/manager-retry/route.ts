@@ -1,3 +1,4 @@
+import { deliverReport } from "@/lib/concierge/reports";
 import { deliver } from "@/lib/concierge/inbox";
 import { equal } from "@/lib/concierge/security";
 export const maxDuration = 60;
@@ -8,5 +9,6 @@ export async function GET(req: Request) {
   const end = Date.now() + 40000;
   let count = 0;
   while (count < 50 && Date.now() < end && (await deliver())) count++;
+  await deliverReport().catch(() => console.warn("Report retry unavailable"));
   return Response.json({ count }, { headers: { "Cache-Control": "no-store" } });
 }

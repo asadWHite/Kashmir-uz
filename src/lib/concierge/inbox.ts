@@ -3,8 +3,8 @@ import { copy } from "./copy";
 import { transaction, notify, limit } from "./server";
 import { after } from "next/server";
 
-const group = () => process.env.TELEGRAM_MANAGER_CHAT_ID || "";
-const managers = () =>
+export const group = () => process.env.TELEGRAM_MANAGER_CHAT_ID || "";
+export const managers = () =>
   (process.env.TELEGRAM_MANAGER_IDS || "")
     .split(",")
     .map((x) => x.trim())
@@ -31,7 +31,8 @@ const time = (date: Date) =>
     .format(date)
     .replaceAll("/", ".")
     .replace(", ", " | ");
-async function telegram(method: string, body: object) {
+export class TelegramRejected extends Error {}
+export async function telegram(method: string, body: object) {
   const res = await fetch(
     "https://api.telegram.org/bot" +
       process.env.TELEGRAM_BOT_TOKEN +
@@ -53,11 +54,13 @@ async function telegram(method: string, body: object) {
       data.description?.includes("message is not modified")
     )
       return true;
+    if (data.ok === false)
+      throw new TelegramRejected("Telegram rejected request");
     throw new Error("Telegram unavailable");
   }
   return data.result;
 }
-async function privateGroup() {
+export async function privateGroup() {
   const chat = await telegram("getChat", { chat_id: group() });
   if (
     String(chat.id) !== group() ||
