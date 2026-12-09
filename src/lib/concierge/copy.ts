@@ -15,19 +15,19 @@ export function copy(l: Lang) {
     ).split(","),
     descriptions: [
       t(
-        "Xonangizga mos mato, rang va parda uslubini birga tanlaymiz.|Подберём ткань, оттенок и фасон штор для вашей комнаты.|We’ll help you choose the fabric, colour and cut for your room.",
+        "Mato va rang tanlashda yordam|Помощь с выбором ткани и цвета|Help choosing fabrics and colours",
       ),
       t(
-        "Mutaxassisimiz derazalarni o‘lchash uchun uyingizga keladi.|Наш специалист приедет к вам и снимет мерки.|A specialist will visit your home to measure your windows.",
+        "Derazalarni mutaxassis o‘lchaydi|Специалист измерит ваши окна|A specialist measures your windows",
       ),
       t(
-        "Xona suratini yuboring. Dizaynerimiz mebel va yorug‘likka mos matolarni tavsiya qiladi.|Пришлите фото комнаты. Дизайнер подберёт ткани с учётом мебели и освещения.|Share a photo of your room. Our designer will suggest fabrics to complement your furniture and natural light.",
+        "Xonangizga mos parda tanlash|Подбор штор для вашего интерьера|Curtains to suit your room",
       ),
       t(
-        "Tanlagan modelingiz uchun hisob-kitob tayyorlaymiz. O‘lchamlarni bilsangiz, yozib qoldiring.|Рассчитаем стоимость выбранной модели. Если знаете размеры, укажите их в заявке.|We’ll prepare a quote for your selection. Include approximate dimensions if you know them.",
+        "Tanlangan model uchun narx|Стоимость выбранной модели|A quote for your chosen model",
       ),
       t(
-        "Salonda matolarni yaqindan ko‘rib, ranglarini tabiiy yorug‘likda solishtiring.|Рассмотрите фактуру тканей и сравните оттенки при дневном свете в нашем салоне.|Visit the showroom to feel the fabrics and compare colours in daylight.",
+        "Matolarni salonda ko‘rish|Посмотреть ткани в салоне|See the fabrics in person",
       ),
     ],
     status: t(
@@ -45,7 +45,7 @@ export function copy(l: Lang) {
     share: t("Raqamimni yuborish|Отправить мой номер|Share my number"),
     greeting: t("Assalomu alaykum|Здравствуйте|Hello"),
     welcome: t(
-      "Pardalarni birga tanlaymiz. Xonangiz suratini yuboring yoki o‘lchov uchun qulay vaqtni belgilang.\n\nQaysi xizmatdan boshlaymiz?|Давайте подберём шторы для вашего дома. Пришлите фото комнаты или выберите удобное время для замера.\n\nС чего начнём?|Let’s find curtains for your home. Share a photo of your room or suggest a time for a home measurement.\n\nWhere would you like to start?",
+      "Parda tanlash, narxini so‘rash yoki uyga o‘lchov buyurtma qilish uchun xizmatni tanlang.|Выберите услугу, чтобы подобрать шторы, узнать стоимость или вызвать замерщика.|Choose a service to get curtain advice, request a quote or arrange a home measurement.",
     ),
     chosen: t("Siz tanlagan model|Ваш выбор|Your selection"),
     open: t("Xizmatlarni ko‘rish|Посмотреть услуги|Explore services"),
@@ -95,7 +95,7 @@ export function copy(l: Lang) {
       "Arizangiz qabul qilindi.|Ваша заявка принята.|Your request has been received.",
     ),
     invalid: t(
-      "Raqamni + va mamlakat kodi bilan kiriting.|Начните номер с + и кода страны.|Start with + and your country code.",
+      "9 xonali raqamni yoki + bilan xalqaro raqamni kiriting.|Введите 9 цифр или международный номер с +.|Enter 9 local digits or an international number starting with +.",
     ),
     language: t("Til|Язык|Language"),
     refresh: t("Yangilash|Обновить|Refresh"),

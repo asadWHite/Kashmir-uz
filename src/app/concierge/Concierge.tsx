@@ -3,7 +3,7 @@ import { Steps } from "./Steps";
 import { Icon } from "./Icon";
 import Image from "next/image";
 import Script from "next/script";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { copy, languages, type Lang } from "@/lib/concierge/copy";
 import "./concierge.css";
 type Product = { name: string; image: string };
@@ -63,6 +63,10 @@ export default function Concierge() {
 
   const l = data?.customer.lang || "uz",
     t = copy(l);
+  useEffect(() => {
+    if (service >= 0 && dialog.current && !dialog.current.open)
+      dialog.current.showModal();
+  }, [service]);
   function problem(e: unknown, sending = false) {
     fail(
       String(e).match(/401|403/) ? t.login : sending ? t.sendError : t.error,
@@ -89,6 +93,12 @@ export default function Concierge() {
         new URLSearchParams(location.search).get("tab") === "requests"
       )
         go(2);
+      else if (
+        launch &&
+        d.context &&
+        new URLSearchParams(location.search).get("compose") === "1"
+      )
+        open(d.context.service);
       document.documentElement.lang = d.customer.lang;
     } catch (e) {
       problem(e);
@@ -136,13 +146,6 @@ export default function Concierge() {
   const selected = product?.name;
   const active = data?.requests.find((r) => r.status < 4);
   const person = data?.customer.name || data?.first || "";
-  const images = [
-    "curtain-01",
-    "interior-01",
-    "curtain-04",
-    "curtain-02",
-    "about",
-  ];
   const navIcons = ["home", "folds", "requests", "person"] as const;
   const serviceIcons = [
     "advice",
@@ -225,16 +228,6 @@ export default function Concierge() {
       {error}
     </p>
   );
-  function picture(i: number) {
-    return (
-      <Image
-        src={"/assets/" + images[i] + ".jpg"}
-        fill
-        alt=""
-        sizes="(max-width: 540px) 45vw, 232px"
-      />
-    );
-  }
   function card(r: Item) {
     const details = (
       <>
@@ -363,7 +356,14 @@ export default function Concierge() {
                     {selected ? (
                       <div className="kc-selection">
                         {product?.image && (
-                          <Image unoptimized priority width={108} height={132} src={product.image} alt={selected} />
+                          <Image
+                            unoptimized
+                            priority
+                            width={108}
+                            height={132}
+                            src={product.image}
+                            alt={selected}
+                          />
                         )}
                         <div>
                           <div className="kc-kicker">{t.chosen}</div>
@@ -376,8 +376,13 @@ export default function Concierge() {
                           {t.hello + (person ? ", " + person : "")}
                         </div>
                         <h1>
-                          {primary !== 0 ? t.services[primary] : (
-                            <>{t.title}<em>{t.emphasis}</em></>
+                          {primary !== 0 ? (
+                            t.services[primary]
+                          ) : (
+                            <>
+                              {t.title}
+                              <em>{t.emphasis}</em>
+                            </>
                           )}
                         </h1>
                       </>
@@ -419,15 +424,16 @@ export default function Concierge() {
                 <h1>{t.nav[1]}</h1>
                 {t.services.map((label, i) => (
                   <button key={i} className="kc-row" onClick={() => open(i)}>
-                    <div className="kc-thumb">{picture(i)}</div>
+                    <span className="kc-service-icon">
+                      <Icon name={serviceIcons[i]} />
+                    </span>
                     <div>
                       <h2>{label}</h2>
                       <p>{t.descriptions[i]}</p>
                     </div>
-                    <Icon name="external" />
+                    <Icon name="next" />
                   </button>
                 ))}
-                {salon}
               </div>
             )}
             {tab === 2 && (
@@ -529,7 +535,7 @@ export default function Concierge() {
             </button>
             {service >= 0 && (
               <Steps
-                selected={selected}
+                selected={product}
                 key={service}
                 service={service}
                 lang={l}

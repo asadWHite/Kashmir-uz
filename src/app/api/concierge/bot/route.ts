@@ -217,7 +217,7 @@ export async function POST(req: Request) {
             inline_keyboard: [
               [
                 {
-                  text: model
+                  text: state.link
                     ? state.link.service === 3
                       ? t.quote
                       : t.services[state.link.service]
@@ -227,7 +227,9 @@ export async function POST(req: Request) {
                     url:
                       base +
                       "/concierge" +
-                      (state.link ? "?link=" + state.link.id : ""),
+                      (state.link
+                        ? "?link=" + state.link.id + "&compose=1"
+                        : ""),
                   },
                 },
               ],

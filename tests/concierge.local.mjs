@@ -19,10 +19,10 @@ await db.query(
   "insert into blind_images(blind_id,position,data_url,width,height) values(1,0,$1,800,600)",
   ["data:image/jpeg;base64," + img.toString("base64")],
 );
-function auth(id, offset = 0) {
+function auth(id, offset = 0, firstName = "Asad") {
   const p = new URLSearchParams({
     auth_date: String(Math.floor(Date.now() / 1000) + offset),
-    user: JSON.stringify({ id, first_name: "Asad" }),
+    user: JSON.stringify({ id, first_name: firstName }),
   });
   p.set(
     "hash",
@@ -163,8 +163,8 @@ try {
     .getByText("Personal consultation", { exact: false })
     .first()
     .click();
-  for (let i = 0; i < 2; i++) await page.locator(".kc-flow .kc-action").click();
-  await page.getByRole("button", { name: /Review/ }).click();
+  assert.ok(await page.locator('.kc-flow [name=phone]').inputValue());
+  assert.equal(await page.locator('.kc-flow [name=notes]').isVisible(),false);
   await page.getByText("Submit request", { exact: true }).click();
   await page
     .locator(".kc-confirm")
@@ -173,6 +173,21 @@ try {
   await page.waitForTimeout(950);
   await page.screenshot({ path: "/tmp/requests.png" });
   console.log("PASS language, consultation, history");
+  await page.goto(base + "/concierge?link=" + link + "&compose=1");
+  const quote = page.locator("dialog[open] .kc-flow");
+  await quote.locator(".kf-product").getByText("Linen").waitFor();
+  assert.equal(await quote.locator("[name=size]").isVisible(), false);
+  await quote.locator(".kf-extra summary").click();
+  await quote.locator("[name=size]").fill("2 × 3");
+  await quote.locator("[name=notes]").fill("TEST optional");
+  await quote.locator("input[type=file]").setInputFiles({name:"room.jpeg",mimeType:"image/jpeg",buffer:img});
+  await quote.locator(".kc-action").click();
+  await page.locator(".kc-confirm").waitFor();
+  const result=(await db.query("select id,details from kc_requests where uid=1 and link=$1 and service=3 order by id desc limit 1",[link])).rows[0];
+  assert.equal(result.details.size,"2 × 3");
+  assert.equal(result.details.notes,"TEST optional");
+  assert.equal((await db.query("select id from kc_photos where request=$1",[result.id])).rowCount,1);
+  console.log("PASS product button opens quote directly, saved contact, optional details and photo persisted");
   // Signed first visit, with no product and no history.
   let mode = "light";
   await page.route("https://telegram.org/**", (r) =>
@@ -217,12 +232,23 @@ try {
   await page.locator(".kc-hero button.kc-action").click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: "/tmp/form.png" });
+  const quick = page.locator(".kc-flow");
+  await quick.locator("[name=phone]").fill("1234");
+  await quick.locator(".kc-action").click();
+  await quick.getByRole("alert").waitFor();
+  await quick.locator("[name=phone]").fill("900000007");
+  await quick.locator(".kc-action").click();
+  await page.locator(".kc-confirm").waitFor();
+  assert.equal((await db.query("select phone from kc_requests where uid=2")).rows[0].phone,"+998900000007");
+  console.log("PASS first consultation from one screen, validation and local phone normalization");
+  await page.locator("nav button").first().click();
+  await page.locator(".kc-hero button.kc-action").click();
   await page.locator("dialog[open] .kc-close").click();
   await page.locator(".kc nav button").nth(1).click();
   await page.waitForTimeout(700);
   await page.screenshot({ path: "/tmp/services.png" });
   await page.locator(".kc nav button").nth(2).click();
-  await page.getByText("Hali ariza yubormagansiz").waitFor();
+  await page.locator(".kc-card").first().waitFor();
   await page.locator(".kc nav button").last().click();
   await page.getByRole("button", { name: "Русский", exact: true }).click();
   await page.getByText("Профиль", { exact: true }).waitFor();
@@ -242,7 +268,7 @@ try {
     );
   }
   console.log(
-    "PASS empty history, Russian, dark appearance, narrow navigation",
+    "PASS request history, Russian, dark appearance, narrow navigation",
   );
   const login = await page.request.post(base + "/api/auth/login", {
     data: {
@@ -273,9 +299,9 @@ try {
   const history = await (await api(auth(1))).text();
   assert.ok(history.includes("Confirmed") && !history.includes("PRIVATE"));
   assert.equal(
-    (await db.query("select count(*) from kc_history where delivery='sent'"))
+    (await db.query("select count(*) from kc_history where request=1 and delivery='sent'"))
       .rows[0].count,
-    "3",
+    "2",
   );
   console.log(
     "PASS CRM confirmation, private notes, mocked notification delivery",
@@ -305,7 +331,8 @@ try {
   };
   const click = (text) =>
     p.getByRole("button", { name: text, exact: true }).click();
-  await fill("name", "TEST STEPS");
+  await p.locator(".kf-identity summary").click();
+  await p.locator("[name=contactName]").fill("TEST STEPS");
   await fill("phone", "900000003");
   await p.waitForTimeout(350);
   await p.screenshot({ path: "/tmp/address.png" });
@@ -329,9 +356,6 @@ try {
   await fill("unit", "34");
   await fill("day", "2030-12-12");
   await click("09:00 – 12:00");
-  await advance();
-  await advance();
-  await advance();
   await p.waitForTimeout(350);
   await p.screenshot({ path: "/tmp/review.png" });
   await p.locator(".kf-review").filter({ hasText: "12A" }).click();
@@ -350,6 +374,23 @@ try {
   console.log(
     "PASS wizard, map tap with blocked tiles, manual address, house, back, mock GPS, apartment and review",
   );
+  await p.locator(".kc nav button").first().click();
+  await p.locator(".kc-quick button").first().click();
+  await p.getByRole("button",{name:"Manzilni yozish"}).waitFor();
+  console.log("PASS returning measurement starts at address");
+
+  await p.unroute("https://telegram.org/**");
+  await p.route("https://telegram.org/**", r=>r.fulfill({
+    contentType:"application/javascript",body:"window.Telegram={WebApp:{initData:"+JSON.stringify(auth(45,0,""))+",ready(){},expand(){},colorScheme:'light'}}"
+  }));
+  await p.goto(base + "/concierge");
+  await p.locator(".kc-hero .kc-action").click();
+  await fill("name","TEST GUEST");
+  await fill("phone","900000008");
+  await p.locator(".kc-confirm").waitFor();
+  assert.equal((await db.query("select count(*)::int n from kc_requests where uid=45")).rows[0].n,1);
+  console.log("PASS missing Telegram name asks once before sending");
+
 } finally {
   await browser.close();
   await db.end();

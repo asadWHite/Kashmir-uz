@@ -1,9 +1,18 @@
+import Image from "next/image";
 import { useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { copy, languages, type Lang } from "@/lib/concierge/copy";
 import type { Point } from "./LocationMap";
 import { Icon } from "./Icon";
 const MapView = dynamic(() => import("./LocationMap"), { ssr: false });
+const normalizedPhone = (value: string) =>
+  value
+    .replace(/[ ()-]/g, "")
+    .replace(/^(\d{9})$/, "+998$1")
+    .replace(/^(998\d{9})$/, "+$1");
+const validPhone = (value: string) =>
+  /^\+[1-9]\d{7,14}$/.test(normalizedPhone(value));
+
 export function Steps({
   selected,
   lang,
@@ -15,7 +24,7 @@ export function Steps({
   salon,
 }: {
   lang: Lang;
-  selected?: string;
+  selected?: { name: string; image?: string };
   service: number;
   name: string;
   phone: string;
@@ -25,8 +34,14 @@ export function Steps({
 }) {
   const t = copy(lang),
     tr = (str: string) => str.split("|")[languages.indexOf(lang)];
-  const [v, set] = useState<Record<string, string>>({ name, phone });
-  const [index, go] = useState(0),
+  const [v, set] = useState<Record<string, string>>({
+    name: name.trim().slice(0, 80),
+    phone,
+  });
+  const [needsName] = useState(!name.trim());
+  const [index, go] = useState(() =>
+      service === 1 && name.trim() && validPhone(phone) ? 1 : 0,
+    ),
     [mode, choose] = useState(""),
     [point, pin] = useState<Point>(),
     [files, attach] = useState<File[]>([]),
@@ -37,7 +52,7 @@ export function Steps({
   const villa = tr("Hovli|Частный дом|House"),
     flat = tr("Ko‘p qavatli uy|Многоквартирный дом|Apartment building");
   const keys = [
-    "name",
+    ...(needsName ? ["name"] : []),
     "phone",
     ...(service === 1
       ? [
@@ -47,19 +62,16 @@ export function Steps({
           ...(v.home === "flat" ? ["unit"] : []),
           "day",
           "time",
+          "review",
         ]
       : []),
-    ...(service === 3 ? ["size"] : []),
-    "notes",
-    "photos",
-    "review",
   ];
   const k = keys[index],
-    optional = ["notes", "photos", "size"].includes(k);
+    finalStep = index === keys.length - 1;
   const titles: Record<string, string> = {
     name: tr("Ismingiz nima?|Как вас зовут?|What’s your name?"),
     phone: tr(
-      "Qaysi raqamga qo‘ng‘iroq qilaylik?|По какому номеру вам позвонить?|What number can we call?",
+      "Qaysi raqamga qo‘ng‘iroq qilaylik?|По какому номеру вам позвонить?|Which number can we call?",
     ),
     address: tr("Qayerga boraylik?|Куда приехать?|Where should we visit?"),
     home: tr(
@@ -71,15 +83,6 @@ export function Steps({
     ),
     day: tr("Qaysi kun qulay?|Какой день удобен?|Which day suits you?"),
     time: tr("Qaysi vaqt qulay?|В какое время приехать?|What time works best?"),
-    size: tr(
-      "O‘lchamlarni bilasizmi?|Знаете примерные размеры?|Do you know the dimensions?",
-    ),
-    notes: tr(
-      "Yana biror istagingiz bormi?|Что нам учесть?|Anything we should know?",
-    ),
-    photos: tr(
-      "Xona suratini qo‘shasizmi?|Добавить фото комнаты?|Add a room photo?",
-    ),
     review: t.review,
   };
   const labels: Record<string, string> = {
@@ -95,7 +98,7 @@ export function Steps({
   };
   const back = tr("Orqaga|Назад|Back"),
     next = tr("Davom etish|Далее|Continue"),
-    skip = tr("O‘tkazib yuborish|Пропустить|Skip");
+    editLabel = t.back;
   const gps = tr("Hozirgi joylashuvim|Моё местоположение|My current location"),
     map = tr("Xaritadan tanlash|Выбрать на карте|Choose on map"),
     manual = tr("Manzilni yozish|Ввести адрес|Enter address");
@@ -104,9 +107,10 @@ export function Steps({
   );
   const missing = tr("Javobni kiriting|Укажите ответ|Please enter a value");
   const coords = point?.map((n) => n.toFixed(6)).join(",") || "";
-  const today = new Intl.DateTimeFormat("sv-SE", {
+  const dateFormat = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Tashkent",
-  }).format(new Date());
+  });
+  const today = dateFormat.format();
   function move(i: number) {
     generation.current++;
     wait(false);
@@ -143,10 +147,7 @@ export function Steps({
       { enableHighAccuracy: true, timeout: 12000 },
     );
   }
-  const phoneValue = (v.phone || "")
-    .replace(/[ ()-]/g, "")
-    .replace(/^(\d{9})$/, "+998$1")
-    .replace(/^(998\d{9})$/, "+$1");
+  const phoneValue = normalizedPhone(v.phone || "");
   const values: Record<string, string> = {
     ...v,
     phone: phoneValue,
@@ -155,31 +156,34 @@ export function Steps({
     photos: files.map((f) => f.name).join(", "),
   };
   function advance() {
-    if (k === "review") {
+    if (k === "phone" && (!v.name.trim() || !validPhone(phoneValue)))
+      return fail(!v.name.trim() ? missing : t.invalid);
+    if (k !== "review" && !values[k]?.trim()) return fail(missing);
+    if (k === "day" && v.day < today) return fail(t.day);
+    if (finalStep) {
       const body = new FormData();
-      for (const key of keys.slice(0, -1)) {
-        if (key === "photos") files.forEach((f) => body.append("photos", f));
-        else if (key === "address") {
-          const address = [
-            mode === "manual" ? v.address.trim() : "",
-            values.home,
-            labels.house + " " + v.house.trim(),
-            v.home === "flat" ? labels.unit + " " + v.unit.trim() : "",
-          ]
-            .filter(Boolean)
-            .join(", ");
-          body.set("address", address);
-          if (mode !== "manual") body.set("coordinates", coords);
-        } else if (!["home", "unit", "house"].includes(key))
-          body.set(key, (values[key] || "").trim());
+      body.set("name", v.name.trim());
+      body.set("phone", phoneValue);
+      if (service === 1) {
+        const address = [
+          mode === "manual" ? v.address.trim() : "",
+          values.home,
+          labels.house + " " + v.house.trim(),
+          v.home === "flat" ? labels.unit + " " + v.unit.trim() : "",
+        ]
+          .filter(Boolean)
+          .join(", ");
+        body.set("address", address);
+        if (mode !== "manual") body.set("coordinates", coords);
+        body.set("day", v.day);
+        body.set("time", v.time);
       }
+      if (service === 3 && v.size) body.set("size", v.size.trim());
+      if (v.notes) body.set("notes", v.notes.trim());
+      files.forEach((f) => body.append("photos", f));
       send(body);
       return;
     }
-    if (k === "phone" && !/^\+[1-9]\d{7,14}$/.test(phoneValue))
-      return fail(t.invalid);
-    if (!optional && !values[k]?.trim()) return fail(missing);
-    if (k === "day" && v.day < today) return fail(t.day);
     move(editing ? keys.length - 1 : index + 1);
     edit(false);
   }
@@ -207,16 +211,45 @@ export function Steps({
           </button>
         )}
         <small id="kc-service">{t.services[service]}</small>
-        <span>
-          {index + 1} / {keys.length}
-        </span>
+        {keys.length > 1 && (
+          <span>
+            {index + 1} / {keys.length}
+          </span>
+        )}
       </div>
-      <div className="kf-track">
-        <div style={{ width: ((index + 1) * 100) / keys.length + "%" }} />
-      </div>
+      {keys.length > 1 && (
+        <div className="kf-track">
+          <div style={{ width: ((index + 1) * 100) / keys.length + "%" }} />
+        </div>
+      )}
       <section key={k} aria-live="polite">
         <h2 id="kf-title">{titles[k]}</h2>
-        {service === 4 && k === "name" && salon}
+        {selected && (k === "phone" || k === "review") && (
+          <div className="kf-product">
+            {selected.image && (
+              <Image
+                width={48}
+                height={54}
+                unoptimized
+                alt=""
+                src={selected.image}
+              />
+            )}
+            <span>
+              <small>{t.chosen}</small>
+              {selected.name}
+            </span>
+          </div>
+        )}
+        {service === 4 && k === "phone" && (
+          <details className="kf-extra">
+            <summary>
+              {t.showroom}
+              <Icon name="down" />
+            </summary>
+            {salon}
+          </details>
+        )}
         {addressMenu &&
           [
             [gps, "pin"],
@@ -298,9 +331,7 @@ export function Steps({
               <Icon name="next" />
             </button>
           ))}
-        {["name", "phone", "house", "unit", "day", "time", "size"].includes(
-          k,
-        ) ||
+        {["name", "phone", "house", "unit", "day", "time"].includes(k) ||
         (k === "address" && mode === "manual") ? (
           <input
             name={k}
@@ -324,6 +355,49 @@ export function Steps({
             onChange={(e) => update(e.target.value)}
           />
         ) : null}
+        {k === "phone" && (
+          <details className="kf-identity">
+            <summary>
+              <span>
+                <Icon name="person" />
+                {v.name || t.name}
+              </span>
+              <span>{editLabel}</span>
+            </summary>
+            <label>
+              {t.name}
+              <input
+                name="contactName"
+                autoComplete="name"
+                maxLength={80}
+                value={v.name}
+                onChange={(e) => {
+                  set({ ...v, name: e.target.value });
+                  fail("");
+                }}
+              />
+            </label>
+          </details>
+        )}
+        {k === "day" && (
+          <div className="kf-times">
+            {[tr("Bugun|Сегодня|Today"), tr("Ertaga|Завтра|Tomorrow")].map(
+              (label, offset) => (
+                <button
+                  type="button"
+                  key={label}
+                  onClick={() => {
+                    update(dateFormat.format(Date.now() + offset * 86400000));
+                    move(editing ? keys.length - 1 : index + 1);
+                    edit(false);
+                  }}
+                >
+                  {label}
+                </button>
+              ),
+            )}
+          </div>
+        )}
         {k === "time" && (
           <div className="kf-times">
             {["09:00 – 12:00", "12:00 – 15:00", "15:00 – 18:00"].map((x) => (
@@ -331,7 +405,11 @@ export function Steps({
                 key={x}
                 type="button"
                 aria-pressed={v.time === x}
-                onClick={() => update(x)}
+                onClick={() => {
+                  update(x);
+                  move(keys.length - 1);
+                  edit(false);
+                }}
               >
                 {x}
               </button>
@@ -340,51 +418,68 @@ export function Steps({
         )}
         {(k === "time" ||
           k === "day" ||
-          (k === "review" && [1, 4].includes(service))) && <p>{t.wait}</p>}
-        {k === "notes" && (
-          <textarea
-            aria-labelledby="kf-title"
-            rows={3}
-            maxLength={800}
-            value={v.notes || ""}
-            onChange={(e) => update(e.target.value)}
-            placeholder={t.notes}
-          />
+          (finalStep && [1, 4].includes(service))) && <p>{t.wait}</p>}
+        {finalStep && (
+          <details className="kf-extra">
+            <summary>
+              <span>{service === 3 ? t.extra : t.optional}</span>
+              <Icon name="plus" />
+            </summary>
+            {service === 3 && (
+              <label>
+                {t.size}
+                <input
+                  name="size"
+                  maxLength={80}
+                  value={v.size || ""}
+                  onChange={(e) => set({ ...v, size: e.target.value })}
+                />
+              </label>
+            )}
+            <label>
+              {t.notes}
+              <textarea
+                name="notes"
+                rows={2}
+                maxLength={800}
+                value={v.notes || ""}
+                onChange={(e) => set({ ...v, notes: e.target.value })}
+                placeholder={t.notes}
+              />
+            </label>
+            <label className="kc-file">
+              <Icon name="photo" />
+              <span>
+                {values.photos || t.photo}
+                <small>JPEG · PNG · WEBP / 2 × 1.5 MB</small>
+              </span>
+              <input
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const a = Array.from(e.target.files || []);
+                  if (
+                    a.length > 2 ||
+                    a.some(
+                      (f) =>
+                        f.size > 1500000 ||
+                        !["image/jpeg", "image/png", "image/webp"].includes(
+                          f.type,
+                        ),
+                    )
+                  ) {
+                    e.target.value = "";
+                    attach([]);
+                    return fail("JPEG · PNG · WEBP / 2 × 1.5 MB");
+                  }
+                  fail("");
+                  attach(a);
+                }}
+              />
+            </label>
+          </details>
         )}
-        {k === "photos" && (
-          <label className="kc-file">
-            <Icon name="photo" />
-            <span>
-              {values.photos || t.photo}
-              <small>JPEG · PNG · WEBP / 2 × 1.5 MB</small>
-            </span>
-            <input
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                const a = Array.from(e.target.files || []);
-                if (
-                  a.length > 2 ||
-                  a.some(
-                    (f) =>
-                      f.size > 1500000 ||
-                      !["image/jpeg", "image/png", "image/webp"].includes(
-                        f.type,
-                      ),
-                  )
-                ) {
-                  e.target.value = "";
-                  attach([]);
-                  return fail("JPEG · PNG · WEBP / 2 × 1.5 MB");
-                }
-                fail("");
-                attach(a);
-              }}
-            />
-          </label>
-        )}
-        {k === "review" && selected && <p>{selected}</p>}
         {k === "review" &&
           keys.slice(0, -1).map((key, i) => (
             <button
@@ -399,7 +494,9 @@ export function Steps({
             >
               <span>
                 <small>{labels[key]}</small>
-                {values[key] || "—"}
+                {key === "phone"
+                  ? [v.name, phoneValue].join(" · ")
+                  : values[key] || "—"}
               </span>
               <Icon name="next" />
             </button>
@@ -416,23 +513,12 @@ export function Steps({
         >
           {busy
             ? "…"
-            : k === "review"
+            : finalStep
               ? t.send
-              : optional && !values[k]
-                ? skip
-                : editing || keys[index + 1] === "review"
-                  ? t.review
-                  : next}
+              : editing || keys[index + 1] === "review"
+                ? t.review
+                : next}
           <Icon name="arrow" />
-        </button>
-      )}
-      {optional && !editing && k !== "photos" && (
-        <button
-          type="button"
-          className="kf-link"
-          onClick={() => move(keys.length - 1)}
-        >
-          {t.review}
         </button>
       )}
     </form>

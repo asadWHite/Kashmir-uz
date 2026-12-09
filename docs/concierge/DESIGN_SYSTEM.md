@@ -6,6 +6,8 @@ The mobile surface caps at 540 CSS pixels. Four fixed navigation buttons respect
 
 ## Concierge refresh
 
-The home screen pairs the selected website product with its service action. Direct launches use the existing studio photograph. The cover fills the stable Telegram viewport. Four icon shortcuts open the remaining services directly. The full service list pairs each service with a photograph from the website. Cormorant Garamond italic accents the second line of the headline. The four destinations use a fixed bottom navigation bar with a distinct selected state. Blur is limited to navigation and controls over photography, with solid navigation when blur is unavailable or reduced transparency is requested. Inputs and review sheets stay opaque.
+The home screen pairs the selected website product with its service action. Direct launches use the existing studio photograph. The cover fills the stable Telegram viewport. Four icon shortcuts open the remaining services directly. The service list uses the same icons as the home shortcuts, with a single-line description for each service. Cormorant Garamond italic accents the second line of the headline. The four destinations use a fixed bottom navigation bar with a distinct selected state. Blur is limited to navigation and controls over photography, with solid navigation when blur is unavailable or reduced transparency is requested. Inputs and review sheets stay opaque.
 
-[Home](welcome.png) · [Services](services.png) · [Consultation](form.png) · [Narrow dark appearance](dark.png)
+[Home](welcome.png) · [Services](quick-services.webp) · [Consultation](quick-contact.webp) · [Narrow dark appearance](dark.png)
+
+When a Telegram name is available, consultations, quotes, designer and showroom requests share one editable contact sheet. Notes, photos and quote dimensions expand on demand. Measurement requests collect the address, home details and preferred visit time before review. A website model button opens the corresponding sheet with its thumbnail. Only explicit submission creates a request.
