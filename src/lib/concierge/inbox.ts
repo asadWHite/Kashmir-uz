@@ -420,7 +420,7 @@ export async function callback(q: Callback) {
       const changed = await c.query(
         `update kp_claims set state=$2, payout_uzs=case when commission and $2='approved' then round(revenue_uzs::numeric*0.03)::bigint else payout_uzs end,
         notice_due=case when $2='approved' then now() end where request=$1 and
-        (($2='approved' and $3='COMPLETED' and state='pending' and (not commission or revenue_uzs>0) and not exists(select 1 from kp_claims x where x.uid=kp_claims.uid and x.state in ('approved','given')))
+        (($2='approved' and $3='COMPLETED' and state='pending' and (not commission or revenue_uzs>0) and (commission or not exists(select 1 from kp_claims x where x.uid=kp_claims.uid and not x.commission and x.state in ('approved','given'))))
         or ($2='given' and state='approved') or ($2='cancelled' and state in ('pending','approved')))`,
         [id, next, current.status],
       );

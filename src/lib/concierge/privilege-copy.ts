@@ -10,9 +10,9 @@ export const privilegeCopy = {
     site: "🌐 Veb-saytni ochish",
     consult: "💬 Konsultatsiya olish",
     intro:
-      "Do‘stingizni taklif qiling. Uning birinchi tasdiqlangan xaridi uchun sizga to‘langan summaning 3 foizi beriladi.",
+      "Do‘stingizni taklif qiling. U har safar xarid qilganda, to‘lagan summasining 3 foizini siz olasiz.",
     rules:
-      "Do‘stingiz ilk bor sizning havolangiz orqali botga kirib ariza qoldirishi kerak. Salon yakunlangan buyurtma to‘lovini tasdiqlagach, mukofot bir marta hisoblanadi. Masalan, 10 000 000 so‘mlik xarid uchun siz 300 000 so‘m olasiz.",
+      "Do‘stingiz ilk bor sizning havolangiz orqali botga kirib ariza qoldirishi kerak. Salon yakunlangan buyurtma to‘lovini tasdiqlagach, shu xarid uchun sizga 3% mukofot hisoblanadi. Masalan, 10 000 000 so‘mlik xarid uchun siz 300 000 so‘m olasiz.",
     available: "Olish uchun",
     paid: "To‘langan",
     legacy: "Avvalgi sovg‘alar",
@@ -27,7 +27,7 @@ export const privilegeCopy = {
     ad: "Har bir detalda nafislik.\n\nUyingiz uchun zamonaviy pardalar, premium matolar va individual interyer yechimlari.\n\n— Premium pardalar\n— Zamonaviy jalyuzilar\n— Individual dizayn\n— Professional konsultatsiya\n— O‘lchov va o‘rnatish xizmatlari\n\nKolleksiyalarimiz bilan tanishing va uyingiz uchun mukammal yechimni toping.",
     website: "🌐 Rasmiy veb-sayt",
     online: "💬 Onlayn konsultatsiya",
-    end: "Do‘stingiz birinchi xaridini yakunlasa, tasdiqlangan to‘lovning 3 foizini siz olasiz.",
+    end: "Do‘stingizning har bir tasdiqlangan xarididan 3% oling.",
   },
   ru: {
     invite: "🎁 Пригласить друзей",
@@ -40,9 +40,9 @@ export const privilegeCopy = {
     site: "🌐 Открыть сайт",
     consult: "💬 Получить консультацию",
     intro:
-      "Пригласите друга и получите 3% от суммы его первой подтверждённой покупки.",
+      "Пригласите друга и получите 3% от суммы каждой его подтверждённой покупки.",
     rules:
-      "Друг должен впервые открыть бот по вашей ссылке и оставить заявку. Салон подтверждает оплату завершённого заказа, и вознаграждение начисляется один раз. При покупке на 10 000 000 сум вы получите 300 000 сум.",
+      "Друг должен впервые открыть бот по вашей ссылке и оставить заявку. За каждый завершённый заказ вы получаете 3% после подтверждения оплаты салоном. При покупке на 10 000 000 сум вы получите 300 000 сум.",
     available: "К выплате",
     paid: "Выплачено",
     legacy: "Прежние подарки",
@@ -52,7 +52,7 @@ export const privilegeCopy = {
     ad: "Изящество в каждой детали.\n\nСовременные шторы, премиальные ткани и индивидуальные решения для вашего интерьера.\n\n— Премиальные шторы\n— Современные жалюзи\n— Индивидуальный дизайн\n— Консультации специалистов\n— Замер и установка\n\nОткройте наши коллекции и найдите решение для вашего дома.",
     website: "🌐 Официальный сайт",
     online: "💬 Онлайн-консультация",
-    end: "Получите 3% от суммы первой подтверждённой покупки приглашённого друга.",
+    end: "Получите 3% от суммы каждой подтверждённой покупки приглашённого друга.",
   },
   en: {
     invite: "🎁 Invite friends",
@@ -65,9 +65,9 @@ export const privilegeCopy = {
     site: "🌐 Visit website",
     consult: "💬 Get a consultation",
     intro:
-      "Invite a friend and earn 3% of the amount paid for their first confirmed purchase.",
+      "Invite a friend and earn 3% of the amount paid for each of their confirmed purchases.",
     rules:
-      "Your friend must first open the bot through your link and submit a request. The showroom confirms payment on a completed order before crediting your one-time reward. A 10,000,000 UZS purchase earns you 300,000 UZS.",
+      "Your friend must first open the bot through your link and submit a request. You earn 3% on each completed order once the showroom confirms payment. A 10,000,000 UZS purchase earns you 300,000 UZS.",
     available: "Available",
     paid: "Paid",
     legacy: "Previous gifts",
@@ -82,6 +82,6 @@ export const privilegeCopy = {
     ad: "Elegance in every detail.\n\nDiscover contemporary curtains, premium fabrics and bespoke interior solutions for your home.\n\n— Premium curtains\n— Modern blinds\n— Bespoke design\n— Expert consultation\n— Measuring and installation\n\nExplore our collections and find the right finish for your home.",
     website: "🌐 Official website",
     online: "💬 Online consultation",
-    end: "Earn 3% when a friend you invite completes their first confirmed purchase.",
+    end: "Earn 3% on every confirmed purchase made by a friend you invite.",
   },
 };
