@@ -11,9 +11,11 @@ Only a first-time bot customer can claim a direct invitation. Existing customers
 ## Staff workflow
 
 1. Use the original private group notification to accept and complete the request.
-2. Check the actual order and confirmed payment. Then press **To‘langan buyurtmani tasdiqlash**. This approves one accessory for the direct inviter. The showroom chooses the item. A completed consultation alone earns no reward.
-3. Press **Sovg‘a topshirildi** when the accessory has actually been handed over. A permitted manager can cancel a pending or approved claim. Handed-over gifts are final.
-4. Reply to the original lead notification with `/revenue 450000` to record actual received UZS after sale approval or `/giftcost 25000` after handover to record actual accessory cost. These are example amounts. Each amount is recorded once with the staff actor. Missing amounts are reported explicitly. These commands do not collect payment.
+2. Reply to the completed request with the actual paid amount in whole UZS, for example `/revenue 10000000`. The original notification displays the purchase and the direct inviter’s 3% reward. Correct the amount by replying again before approval.
+3. Check both figures and press **To‘langan buyurtmani tasdiqlash**. PostgreSQL freezes the payout, rounded to the nearest whole so‘m. A 10,000,000 UZS payment earns the inviter 300,000 UZS. Concurrent confirmations can approve only one reward per referred customer.
+4. Pay the inviter through the salon’s usual process, then press **Mukofot to‘landi**. This records the payout. The bot does not move funds or request bank details. Approved and paid amounts appear separately in the inviter’s rewards screen.
+
+Requests created before migration 0010 retain the accessory workflow, including pending claims. For those requests only, record revenue after approval and use `/giftcost` after handover. Previous Telegram advertisements already sent to third parties retain their original text.
 
 The group must be private. Each action verifies the configured group, original message, manager allowlist and Telegram membership. Button changes also require a current inbox version. PostgreSQL locks and a partial unique index enforce one live or handed-over gift per referred buyer even across multiple requests. The bot attempts a private notification on approval. Failed notifications stay due for the existing manager retry cron. Telegram may block private delivery until the inviter starts the bot. A timeout after Telegram accepted a message can cause a repeated notification. The gift remains unique in PostgreSQL.
 
@@ -21,16 +23,18 @@ The group must be private. Each action verifies the configured group, original m
 
 `0009_privilege` creates codes, first-time referral bindings, per-request claims, history with actor and timestamp, and deduplicated activity. An insert trigger attaches new Concierge requests from either the bot or the Mini App to a pre-existing referral. No historical customer, payment, visit, gift or attribution is backfilled. Apply before deploying the new code. Trigger creation briefly locks the request table. Schedule migration during low traffic.
 
+Migration `0010_referral_commission` marks existing claims as legacy and defaults new requests to commission. A database constraint checks confirmed commission amounts against the actual payment. The report separates cash payouts and legacy accessory costs.
+
 The business report uses the existing Tashkent schedule and its reporting window. It counts new codes, distinct Telegram inline query IDs, new referred users, tracked website sessions (one per session), requests, sale approval events and handovers. Conversion divides distinct referred entrants who requested within the period by entrants during the same period. A query is a sharing attempt. Opening the chooser without an inline query, message delivery and readership are unobservable. Financials sum staff-entered amounts for approval or handover events. If any relevant amount is missing the report marks the total incomplete. Reports already sent are snapshots.
 
 ## Release and rollback
 
-1. Obtain salon approval for the terms, including one salon-selected accessory per direct new buyer after verified payment. No specific item or value is promised.
+1. Confirm the 3% terms and release timing with the salon.
 2. In BotFather use `/setinline`, select the existing bot and enter a short placeholder. Token rotation is unnecessary for enabling inline mode. Use a current secret from the server environment.
 3. On the reviewed revision run the existing migration workflow and schema verification after production approval. Deploy the reviewed revision. Keep the existing Telegram webhook pointed at production.
 4. With production server environment loaded run `node scripts/activate-concierge.mjs --enable-inline-webhook` to add inline updates while retaining pending messages. Then run `node scripts/activate-concierge.mjs --check-inline`. It verifies identity, inline support and the webhook filter. The check is read-only.
 5. Test the private picker on two Telegram accounts. A can inspect the consultation link after sharing, and B can do the same after re-sharing. Use an isolated database for test orders. Verify analytics through the existing authorized group commands.
-6. For rollback redeploy the previous application revision. Leave the additive schema and all reward history in place. Outstanding approved gifts remain salon obligations.
+6. If the commission release needs rollback, suspend new reward approvals until the application can read both policies. Preserve all approved rewards and their recorded amounts.
 
 ## Verification scope
 

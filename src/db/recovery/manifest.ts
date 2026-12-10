@@ -12,5 +12,6 @@ export const migrations = [
   { id: "0007_manager_inbox", checksum: "e4fa3b6ebb60626a1241da4a15cad874d4294a9b84f76b7a97d52e40656e761a" },
   { id: "0008_concierge_reports", checksum: "5f14ca57fbbab371aedca4633ae7f6177a4678495a6626e50b433d79b2565c59" },
   { id: "0009_privilege", checksum: "33b3e9e481f807a5906fedebc1e39d68c9489d44c20461e4bed4a507ea9e155d" },
+  { id: "0010_referral_commission", checksum: "e074015f67d314853c98ee4f2938aea4272985b5137360aed7074c5fe1f9dc73" },
 ];
 export const MIGRATION_LOCK = 741903261;

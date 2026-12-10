@@ -144,6 +144,9 @@ export async function show(
       rows: [s],
     } = await pool.query(
       `select count(distinct r.uid) friends,count(c.request) requests,
+ coalesce(sum(c.payout_uzs) filter(where c.state='approved'),0) available,
+ coalesce(sum(c.payout_uzs) filter(where c.state='given'),0) paid,
+ count(*) filter(where not c.commission and c.state='approved') legacy,
  count(*) filter(where c.state='pending') pending,count(*) filter(where c.state='approved') approved,
  count(*) filter(where c.state='given') given,count(*) filter(where c.state='cancelled') cancelled
  from kp_referrals r left join kp_claims c using(uid) where inviter=$1`,
@@ -155,12 +158,23 @@ export async function show(
             s.friends,
             s.requests,
             Number(s.approved) + Number(s.given),
-            s.approved,
+            formatMoney(s.available, lang),
           ]
         : states.map((k) => s[k]);
     body = (page === "stats" ? t.labels : t.states)
       .map((label, i) => label + " · " + counts[i])
       .join("\n");
+    if (page === "gifts")
+      body +=
+        "\n\n" +
+        t.available +
+        " · " +
+        formatMoney(s.available, lang) +
+        "\n" +
+        t.paid +
+        " · " +
+        formatMoney(s.paid, lang);
+    if (Number(s.legacy)) body += "\n" + t.legacy + " · " + s.legacy;
     rows = [
       [share(lang)],
       ...(page === "stats" ? [[button(t.gifts, "gifts")]] : []),
@@ -229,6 +243,13 @@ export async function privateCallback(q: {
   );
   return true;
 }
+function formatMoney(amount: string, lang: Lang) {
+  return (
+    BigInt(amount).toLocaleString(lang === "uz" ? "ru-RU" : lang) +
+    " " +
+    { uz: "so‘m", ru: "сум", en: "UZS" }[lang]
+  );
+}
 export async function deliverGift() {
   const {
     rows: [r],
@@ -236,11 +257,22 @@ export async function deliverGift() {
     await pool.query(`update kp_claims c set notice_due=now()+interval '1 hour'
  from kp_referrals f join kp_codes k on k.uid=f.inviter left join kc_customers u on u.uid=k.uid
  where c.uid=f.uid and c.request=(select request from kp_claims where notice_due<=now() and state='approved' order by notice_due limit 1 for update skip locked)
- returning c.request,k.uid,coalesce(u.lang,k.lang) lang`);
+ returning c.request,c.commission,c.payout_uzs,k.uid,coalesce(u.lang,k.lang) lang`);
   if (!r) return false;
   await telegram("sendMessage", {
     chat_id: r.uid,
-    text: heading + "\n\n" + privilegeCopy[language(r.lang)].notice,
+    text:
+      heading +
+      "\n\n" +
+      (r.commission
+        ? privilegeCopy[language(r.lang)].notice +
+          " · " +
+          formatMoney(r.payout_uzs, language(r.lang))
+        : {
+            uz: "Parda aksessuaringiz tasdiqlandi.",
+            ru: "Ваш подарок подтверждён.",
+            en: "Your accessory gift is ready.",
+          }[language(r.lang)]),
   });
   await pool.query("update kp_claims set notice_due=null where request=$1", [
     r.request,

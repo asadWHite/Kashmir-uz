@@ -166,7 +166,7 @@ async function privilegeMetrics(from: Date, until: Date) {
     rows: [r],
   } = await pool.query(
     `with cohort as(select uid from kp_referrals where created >= $1 and created < $2),
- actions as(select h.state,c.cost_uzs,c.revenue_uzs from kp_history h join kp_claims c using(request) where h.created >= $1 and h.created < $2)
+ actions as(select h.state,c.commission,c.payout_uzs,c.cost_uzs,c.revenue_uzs from kp_history h join kp_claims c using(request) where h.created >= $1 and h.created < $2)
  select (select applied_at from kashmir_migrations where id='0009_privilege') started,
  (select count(*) from kp_codes where created >= $1 and created < $2) links,
  (select count(*) from kp_activity where kind='inline' and created >= $1 and created < $2) queries,
@@ -174,8 +174,9 @@ async function privilegeMetrics(from: Date, until: Date) {
  (select count(*) from cohort) friends,
  (select count(*) from kp_claims where created >= $1 and created < $2) requests,
  (select count(*) from cohort f where exists(select 1 from kp_claims c where c.uid=f.uid and c.created < $2)) converted,
- count(*) filter(where state='approved') sales,count(*) filter(where state='given') gifts,
- case when count(*) filter(where state='given' and cost_uzs is null)=0 then coalesce(sum(cost_uzs) filter(where state='given'),0) end cost,
+ count(*) filter(where state='approved') sales,count(*) filter(where state='given' and not commission) gifts,
+ coalesce(sum(payout_uzs) filter(where state='given' and commission),0) paid,
+ case when count(*) filter(where state='given' and not commission and cost_uzs is null)=0 then coalesce(sum(cost_uzs) filter(where state='given'),0) end cost,
  case when count(*) filter(where state='approved' and revenue_uzs is null)=0 then coalesce(sum(revenue_uzs) filter(where state='approved'),0) end revenue from actions`,
     [from, until],
   );
@@ -192,8 +193,10 @@ async function privilegeMetrics(from: Date, until: Date) {
     "Yangi takliflar " + r.friends + "  /  Sayt tashriflari " + r.visits,
     "Arizalar " + r.requests + "  /  To‘lov tasdiqlari " + r.sales,
     "Taklif → ariza · " + percent(Number(r.converted), Number(r.friends)),
-    "Topshirilgan sovg‘alar · " + r.gifts,
-    "Sovg‘a xarajati · " + amount(r.cost),
+    "To‘langan 3% mukofotlar · " + amount(r.paid),
+    ...(Number(r.gifts)
+      ? ["Avvalgi sovg‘alar · " + r.gifts + " / " + amount(r.cost)]
+      : []),
     "Tasdiqlangan tushum · " + amount(r.revenue),
   ].join("\n");
 }
