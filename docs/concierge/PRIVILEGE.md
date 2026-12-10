@@ -1,0 +1,39 @@
+# Kashmir Privilege
+
+The existing Concierge webhook, manager inbox, public visitor tracker and three-day report share one PostgreSQL database. The public bot username in the production project configuration was verified as `@KashmirDecor_bot`. Paid sale confirmation is a new, explicit staff action after service completion.
+
+## Customer journey
+
+The private welcome keyboard opens an invitation menu. Terms, gifts and personal counts use the customer's saved language. Sharing opens Telegram's chat picker. The customer chooses a chat and selects the article. On every re-share the webhook takes the sender from the authenticated inline query, resolves their own random UUID and answers with a personal, uncached article. The static switch query carries no previous inviter. Native Telegram forwarding preserves the original message and its links. A recipient should use the share button to recommend under their own name.
+
+Only a first-time bot customer can claim a direct invitation. Existing customers and people who already generated their own referral code can invite others. Reopening the bot never replaces an inviter. A valid website campaign follows the product consultation CTA within the same browser tab. An anonymous website form cannot establish a Telegram identity for a gift.
+
+## Staff workflow
+
+1. Use the original private group notification to accept and complete the request.
+2. Check the actual order and confirmed payment. Then press **To‘langan buyurtmani tasdiqlash**. This approves one accessory for the direct inviter. The showroom chooses the item. A completed consultation alone earns no reward.
+3. Press **Sovg‘a topshirildi** when the accessory has actually been handed over. A permitted manager can cancel a pending or approved claim. Handed-over gifts are final.
+4. Reply to the original lead notification with `/revenue 450000` to record actual received UZS after sale approval or `/giftcost 25000` after handover to record actual accessory cost. These are example amounts. Each amount is recorded once with the staff actor. Missing amounts are reported explicitly. These commands do not collect payment.
+
+The group must be private. Each action verifies the configured group, original message, manager allowlist and Telegram membership. Button changes also require a current inbox version. PostgreSQL locks and a partial unique index enforce one live or handed-over gift per referred buyer even across multiple requests. The bot attempts a private notification on approval. Failed notifications stay due for the existing manager retry cron. Telegram may block private delivery until the inviter starts the bot. A timeout after Telegram accepted a message can cause a repeated notification. The gift remains unique in PostgreSQL.
+
+## Migration and reporting
+
+`0009_privilege` creates codes, first-time referral bindings, per-request claims, history with actor and timestamp, and deduplicated activity. An insert trigger attaches new Concierge requests from either the bot or the Mini App to a pre-existing referral. No historical customer, payment, visit, gift or attribution is backfilled. Apply before deploying the new code. Trigger creation briefly locks the request table. Schedule migration during low traffic.
+
+The business report uses the existing Tashkent schedule and its reporting window. It counts new codes, distinct Telegram inline query IDs, new referred users, tracked website sessions (one per session), requests, sale approval events and handovers. Conversion divides distinct referred entrants who requested within the period by entrants during the same period. A query is a sharing attempt. Opening the chooser without an inline query, message delivery and readership are unobservable. Financials sum staff-entered amounts for approval or handover events. If any relevant amount is missing the report marks the total incomplete. Reports already sent are snapshots.
+
+## Release and rollback
+
+1. Obtain salon approval for the terms, including one salon-selected accessory per direct new buyer after verified payment. No specific item or value is promised.
+2. In BotFather use `/setinline`, select the existing bot and enter a short placeholder. Token rotation is unnecessary for enabling inline mode. Use a current secret from the server environment.
+3. On the reviewed revision run the existing migration workflow and schema verification after production approval. Deploy the reviewed revision. Keep the existing Telegram webhook pointed at production.
+4. With production server environment loaded run `node scripts/activate-concierge.mjs --enable-inline-webhook` to add inline updates while retaining pending messages. Then run `node scripts/activate-concierge.mjs --check-inline`. It verifies identity, inline support and the webhook filter. The check is read-only.
+5. Test the private picker on two Telegram accounts. A can inspect the consultation link after sharing, and B can do the same after re-sharing. Use an isolated database for test orders. Verify analytics through the existing authorized group commands.
+6. For rollback redeploy the previous application revision. Leave the additive schema and all reward history in place. Outstanding approved gifts remain salon obligations.
+
+## Verification scope
+
+`CHROMIUM_PATH=/path/to/chromium bash tests/concierge-local.sh` builds the application, applies migrations twice to disposable PostgreSQL (PGlite), starts the compiled application, and exercises mobile Chromium, the signed webhook, manager callbacks and reports. Telegram is a local transport double throughout. The added referral test inspects the actual emitted Bot API payloads. It exercises the chain, localized sharing, attribution deduplication, paid-sale checks, cancellation and gift handling. Actual iOS/Android Telegram chat selection, salon fulfillment and production webhook settings require live verification.
+
+The reviewed migration was also applied to a temporary Neon branch cloned from the existing project. The request trigger, conditional gift uniqueness index and absence of backfilled claims were verified there. The temporary branch was discarded. Production migration history stayed at 0008.

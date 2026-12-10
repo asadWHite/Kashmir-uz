@@ -1,5 +1,6 @@
 "use client";
 
+import {websiteCampaign} from "@/lib/concierge/privilege-campaign";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -110,6 +111,7 @@ interface TrackPayload {
   path: string;
   referrer: string;
   language: string;
+  referralCode?: string;
   dedupeKey: string;
 }
 
@@ -206,7 +208,10 @@ export default function PublicTracker() {
         dedupeKey: uuid(),
       });
     }
-    events.push({ ...base, type: "public_page_view", dedupeKey: uuid() });
+    const campaign = new URLSearchParams(location.search);
+    websiteCampaign(campaign);
+    const referralCode = campaign.get("utm_source")==="telegram" && campaign.get("utm_medium")==="referral" && campaign.get("utm_campaign")==="kashmir_privilege" ? campaign.get("utm_content") : null;
+    events.push({ ...base, type: "public_page_view", dedupeKey: uuid(), ...(referralCode ? {referralCode} : {}) });
     send(events);
   }, [pathname]);
 

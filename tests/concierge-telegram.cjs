@@ -10,6 +10,7 @@ global.fetch = async (u, ...a) => {
     const method = String(u.url || u)
       .split("/")
       .pop();
+    if(process.env.PRIVILEGE_TEST_TRACE) require("node:fs").appendFileSync(process.env.PRIVILEGE_TEST_TRACE,JSON.stringify({method,payload})+"\n");
     const ok = (result) => Response.json({ ok: true, result });
     if (method === "getChat") return ok({ type: "supergroup", id: -12345 });
     if (method === "getChatMember")

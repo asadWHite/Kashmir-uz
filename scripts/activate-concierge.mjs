@@ -39,6 +39,17 @@ async function run() {
   const url = base + "/api/concierge/bot",
     app = base + "/concierge";
   const old = await api("getWebhookInfo");
+  if(process.argv[2]==="--check-inline" || process.argv[2]==="--enable-inline-webhook"){
+    check(old.url===url,"unexpected webhook");
+    check(me.supports_inline_queries,"Enable inline mode in BotFather");
+    if(process.argv[2]==="--enable-inline-webhook"){
+      await api("setWebhook",{url,secret_token:secret,allowed_updates:[...new Set([...(old.allowed_updates || ["message","callback_query"]),"inline_query"])],drop_pending_updates:false});
+    }
+    const current=await api("getWebhookInfo");
+    check(!current.allowed_updates?.length || current.allowed_updates.includes("inline_query"),"Webhook excludes inline queries");
+    console.log("KC_CHECK inline mode and webhook verified");
+    return;
+  }
   console.log(
     "KC_CHECK previous endpoint " +
       (old.url === url ? "same" : old.url ? "different" : "empty"),
@@ -59,7 +70,7 @@ async function run() {
   await api("setWebhook", {
     url,
     secret_token: secret,
-    allowed_updates: ["message","callback_query"],
+    allowed_updates: ["message","callback_query","inline_query"],
     drop_pending_updates: false,
   });
   check((await api("getWebhookInfo")).url === url, "hook mismatch");
@@ -105,7 +116,7 @@ async function run() {
     "KC_CHECK commands and name verified, pending " + hook.pending_update_count,
   );
 }
-if (process.argv[2] !== "--replace-measure")
+if (!["--replace-measure","--check-inline","--enable-inline-webhook"].includes(process.argv[2]))
   throw Error("Explicit takeover flag required");
 run().catch((e) => {
   console.error(

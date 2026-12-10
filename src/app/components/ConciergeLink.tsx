@@ -1,4 +1,5 @@
 "use client";
+import { websiteCampaign } from "@/lib/concierge/privilege-campaign";
 import { useT } from "./I18nProvider";
 export default function ConciergeLink({
   kind,
@@ -22,12 +23,7 @@ export default function ConciergeLink({
           ?.setAttribute("value", location.pathname + "#" + kind);
         e.currentTarget
           .querySelector("[name=campaign]")
-          ?.setAttribute(
-            "value",
-            ["utm_source", "utm_medium", "utm_campaign"]
-              .map((k) => q.get(k) || "")
-              .join(":"),
-          );
+          ?.setAttribute("value", websiteCampaign(q));
       }}
     >
       <input type="hidden" name="source" />

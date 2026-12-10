@@ -454,6 +454,7 @@ export default function Concierge() {
                     <div>
                       {t.sent} № {sent}
                       <p>{t.follow}</p>
+                      {process.env.NEXT_PUBLIC_CONCIERGE_BOT && <a href={`https://t.me/${process.env.NEXT_PUBLIC_CONCIERGE_BOT}?start=privilege`}>{({uz:"Do‘stlarni taklif qilish",ru:"Пригласить друзей",en:"Invite friends"})[data.customer.lang]}</a>}
                     </div>
                   </div>
                 )}

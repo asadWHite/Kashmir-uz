@@ -88,6 +88,7 @@ export interface TrackEventInput {
 }
 
 export interface ValidatedTrackEvent {
+  referralCode?:string;
   visitorId: string;
   sessionId: string;
   type: PublicEventType | typeof HEARTBEAT_TYPE;
@@ -216,6 +217,7 @@ export function validateTrackEvent(
     dedupeKey = body.dedupeKey;
   }
   return {
+    ...(typeof body.referralCode==="string" && /^[a-f0-9]{32}$/.test(body.referralCode) ? { referralCode:body.referralCode } : {}),
     visitorId: body.visitorId,
     sessionId: body.sessionId,
     type: body.type as PublicEventType | typeof HEARTBEAT_TYPE,
@@ -483,6 +485,9 @@ export async function recordPublicEvents(
           event.dedupeKey,
         ],
       );
+      if (event.type==="public_page_view" && event.referralCode) {
+        await query("insert into kp_activity(kind,event_key,owner_id) select 'visit',$1,uid from kp_codes where code=$2::uuid on conflict do nothing",[event.sessionId,event.referralCode]);
+      }
       if (inserted.rows.length > 0) {
         result.recorded = true;
         if (event.type === "public_page_view") pageViews++;
