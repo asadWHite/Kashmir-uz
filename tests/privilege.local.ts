@@ -49,6 +49,11 @@ async function run() {
     const result = payload.results[0],
       buttons = result.reply_markup.inline_keyboard.flat();
     assert.equal(buttons[0].text, privilegeCopy[lang].site);
+    assert.deepEqual(buttons.map((b: { style: string }) => b.style), [
+      "primary",
+      "success",
+      "success",
+    ]);
     assert.match(result.input_message_content.message_text, /KASHMIR DECOR/);
     assert.equal(
       new URL(buttons[0].url).searchParams.get("utm_content"),
@@ -279,6 +284,10 @@ async function run() {
   assert.match(report, /Tasdiqlangan tushum · 450.000 so‘m/);
   assert.match(report, /Sovg‘a xarajati · 25.000 so‘m/);
   await msg(a, "/start privilege");
+  const menu = trace().findLast(
+    (x) => Number(x.payload.chat_id) === a && x.payload.reply_markup?.inline_keyboard?.[0]?.[0]?.switch_inline_query_chosen_chat,
+  );
+  assert.deepEqual(menu.payload.reply_markup.inline_keyboard.flat().map((b: { style: string }) => b.style), ["success", "primary", "primary", "primary"]);
   for (const page of ["stats", "gifts", "terms", "home"]) {
     await bot({
       callback_query: {
@@ -289,6 +298,10 @@ async function run() {
       },
     });
   }
+  const home = trace().findLast(
+    (x) => Number(x.payload.chat_id) === a && x.payload.reply_markup?.inline_keyboard?.[0]?.[0]?.web_app,
+  );
+  assert.deepEqual(home.payload.reply_markup.inline_keyboard.flat().map((b: { style: string }) => b.style), ["primary", "success"]);
   assert.ok(
     trace().some(
       (x) =>
