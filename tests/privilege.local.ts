@@ -49,11 +49,10 @@ async function run() {
     const result = payload.results[0],
       buttons = result.reply_markup.inline_keyboard.flat();
     assert.equal(buttons[0].text, privilegeCopy[lang].site);
-    assert.deepEqual(buttons.map((b: { style: string }) => b.style), [
-      "primary",
-      "success",
-      "success",
-    ]);
+    assert.deepEqual(
+      buttons.map((b: { style: string }) => b.style),
+      ["primary", "success", "success"],
+    );
     assert.match(result.input_message_content.message_text, /KASHMIR DECOR/);
     assert.equal(
       new URL(buttons[0].url).searchParams.get("utm_content"),
@@ -217,7 +216,20 @@ async function run() {
   assert.equal(closed.state, "pending");
   await act(closed, 99, "sale");
   assert.equal((await inbox()).state, "pending");
-  await Promise.all([act(closed, 77, "sale"), act(closed, 88, "sale")]);
+  const amount = async (text: string) =>
+    bot({
+      message: {
+        chat: { id: group, type: "supergroup" },
+        from: { id: 77 },
+        text,
+        reply_to_message: { message_id: Number(closed.message_id) },
+      },
+    });
+  await act(closed, 77, "sale");
+  assert.equal((await inbox()).state, "pending");
+  await amount("/revenue 10000000");
+  const priced = await inbox();
+  await Promise.all([act(priced, 77, "sale"), act(priced, 88, "sale")]);
   const approved = await inbox();
   assert.equal(approved.state, "approved");
   await act(approved, 77, "gift");
@@ -259,18 +271,6 @@ async function run() {
     ).rows[0].state,
     "cancelled",
   );
-  const amount = async (text: string) =>
-    bot({
-      message: {
-        chat: { id: group, type: "supergroup" },
-        from: { id: 77 },
-        text,
-        reply_to_message: { message_id: Number(given.message_id) },
-      },
-    });
-  await amount("/giftcost 25000");
-  await amount("/giftcost 35000");
-  await amount("/revenue 450000");
   assert.equal(
     (
       await pool.query(
@@ -281,13 +281,21 @@ async function run() {
   );
   const report = await render(new Date(Date.now() - 86400000), new Date());
   assert.match(report, /Ulashish so‘rovlari 3/);
-  assert.match(report, /Tasdiqlangan tushum · 450.000 so‘m/);
-  assert.match(report, /Sovg‘a xarajati · 25.000 so‘m/);
+  assert.match(report, /Tasdiqlangan tushum · 10.000.000 so‘m/);
+  assert.match(report, /To‘langan 3% mukofotlar · 300.000 so‘m/);
   await msg(a, "/start privilege");
   const menu = trace().findLast(
-    (x) => Number(x.payload.chat_id) === a && x.payload.reply_markup?.inline_keyboard?.[0]?.[0]?.switch_inline_query_chosen_chat,
+    (x) =>
+      Number(x.payload.chat_id) === a &&
+      x.payload.reply_markup?.inline_keyboard?.[0]?.[0]
+        ?.switch_inline_query_chosen_chat,
   );
-  assert.deepEqual(menu.payload.reply_markup.inline_keyboard.flat().map((b: { style: string }) => b.style), ["success", "primary", "primary", "primary"]);
+  assert.deepEqual(
+    menu.payload.reply_markup.inline_keyboard
+      .flat()
+      .map((b: { style: string }) => b.style),
+    ["success", "primary", "primary", "primary"],
+  );
   for (const page of ["stats", "gifts", "terms", "home"]) {
     await bot({
       callback_query: {
@@ -299,9 +307,16 @@ async function run() {
     });
   }
   const home = trace().findLast(
-    (x) => Number(x.payload.chat_id) === a && x.payload.reply_markup?.inline_keyboard?.[0]?.[0]?.web_app,
+    (x) =>
+      Number(x.payload.chat_id) === a &&
+      x.payload.reply_markup?.inline_keyboard?.[0]?.[0]?.web_app,
   );
-  assert.deepEqual(home.payload.reply_markup.inline_keyboard.flat().map((b: { style: string }) => b.style), ["primary", "success"]);
+  assert.deepEqual(
+    home.payload.reply_markup.inline_keyboard
+      .flat()
+      .map((b: { style: string }) => b.style),
+    ["primary", "success"],
+  );
   assert.ok(
     trace().some(
       (x) =>

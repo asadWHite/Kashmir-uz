@@ -73,10 +73,13 @@ export async function privateGroup() {
 }
 const select = `select i.*,coalesce(c.name,l.name,r.name) customer,coalesce(c.phone,l.phone,r.phone) phone,
 l.telegram,l.room,l.interest,r.service,r.details,coalesce(c.message,l.message,r.details->>'notes') notes,
-p.state gift,f.inviter,k.product->>'name' product from manager_inbox i left join contact_messages c on c.id=i.contact_id
+p.state gift,p.commission,p.revenue_uzs,p.payout_uzs,f.inviter,k.product->>'name' product from manager_inbox i left join contact_messages c on c.id=i.contact_id
 left join leads l on l.id=i.lead_id left join kc_requests r on r.id=i.request_id left join kc_links k on k.id=r.link left join kp_claims p on p.request=r.id left join kp_referrals f on f.uid=p.uid`;
 type Row = {
   gift?: string;
+  commission: boolean;
+  revenue_uzs: string | null;
+  payout_uzs: string | null;
   inviter?: string;
   id: number;
   version: number;
@@ -120,7 +123,10 @@ function contactButtons(r: Pick<Row, "phone" | "telegram">) {
   if (phone)
     buttons.push({
       text: "📞 Qo‘ng‘iroq qilish",
-      url: (origin() || "https://kashmirdecor.uz") + "/api/concierge/call#" + encodeURIComponent(phone),
+      url:
+        (origin() || "https://kashmirdecor.uz") +
+        "/api/concierge/call#" +
+        encodeURIComponent(phone),
       style: "primary",
     });
   if (/^[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(handle))
@@ -180,13 +186,27 @@ function payload(r: Row) {
     "📍 Manba: " + (r.gift ? "Referral · " : "") + source[r.source],
     r.gift && "Taklif qiluvchi: " + esc(r.inviter),
     r.gift &&
-      "Sovg‘a: " +
+      (r.commission ? "3% mukofot: " : "Sovg‘a: ") +
         {
           pending: "Kutilmoqda",
           approved: "Tasdiqlandi",
-          given: "Topshirildi",
+          given: r.commission ? "To‘langan" : "Topshirildi",
           cancelled: "Bekor qilindi",
         }[r.gift],
+    r.commission &&
+      r.gift === "pending" &&
+      r.status === "COMPLETED" &&
+      "To‘langan summani shu xabarga javob qilib kiriting: /revenue SUMMA",
+    r.commission &&
+      r.revenue_uzs &&
+      "Xarid: " + Number(r.revenue_uzs).toLocaleString("ru-RU") + " so‘m",
+    r.commission &&
+      r.revenue_uzs &&
+      "Taklif qiluvchiga 3%: " +
+        Number(
+          r.payout_uzs ?? Math.round((Number(r.revenue_uzs) * 3) / 100),
+        ).toLocaleString("ru-RU") +
+        " so‘m",
     "🌐 Til: " +
       (r.lang === "uz" ? "O‘zbekcha" : r.lang === "ru" ? "Русский" : "English"),
     "🕐 Vaqt: " + time(r.created_at),
@@ -221,11 +241,23 @@ function payload(r: Row) {
       btn("✔️ Yakunlash", "finish"),
       btn("❌ Bekor qilish", "cancel"),
     ]);
-  if (r.gift === "pending" && r.status === "COMPLETED")
+  if (
+    r.gift === "pending" &&
+    r.status === "COMPLETED" &&
+    (!r.commission || r.revenue_uzs)
+  )
     rows.push([btn("To‘langan buyurtmani tasdiqlash", "sale")]);
-  if (r.gift === "approved") rows.push([btn("Sovg‘a topshirildi", "gift")]);
+  if (r.gift === "approved")
+    rows.push([
+      btn(r.commission ? "Mukofot to‘landi" : "Sovg‘a topshirildi", "gift"),
+    ]);
   if (r.gift === "pending" || r.gift === "approved")
-    rows.push([btn("Sovg‘ani bekor qilish", "void")]);
+    rows.push([
+      btn(
+        r.commission ? "Mukofotni bekor qilish" : "Sovg‘ani bekor qilish",
+        "void",
+      ),
+    ]);
   return {
     chat_id: group(),
     text,
@@ -348,8 +380,7 @@ export async function callback(q: Callback) {
   if (!row) return answer("Ariza allaqachon yangilangan.");
   // Previously delivered callback keyboards can refresh in place.
   if (action === "contact") {
-    if (!contactButtons(row).length)
-      return answer("Aloqa ma’lumoti yo‘q.");
+    if (!contactButtons(row).length) return answer("Aloqa ma’lumoti yo‘q.");
     await pool.query(
       "update manager_inbox set delivery='pending',due=now() where id=$1 and version=$2",
       [key, version],
@@ -387,9 +418,9 @@ export async function callback(q: Callback) {
             ? "given"
             : "cancelled";
       const changed = await c.query(
-        `update kp_claims set state=$2,
+        `update kp_claims set state=$2, payout_uzs=case when commission and $2='approved' then round(revenue_uzs::numeric*0.03)::bigint else payout_uzs end,
         notice_due=case when $2='approved' then now() end where request=$1 and
-        (($2='approved' and $3='COMPLETED' and state='pending' and not exists(select 1 from kp_claims x where x.uid=kp_claims.uid and x.state in ('approved','given')))
+        (($2='approved' and $3='COMPLETED' and state='pending' and (not commission or revenue_uzs>0) and not exists(select 1 from kp_claims x where x.uid=kp_claims.uid and x.state in ('approved','given')))
         or ($2='given' and state='approved') or ($2='cancelled' and state in ('pending','approved')))`,
         [id, next, current.status],
       );
@@ -507,23 +538,43 @@ export async function privilegeAmount(m: {
     return true;
   const cost = match[1].toLowerCase() === "giftcost",
     field = cost ? "cost_uzs" : "revenue_uzs";
-  await transaction(async (c) => {
-    const {
-      rows: [r],
-    } = await c.query(
-      `update kp_claims p set ${field}=$1 from manager_inbox i where p.request=i.request_id and i.chat_id=$2 and i.message_id=$3 and p.${field} is null and p.state=any($4::text[]) returning p.request`,
+  const inboxId = await transaction(async (c) => {
+    const inbox = (
+      await c.query(
+        "select id,request_id,status from manager_inbox where chat_id=$1 and message_id=$2 for update",
+        [group(), m.reply_to_message!.message_id],
+      )
+    ).rows[0];
+    if (!inbox) return;
+    const changed = await c.query(
+      `update kp_claims set ${field}=$1 where request=$2 and (
+      (commission and $3=false and $4='COMPLETED' and state='pending' and $1::bigint>0 and revenue_uzs is distinct from $1)
+      or (not commission and ${field} is null and state=any($5::text[]))) returning commission`,
       [
         match[3],
-        group(),
-        m.reply_to_message!.message_id,
+        inbox.request_id,
+        cost,
+        inbox.status,
         cost ? ["given"] : ["approved", "given"],
       ],
     );
-    if (r)
+    if (!changed.rowCount) return;
+    if (changed.rows[0].commission) {
       await c.query(
-        "insert into kp_history(request,state,actor) values($1,$2,$3)",
-        [r.request, field, uid],
+        "insert into manager_actions(inbox_id,manager_id,action) values($1,$2,$3)",
+        [inbox.id, uid, "revenue_uzs=" + match[3]],
       );
+      await c.query(
+        "update manager_inbox set version=version+1,delivery='pending',due=now() where id=$1",
+        [inbox.id],
+      );
+      return inbox.id;
+    }
+    await c.query(
+      "insert into kp_history(request,state,actor) values($1,$2,$3)",
+      [inbox.request_id, field, uid],
+    );
   });
+  if (inboxId) dispatch("inbox", inboxId);
   return true;
 }
