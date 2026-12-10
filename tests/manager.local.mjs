@@ -2,6 +2,7 @@ import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 assert.equal(
   process.env.DATABASE_URL,
   "postgres://postgres:postgres@127.0.0.1:5545/postgres",
@@ -9,6 +10,15 @@ assert.equal(
 assert.equal(process.env.TELEGRAM_BOT_TOKEN, "local-dummy");
 const db = new Pool({ connectionString: process.env.DATABASE_URL });
 const base = "http://localhost:3011/api/";
+const trace = () =>
+  readFileSync(process.env.PRIVILEGE_TEST_TRACE, "utf8")
+    .trim().split("\n").map((line) => JSON.parse(line));
+const lastKeyboard = (r) =>
+  trace().findLast((x) =>
+    String(x.payload.chat_id) === "-12345" &&
+    x.payload.text?.includes("#" + String(r.id).padStart(4, "0")) &&
+    x.payload.reply_markup?.inline_keyboard
+  ).payload.reply_markup.inline_keyboard.flat();
 const post = async (path, body) => {
   const res = await fetch(base + path, {
     method: "POST",
@@ -66,6 +76,20 @@ try {
   );
   const row = await wait("contact_id is not null and delivery='sent'");
   assert.equal(row.lang, "ru");
+  const callButton = lastKeyboard(row).find((b) => b.text.includes("Qo‘ng‘iroq"));
+  assert.equal(callButton.style, "primary");
+  assert.equal(callButton.callback_data, undefined);
+  const callUrl = new URL(callButton.url);
+  assert.equal(callUrl.pathname, "/api/concierge/call");
+  assert.equal(callUrl.search, "");
+  assert.equal(decodeURIComponent(callUrl.hash.slice(1)), b.phone);
+  const callPage = await fetch(base + "concierge/call");
+  assert.equal(callPage.status, 200);
+  assert.equal(callPage.headers.get("cache-control"), "no-store");
+  assert.match(await callPage.text(), /call.href = "tel:" \+ phone/);
+  await cb(row, 77, "contact");
+  await wait("contact_id is not null and delivery='sent'");
+  assert.equal(lastKeyboard(row).find((b) => b.url === callButton.url).style, "primary");
   await cb(row, 99, "accept");
   await cb({ ...row, message_id: 456 }, 77, "accept");
   assert.equal((await query("select * from manager_actions")).length, 0);
@@ -75,6 +99,11 @@ try {
   );
   assert.equal((await query("select * from manager_actions")).length, 1);
   assert.ok(owned.accepted_at);
+  assert.ok(trace().some((x) =>
+    x.method === "answerCallbackQuery" &&
+    x.payload.text === "Ariza qabul qilindi." &&
+    x.payload.show_alert === false
+  ));
   await cb(owned, Number(owned.manager_id), "finish");
   const closed = await wait(
     "contact_id is not null and status='COMPLETED' and delivery='sent'",
@@ -95,6 +124,7 @@ try {
     nonce: randomUUID(),
   });
   const lead = await wait("lead_id is not null and delivery='sent'");
+  assert.ok(lastKeyboard(lead).some((b) => b.url === "https://t.me/test_test"));
   await cb(lead, 77, "cancel");
   await wait("lead_id is not null and status='CANCELLED' and delivery='sent'");
   assert.equal((await query("select status from leads"))[0].status, "closed");

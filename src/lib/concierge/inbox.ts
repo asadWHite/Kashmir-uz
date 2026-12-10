@@ -1,7 +1,7 @@
 import { deliverGift } from "./privilege";
 import { pool } from "@/db";
 import { copy } from "./copy";
-import { transaction, notify, limit } from "./server";
+import { transaction, notify, limit, origin } from "./server";
 import { after } from "next/server";
 
 export const group = () => process.env.TELEGRAM_MANAGER_CHAT_ID || "";
@@ -106,6 +106,31 @@ type Row = {
   chat_id: string;
   lease: string;
 };
+function contactButtons(r: Pick<Row, "phone" | "telegram">) {
+  const raw = clean(r.phone).replace(/[\s().-]/g, "");
+  const phone = /^\+[1-9]\d{7,14}$/.test(raw)
+    ? raw
+    : /^998\d{9}$/.test(raw)
+      ? "+" + raw
+      : /^\d{9}$/.test(raw)
+        ? "+998" + raw
+        : "";
+  const handle = clean(r.telegram).replace(/^(?:@|https:\/\/t\.me\/)/i, "");
+  const buttons = [];
+  if (phone)
+    buttons.push({
+      text: "📞 Qo‘ng‘iroq qilish",
+      url: (origin() || "https://kashmirdecor.uz") + "/api/concierge/call#" + encodeURIComponent(phone),
+      style: "primary",
+    });
+  if (/^[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(handle))
+    buttons.push({
+      text: "💬 Telegram",
+      url: "https://t.me/" + handle,
+      style: "primary",
+    });
+  return buttons;
+}
 function payload(r: Row) {
   const status: Record<string, string> = {
     NEW: "🟡 Yangi",
@@ -184,7 +209,8 @@ function payload(r: Row) {
           : "success",
   });
   const rows = [];
-  if (r.phone || r.telegram) rows.push([btn("📞 Bog‘lanish", "contact")]);
+  const contacts = contactButtons(r);
+  if (contacts.length) rows.push(contacts);
   if (r.status === "NEW")
     rows.push([
       btn("✅ Qabul qilish", "accept"),
@@ -292,11 +318,11 @@ export async function callback(q: Callback) {
   )
     return;
   const [, key, version, action] = m;
-  const answer = (text: string) =>
+  const answer = (text: string, showAlert = true) =>
     telegram("answerCallbackQuery", {
       callback_query_id: q.id,
       text,
-      show_alert: true,
+      show_alert: showAlert,
     }).catch(() => false);
   await privateGroup();
   const member = await telegram("getChatMember", {
@@ -320,11 +346,17 @@ export async function callback(q: Callback) {
     )
   ).rows[0];
   if (!row) return answer("Ariza allaqachon yangilangan.");
-  if (action === "contact")
-    return answer(
-      [row.phone, row.telegram].filter(Boolean).join("\n") ||
-        "Aloqa ma’lumoti yo‘q",
+  // Previously delivered callback keyboards can refresh in place.
+  if (action === "contact") {
+    if (!contactButtons(row).length)
+      return answer("Aloqa ma’lumoti yo‘q.");
+    await pool.query(
+      "update manager_inbox set delivery='pending',due=now() where id=$1 and version=$2",
+      [key, version],
     );
+    dispatch("inbox", Number(key));
+    return answer("Yangilandi. Aloqa tugmasini qayta bosing.", false);
+  }
   const result = await transaction(async (c) => {
     const table = row.request_id
       ? "kc_requests"
@@ -424,7 +456,12 @@ export async function callback(q: Callback) {
       });
   }
   return answer(
-    result ? "Ariza yangilandi." : "Bu arizani o‘zgartirib bo‘lmaydi.",
+    result
+      ? action === "accept"
+        ? "Ariza qabul qilindi."
+        : "Ariza yangilandi."
+      : "Bu arizani o‘zgartirib bo‘lmaydi.",
+    !result,
   );
 }
 
