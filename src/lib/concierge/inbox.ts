@@ -177,7 +177,7 @@ function payload(r: Row) {
     text,
     callback_data: ["ki", r.id, r.version, action].join(":"),
     style:
-      action === "cancel"
+      action === "cancel" || action === "void"
         ? "danger"
         : action === "contact"
           ? "primary"
