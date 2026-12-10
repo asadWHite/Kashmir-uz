@@ -10,18 +10,20 @@ const heading = "KASHMIR PRIVILEGE";
 export const states = ["pending", "approved", "given", "cancelled"] as const;
 const share = (lang: Lang) => ({
   text: privilegeCopy[lang].share,
+  style: "success",
   switch_inline_query_chosen_chat: {
     query: "privilege",
     allow_user_chats: true,
     allow_group_chats: true,
   },
 });
-const button = (text: string, page: string) => ({
+const button = (text: string, page: string, style = "primary") => ({
   text,
   callback_data: "kp:" + page,
+  style,
 });
 export const invite = (lang: Lang) =>
-  button(privilegeCopy[lang].invite, "menu");
+  button(privilegeCopy[lang].invite, "menu", "success");
 const username = () => {
   const value = process.env.NEXT_PUBLIC_CONCIERGE_BOT;
   if (!value || !/^[a-z0-9_]+bot$/i.test(value))
@@ -98,8 +100,8 @@ export async function inline(query: {
       },
       reply_markup: {
         inline_keyboard: [
-          [{ text: t.site, url: website.href }],
-          [{ text: t.consult, url: consult }],
+          [{ text: t.site, url: website.href, style: "primary" }],
+          [{ text: t.consult, url: consult, style: "success" }],
           [share(lang)],
         ],
       },
@@ -172,7 +174,13 @@ export async function show(
       text: main.welcome,
       reply_markup: {
         inline_keyboard: [
-          [{ text: main.open, web_app: { url: base + "/concierge" } }],
+          [
+            {
+              text: main.open,
+              web_app: { url: base + "/concierge" },
+              style: "primary",
+            },
+          ],
           [invite(lang)],
         ],
       },
