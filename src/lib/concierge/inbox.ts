@@ -1,3 +1,4 @@
+import { deliverGift } from "./privilege";
 import { pool } from "@/db";
 import { copy } from "./copy";
 import { transaction, notify, limit } from "./server";
@@ -72,9 +73,11 @@ export async function privateGroup() {
 }
 const select = `select i.*,coalesce(c.name,l.name,r.name) customer,coalesce(c.phone,l.phone,r.phone) phone,
 l.telegram,l.room,l.interest,r.service,r.details,coalesce(c.message,l.message,r.details->>'notes') notes,
-k.product->>'name' product from manager_inbox i left join contact_messages c on c.id=i.contact_id
-left join leads l on l.id=i.lead_id left join kc_requests r on r.id=i.request_id left join kc_links k on k.id=r.link`;
+p.state gift,f.inviter,k.product->>'name' product from manager_inbox i left join contact_messages c on c.id=i.contact_id
+left join leads l on l.id=i.lead_id left join kc_requests r on r.id=i.request_id left join kc_links k on k.id=r.link left join kp_claims p on p.request=r.id left join kp_referrals f on f.uid=p.uid`;
 type Row = {
+  gift?: string;
+  inviter?: string;
   id: number;
   version: number;
   customer: string;
@@ -117,7 +120,9 @@ function payload(r: Row) {
     website_app: "Veb-sayt → Telegram Mini App",
   };
   const text = [
-    "🔔 <b>KASHMIR DECOR</b>",
+    r.gift
+      ? "<b>KASHMIR PRIVILEGE</b> · KASHMIR DECOR"
+      : "🔔 <b>KASHMIR DECOR</b>",
     "",
     "<b>" +
       (r.status === "NEW" ? "Yangi ariza" : "Ariza") +
@@ -147,7 +152,16 @@ function payload(r: Row) {
       "Izoh: " +
         esc(clean(r.notes).slice(0, 500)) +
         (r.notes.length > 500 ? "…" : ""),
-    "📍 Manba: " + source[r.source],
+    "📍 Manba: " + (r.gift ? "Referral · " : "") + source[r.source],
+    r.gift && "Taklif qiluvchi: " + esc(r.inviter),
+    r.gift &&
+      "Sovg‘a: " +
+        {
+          pending: "Kutilmoqda",
+          approved: "Tasdiqlandi",
+          given: "Topshirildi",
+          cancelled: "Bekor qilindi",
+        }[r.gift],
     "🌐 Til: " +
       (r.lang === "uz" ? "O‘zbekcha" : r.lang === "ru" ? "Русский" : "English"),
     "🕐 Vaqt: " + time(r.created_at),
@@ -181,6 +195,11 @@ function payload(r: Row) {
       btn("✔️ Yakunlash", "finish"),
       btn("❌ Bekor qilish", "cancel"),
     ]);
+  if (r.gift === "pending" && r.status === "COMPLETED")
+    rows.push([btn("To‘langan buyurtmani tasdiqlash", "sale")]);
+  if (r.gift === "approved") rows.push([btn("Sovg‘a topshirildi", "gift")]);
+  if (r.gift === "pending" || r.gift === "approved")
+    rows.push([btn("Sovg‘ani bekor qilish", "void")]);
   return {
     chat_id: group(),
     text,
@@ -257,9 +276,10 @@ type Callback = {
   message?: { chat: { id: number; type: string }; message_id: number };
 };
 export async function callback(q: Callback) {
-  const m = /^ki:(\d{1,9}):(\d{1,9}):(accept|finish|cancel|contact)$/.exec(
-    q.data || "",
-  );
+  const m =
+    /^ki:(\d{1,9}):(\d{1,9}):(accept|finish|cancel|contact|sale|gift|void)$/.exec(
+      q.data || "",
+    );
   const uid = String(q.from?.id),
     msg = q.message;
   if (
@@ -320,6 +340,39 @@ export async function callback(q: Callback) {
       )
     ).rows[0];
     if (
+      current &&
+      row.request_id &&
+      ["sale", "gift", "void"].includes(action)
+    ) {
+      await c.query(
+        "select uid from kp_referrals where uid=(select uid from kp_claims where request=$1) for update",
+        [id],
+      );
+      const next =
+        action === "sale"
+          ? "approved"
+          : action === "gift"
+            ? "given"
+            : "cancelled";
+      const changed = await c.query(
+        `update kp_claims set state=$2,
+        notice_due=case when $2='approved' then now() end where request=$1 and
+        (($2='approved' and $3='COMPLETED' and state='pending' and not exists(select 1 from kp_claims x where x.uid=kp_claims.uid and x.state in ('approved','given')))
+        or ($2='given' and state='approved') or ($2='cancelled' and state in ('pending','approved')))`,
+        [id, next, current.status],
+      );
+      if (!changed.rowCount) return null;
+      await c.query(
+        "insert into kp_history(request,state,actor) values($1,$2,$3)",
+        [id, next, uid],
+      );
+      await c.query(
+        "update manager_inbox set version=version+1,delivery='pending',due=now(),attempts=0 where id=$1",
+        [key],
+      );
+      return { history: 0 };
+    }
+    if (
       !current ||
       !["NEW", "IN_PROGRESS"].includes(current.status) ||
       (current.manager_id && current.manager_id !== uid) ||
@@ -361,6 +414,10 @@ export async function callback(q: Callback) {
   });
   if (result) {
     dispatch("inbox", Number(key));
+    if (action === "sale")
+      after(async () => {
+        await deliverGift().catch(() => console.warn("Gift notice deferred"));
+      });
     if (result.history)
       after(async () => {
         await notify(result.history).catch(() => false);
@@ -369,4 +426,67 @@ export async function callback(q: Callback) {
   return answer(
     result ? "Ariza yangilandi." : "Bu arizani o‘zgartirib bo‘lmaydi.",
   );
+}
+
+// Reply to the original manager notification so an amount cannot attach to another order.
+export async function privilegeAmount(m: {
+  chat: { id: number; username?: string };
+  from?: { id: number; is_bot?: boolean };
+  sender_chat?: unknown;
+  text?: string;
+  reply_to_message?: { message_id: number };
+}) {
+  const match = /^\/(giftcost|revenue)(?:@(\w+))? (\d{1,12})$/i.exec(
+    m.text?.trim() || "",
+  );
+  if (!match) return false;
+  const uid = m.from?.id;
+  if (
+    match[2] &&
+    match[2].toLowerCase() !==
+      process.env.NEXT_PUBLIC_CONCIERGE_BOT?.toLowerCase()
+  )
+    return true;
+  if (
+    !uid ||
+    m.from?.is_bot ||
+    m.sender_chat ||
+    m.chat.username ||
+    !m.reply_to_message ||
+    String(m.chat.id) !== group() ||
+    !managers().includes(String(uid)) ||
+    !(await limit("kp:amount:" + uid, 30))
+  )
+    return true;
+  await privateGroup();
+  const member = await telegram("getChatMember", {
+    chat_id: group(),
+    user_id: uid,
+  });
+  if (
+    String(member.user?.id) !== String(uid) ||
+    !["creator", "administrator", "member"].includes(member.status)
+  )
+    return true;
+  const cost = match[1].toLowerCase() === "giftcost",
+    field = cost ? "cost_uzs" : "revenue_uzs";
+  await transaction(async (c) => {
+    const {
+      rows: [r],
+    } = await c.query(
+      `update kp_claims p set ${field}=$1 from manager_inbox i where p.request=i.request_id and i.chat_id=$2 and i.message_id=$3 and p.${field} is null and p.state=any($4::text[]) returning p.request`,
+      [
+        match[3],
+        group(),
+        m.reply_to_message!.message_id,
+        cost ? ["given"] : ["approved", "given"],
+      ],
+    );
+    if (r)
+      await c.query(
+        "insert into kp_history(request,state,actor) values($1,$2,$3)",
+        [r.request, field, uid],
+      );
+  });
+  return true;
 }

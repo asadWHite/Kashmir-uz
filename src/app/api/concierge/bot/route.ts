@@ -1,5 +1,13 @@
+import { campaignReferral } from "@/lib/concierge/privilege-campaign";
+import {
+  attribute,
+  inline,
+  invite,
+  privateCallback,
+  show,
+} from "@/lib/concierge/privilege";
 import { reportCommand } from "@/lib/concierge/reports";
-import { callback, dispatch } from "@/lib/concierge/inbox";
+import { callback, dispatch, privilegeAmount } from "@/lib/concierge/inbox";
 import { pool } from "@/db";
 import { equal, uuid } from "@/lib/concierge/security";
 import { copy, language, languages } from "@/lib/concierge/copy";
@@ -18,9 +26,13 @@ export async function POST(req: Request) {
     return new Response(null, { status: 400 });
   const { message: m, update_id: update, callback_query: q } = data;
   const ok = () => new Response("ok");
+  if (data.inline_query) {
+    await inline(data.inline_query);
+    return ok();
+  }
   if (q) {
     try {
-      await callback(q);
+      if (!(await privateCallback(q))) await callback(q);
     } catch {
       console.warn("Manager callback deferred");
       return new Response(null, { status: 503 });
@@ -32,7 +44,8 @@ export async function POST(req: Request) {
     Number.isSafeInteger(update)
   ) {
     try {
-      if (await reportCommand(m, update)) return ok();
+      if ((await privilegeAmount(m)) || (await reportCommand(m, update)))
+        return ok();
     } catch {
       console.warn("Report command deferred");
       return new Response(null, { status: 503 });
@@ -107,9 +120,18 @@ export async function POST(req: Request) {
     if (result) {
       dispatch("request", result.id);
       const t = copy(result.lang);
-      const sent = await send(uid, t.sent + " " + t.follow, {
-        remove_keyboard: true,
-      }).catch(() => false);
+      const sent = await send(
+        uid,
+        t.sent +
+          " " +
+          t.follow +
+          "\n\n" +
+          invite(result.lang).text +
+          "\nhttps://t.me/" +
+          process.env.NEXT_PUBLIC_CONCIERGE_BOT +
+          "?start=privilege",
+        { remove_keyboard: true },
+      ).catch(() => false);
       if (sent)
         await pool.query("update kc_history set delivery='sent' where id=$1", [
           result.history,
@@ -131,12 +153,18 @@ export async function POST(req: Request) {
       [cmd === "/start" ? "start" : "command", update],
     );
     if (!event.rowCount) return;
-    const l = (
-      await c.query(
-        "insert into kc_customers(uid,lang) values($1,coalesce($2,'uz')) on conflict(uid) do update set lang=coalesce($2,kc_customers.lang) returning lang",
-        [uid, lang || null],
-      )
-    ).rows[0].lang;
+    const fresh = await c.query(
+      "insert into kc_customers(uid,lang) values($1,coalesce($2,'uz')) on conflict(uid) do nothing returning lang",
+      [uid, lang || null],
+    );
+    const l =
+      fresh.rows[0]?.lang ??
+      (
+        await c.query(
+          "update kc_customers set lang=coalesce($2,lang) where uid=$1 returning lang",
+          [uid, lang || null],
+        )
+      ).rows[0].lang;
     if (cmd === "/request")
       await c.query(
         "update kc_customers set request_until=now()+interval '10 minutes' where uid=$1",
@@ -150,11 +178,17 @@ export async function POST(req: Request) {
     const link = uuid(arg || "")
       ? (
           await c.query(
-            "update kc_links set uid=$1 where id=$2 and (uid is null or uid=$1) and created>now()-interval '7 days' returning id,product,service",
+            "update kc_links set uid=$1 where id=$2 and (uid is null or uid=$1) and created>now()-interval '7 days' returning id,product,service,campaign",
             [uid, arg],
           )
         ).rows[0]
       : null;
+    if (fresh.rowCount && cmd === "/start" && arg)
+      await attribute(
+        c,
+        uid,
+        link ? "p_" + campaignReferral(link.campaign) : arg,
+      );
     await c.query(
       "update kc_events set link=$1, uid=$2, entry=$3 where update_id=$4",
       [
@@ -167,6 +201,10 @@ export async function POST(req: Request) {
     return { l: language(l), link };
   });
   if (!state) return ok();
+  if (cmd === "/start" && arg === "privilege") {
+    await show(Number(uid), state.l, "menu");
+    return ok();
+  }
   const t = copy(state.l),
     s = await getSettings(state.l);
   const base = origin();
@@ -236,6 +274,7 @@ export async function POST(req: Request) {
               ...(specialist
                 ? [[{ text: t.contact, url: s.telegramUrl, style: "success" }]]
                 : []),
+              [invite(state.l)],
             ],
           };
   if (

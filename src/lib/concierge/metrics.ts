@@ -80,6 +80,7 @@ export async function render(from: Date, until: Date) {
    (select count(*)::int from people where fresh) fresh,
    (select count(*)::int from people where site) site,
    (select count(*)::int from people where direct and not site) direct,
+   (select count(*)::int from people p join kp_referrals f using(uid) where not p.site and not p.direct and f.created<$2) referred,
    (select count(*)::int from people where converted) converted,
    (select count(*)::int from people where site_converted) converted_site
   from cfg`,
@@ -113,8 +114,9 @@ export async function render(from: Date, until: Date) {
       site +
       "  /  Telegram " +
       direct +
+      (r.referred ? "  /  Tavsiya " + r.referred : "") +
       "  /  Noma’lum " +
-      (users - site - direct),
+      (users - site - direct - r.referred),
     "",
     "📋 ARIZALAR · " + total,
     "Arizalar kuzatuvi · " +
@@ -153,6 +155,45 @@ export async function render(from: Date, until: Date) {
             .filter((_, i) => counts[i] === top)
             .join(", ")
         : "—"),
+    "",
+    await privilegeMetrics(from, until),
     "KASHMIR CONCIERGE",
+  ].join("\n");
+}
+
+async function privilegeMetrics(from: Date, until: Date) {
+  const {
+    rows: [r],
+  } = await pool.query(
+    `with cohort as(select uid from kp_referrals where created >= $1 and created < $2),
+ actions as(select h.state,c.cost_uzs,c.revenue_uzs from kp_history h join kp_claims c using(request) where h.created >= $1 and h.created < $2)
+ select (select applied_at from kashmir_migrations where id='0009_privilege') started,
+ (select count(*) from kp_codes where created >= $1 and created < $2) links,
+ (select count(*) from kp_activity where kind='inline' and created >= $1 and created < $2) queries,
+ (select count(*) from kp_activity where kind='visit' and created >= $1 and created < $2) visits,
+ (select count(*) from cohort) friends,
+ (select count(*) from kp_claims where created >= $1 and created < $2) requests,
+ (select count(*) from cohort f where exists(select 1 from kp_claims c where c.uid=f.uid and c.created < $2)) converted,
+ count(*) filter(where state='approved') sales,count(*) filter(where state='given') gifts,
+ case when count(*) filter(where state='given' and cost_uzs is null)=0 then coalesce(sum(cost_uzs) filter(where state='given'),0) end cost,
+ case when count(*) filter(where state='approved' and revenue_uzs is null)=0 then coalesce(sum(revenue_uzs) filter(where state='approved'),0) end revenue from actions`,
+    [from, until],
+  );
+  if (!r.started || until <= r.started)
+    return "KASHMIR PRIVILEGE ANALYTICS · kuzatuv hali boshlanmagan";
+  const amount = (x: string | null) =>
+    x === null
+      ? "summa to‘liq kiritilmagan"
+      : Number(x).toLocaleString("ru-RU") + " so‘m";
+  return [
+    "KASHMIR PRIVILEGE ANALYTICS",
+    "Kuzatuv · " + stamp(r.started),
+    "Havolalar " + r.links + "  /  Ulashish so‘rovlari " + r.queries,
+    "Yangi takliflar " + r.friends + "  /  Sayt tashriflari " + r.visits,
+    "Arizalar " + r.requests + "  /  To‘lov tasdiqlari " + r.sales,
+    "Taklif → ariza · " + percent(Number(r.converted), Number(r.friends)),
+    "Topshirilgan sovg‘alar · " + r.gifts,
+    "Sovg‘a xarajati · " + amount(r.cost),
+    "Tasdiqlangan tushum · " + amount(r.revenue),
   ].join("\n");
 }
