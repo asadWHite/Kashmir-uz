@@ -216,13 +216,13 @@ async function run() {
   assert.equal(closed.state, "pending");
   await act(closed, 99, "sale");
   assert.equal((await inbox()).state, "pending");
-  const amount = async (text: string) =>
+  const amount = async (text: string, messageId = closed.message_id) =>
     bot({
       message: {
         chat: { id: group, type: "supergroup" },
         from: { id: 77 },
         text,
-        reply_to_message: { message_id: Number(closed.message_id) },
+        reply_to_message: { message_id: Number(messageId) },
       },
     });
   await act(closed, 77, "sale");
@@ -262,6 +262,14 @@ async function run() {
     ).rows[0].state,
     "pending",
   );
+  await amount("/revenue 5000000", (await other()).message_id);
+  const repeat = await other();
+  await Promise.all([act(repeat, 77, "sale"), act(repeat, 88, "sale")]);
+  const rewards = await pool.query(
+    "select payout_uzs from kp_claims where uid=$1 and state in ('given','approved') order by request",
+    [b],
+  );
+  assert.deepEqual(rewards.rows.map((r) => r.payout_uzs), ["300000", "150000"]);
   await act(await other(), 77, "void");
   assert.equal(
     (
@@ -277,11 +285,11 @@ async function run() {
         "select count(*) from kp_history where state in ('approved','given')",
       )
     ).rows[0].count,
-    "2",
+    "3",
   );
   const report = await render(new Date(Date.now() - 86400000), new Date());
   assert.match(report, /Ulashish so‘rovlari 3/);
-  assert.match(report, /Tasdiqlangan tushum · 10.000.000 so‘m/);
+  assert.match(report, /Tasdiqlangan tushum · 15.000.000 so‘m/);
   assert.match(report, /To‘langan 3% mukofotlar · 300.000 so‘m/);
   await msg(a, "/start privilege");
   const menu = trace().findLast(
@@ -325,7 +333,7 @@ async function run() {
     ),
   );
   console.log(
-    "PASS three-language personalised inline results, A→B→C, self/repeat, session visits, authenticated callbacks, paid sale, one gift, private notice and report",
+    "PASS three-language personalised inline results, A→B→C, self/repeat, session visits, authenticated callbacks, recurring commissions, duplicate approval protection, private notice and report",
   );
 }
 run()
