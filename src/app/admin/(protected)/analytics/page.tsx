@@ -22,6 +22,7 @@ import { PageHeader } from "@/app/admin/_components/ui";
 type RangeKey = "today" | "yesterday" | "7d" | "30d" | "90d" | "custom";
 
 interface Report {
+ invite?:{posters:number;creators:number;clicks:number;referrals:number;sales:number;revenue:string|null;rewards:string};
   range: RangeKey;
   from: string;
   to: string;
@@ -329,6 +330,20 @@ export default function AnalyticsPage() {
         </div>
       )}
 
+      {report?.invite && <section className="my-8">
+        <h2 className="mb-4 font-display text-xl text-ink">Kashmir Invite</h2>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Card value={formatNumber(report.invite.posters)} label="Создано постеров"/>
+        <Card value={formatNumber(report.invite.creators)} label="Авторов постеров"/>
+        <Card value={formatNumber(report.invite.clicks)} label="Нажатия «Поделиться постером»"/>
+        </div>
+        <h3 className="my-4 text-sm">Все рекомендации Kashmir Privilege</h3>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Card value={formatNumber(report.invite.referrals)} label="Новых приглашённых"/>
+        <Card value={formatNumber(report.invite.sales)} label="Подтверждений оплаты"/>
+        <Card value={report.invite.revenue===null?"—":formatNumber(Number(report.invite.revenue))} label="Подтверждённая выручка, сум"/>
+        <Card value={formatNumber(Number(report.invite.rewards))} label="Начислено вознаграждений, сум"/>
+        </div></section>}
       {loading && !report ? (
         <p className="text-sm text-muted">Загрузка…</p>
       ) : !report ? null : !hasData ? (

@@ -41,3 +41,11 @@ The business report uses the existing Tashkent schedule and its reporting window
 `CHROMIUM_PATH=/path/to/chromium bash tests/concierge-local.sh` builds the application, applies migrations twice to disposable PostgreSQL (PGlite), starts the compiled application, and exercises mobile Chromium, the signed webhook, manager callbacks and reports. Telegram is a local transport double throughout. The added referral test inspects the actual emitted Bot API payloads. It exercises the chain, localized sharing, attribution deduplication, paid-sale checks, cancellation and gift handling. Actual iOS/Android Telegram chat selection, salon fulfillment and production webhook settings require live verification.
 
 The reviewed migration was also applied to a temporary Neon branch cloned from the existing project. The request trigger, conditional gift uniqueness index and absence of backfilled claims were verified there. The temporary branch was discarded. Production migration history stayed at 0008.
+
+## Kashmir Invite
+
+The private invitation menu opens the existing Mini App at `/concierge?poster=1`. The user can edit the suggested Telegram name, choose a poster language and confirm. The signed POST to `/api/concierge/poster` accepts up to 60 name characters and permits five attempts per minute. It uses the existing kp_codes referral identity. The PNG is sent as a Telegram document to retain full resolution. The user adds their own link sticker when publishing a Story.
+
+Migration 0012 adds ki_posters and ki_share_clicks. A unique digest per owner, name, template version and language allows cached delivery via Telegram file ID. Bump the template version on artwork changes. Failed renders leave the personal link available. Each distinct delivered design counts once. Share callbacks count intent, and referral sales cover all referral sources. Telegram client delivery and manual Story publication require device checks.
+
+Run tests/concierge-local.sh against the disposable local database. Apply 0012 before release. To roll back, restore the previous application revision and retain the additive tables.

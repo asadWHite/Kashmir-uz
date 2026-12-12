@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
     ];
   },
 
+  serverExternalPackages: ["fontkit"],
+  outputFileTracingIncludes: {
+    "/api/concierge/poster": ["./node_modules/@fontsource/cormorant-garamond/files/*-500-normal.woff","./node_modules/@fontsource-variable/inter/files/*-wght-normal.woff2","./public/assets/curtain-02.jpg","./public/assets/intro-curtain-mark-transparent.webp"],
+  },
   images: {
     // Uploaded images are delivered as data URLs or as local `/uploads/*`
     // paths, so no remote hosts are required. AVIF is tried first: it is

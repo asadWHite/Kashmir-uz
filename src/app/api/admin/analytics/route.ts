@@ -1,3 +1,4 @@
+import {inviteMetrics} from "@/lib/invite/analytics";
 import { NextRequest, NextResponse } from "next/server";
 import {
   AnalyticsValidationError,
@@ -40,7 +41,8 @@ export async function GET(req: NextRequest) {
       params.get("from"),
       params.get("to"),
     );
-    return NextResponse.json({ ok: true, report });
+    const invite=await inviteMetrics(report.from,report.to);
+    return NextResponse.json({ ok: true, report:{...report,invite} });
   } catch (error) {
     if (error instanceof AnalyticsValidationError) {
       return NextResponse.json(

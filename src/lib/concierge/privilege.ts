@@ -1,9 +1,10 @@
+import { inviteCopy } from "../invite/copy";
+import type { PoolClient } from "pg";
 import { pool } from "@/db";
 import { copy, language, type Lang } from "./copy";
 import { telegram } from "./inbox";
 import { limit, origin, transaction } from "./server";
 import { privilegeCopy } from "./privilege-copy";
-import type { PoolClient } from "pg";
 
 type Actor = { id: number; is_bot?: boolean; language_code?: string };
 const heading = "KASHMIR PRIVILEGE";
@@ -30,6 +31,18 @@ const username = () => {
     throw Error("Missing Concierge username");
   return value;
 };
+export async function referralOwner(c: PoolClient, uid: number, lang: Lang) {
+  const {
+    rows: [owner],
+  } = await c.query(
+    `insert into kp_codes(uid,lang) values($1,coalesce((select lang from kc_customers where uid=$1),$2))
+    on conflict(uid) do update set lang=excluded.lang returning code,lang`,
+    [uid, lang],
+  );
+  return owner;
+}
+export const referralUrl = (code: string) =>
+  "https://t.me/" + username() + "?start=p_" + code.replaceAll("-", "");
 export async function attribute(c: PoolClient, uid: string, arg: string) {
   if (!/^p_[a-f0-9]{32}$/.test(arg)) return;
   await c.query(
@@ -55,12 +68,10 @@ export async function inline(query: {
     (await limit("kp:inline:" + uid, 40))
   ) {
     const row = await transaction(async (c) => {
-      const {
-        rows: [owner],
-      } = await c.query(
-        `insert into kp_codes(uid,lang) values($1,coalesce((select lang from kc_customers where uid=$1),$2))
-    on conflict(uid) do update set lang=excluded.lang returning code,lang`,
-        [uid, language(query.from.language_code?.split("-")[0])],
+      const owner = await referralOwner(
+        c,
+        uid,
+        language(query.from.language_code?.split("-")[0]),
       );
       await c.query(
         "insert into kp_activity(kind,event_key,owner_id) values('inline',$1,$2) on conflict do nothing",
@@ -71,7 +82,7 @@ export async function inline(query: {
     const lang = language(row.lang),
       t = privilegeCopy[lang],
       code = row.code.replaceAll("-", "");
-    const consult = "https://t.me/" + username() + "?start=p_" + code;
+    const consult = referralUrl(code);
     const website = new URL("https://kashmirdecor.uz");
     website.search = new URLSearchParams({
       utm_source: "telegram",
@@ -129,6 +140,13 @@ export async function show(
   };
   const menu = [
     [share(lang)],
+    [
+      {
+        text: inviteCopy[lang].create,
+        style: "primary",
+        web_app: { url: origin() + "/concierge?poster=1&lang=" + lang },
+      },
+    ],
     [button(t.stats, "stats")],
     [button(t.terms, "terms")],
     [button(t.home, "home")],
@@ -214,6 +232,7 @@ export async function privateCallback(q: {
   message?: {
     message_id?: number;
     photo?: unknown;
+    document?: unknown;
     chat: { id: number; type: string };
   };
 }) {
@@ -235,7 +254,7 @@ export async function privateCallback(q: {
       q.from.id,
       language(c?.lang),
       page,
-      q.message.photo ? undefined : q.message.message_id,
+      q.message.photo || q.message.document ? undefined : q.message.message_id,
     );
   }
   await telegram("answerCallbackQuery", { callback_query_id: q.id }).catch(
