@@ -10,7 +10,11 @@ export const posterMenu = (lang: Lang, id: string, url: string) => ({
     [
       {
         text: inviteCopy[lang].share,
-        callback_data: "ki_share:" + id,
+        switch_inline_query_chosen_chat: {
+          query: "story " + id,
+          allow_user_chats: true,
+          allow_group_chats: true,
+        },
         style: "primary",
       },
     ],
@@ -78,8 +82,10 @@ export async function posterInline(q: {
   offset?: string;
   from: { id: number; is_bot?: boolean };
 }) {
-  if (!q.query.startsWith("poster ")) return false;
-  const id = q.query.slice(7),
+  // Existing poster messages already record their legacy callback before opening the picker.
+  const direct = q.query.startsWith("story ");
+  if (!direct && !q.query.startsWith("poster ")) return false;
+  const id = q.query.slice(direct ? 6 : 7),
     results = [];
   if (
     !q.from.is_bot &&
@@ -94,6 +100,12 @@ export async function posterInline(q: {
       [id, q.from.id],
     );
     if (p) {
+      if (direct) {
+        await pool.query(
+          "insert into ki_share_clicks(callback_id,poster) values ($1,$2) on conflict do nothing",
+          ["inline:" + q.id, id],
+        );
+      }
       const lang = language(p.lang),
         url = referralUrl(p.code);
       results.push({
@@ -101,16 +113,19 @@ export async function posterInline(q: {
         id,
         title: "Kashmir Decor",
         document_file_id: p.file_id,
-        caption: "KASHMIR DECOR\n" + inviteCopy[lang].tag + "\n\n" + url,
+        description: inviteCopy[lang].tag,
+        caption: inviteCopy[lang].endorse + "\n\n" + url,
         reply_markup: {
           inline_keyboard: [
+            [{ text: inviteCopy[lang].tag, url, style: "primary" }],
             [
               {
                 text: inviteCopy[lang].create,
                 url:
                   "https://t.me/" +
                   process.env.NEXT_PUBLIC_CONCIERGE_BOT +
-                  "?start=privilege",
+                  "?start=invite_" +
+                  p.code.replaceAll("-", ""),
               },
             ],
           ],

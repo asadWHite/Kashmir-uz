@@ -203,6 +203,6 @@ async function privilegeMetrics(from: Date, until: Date) {
     "Hisoblangan mukofot · "+amount(invite.rewards),
     "KASHMIR INVITE",
     "Posterlar "+invite.posters+"  /  Mualliflar "+invite.creators,
-    "Ulashish tugmasi · "+invite.clicks,
+    "Ulashish urinishlari · "+invite.clicks,
   ].join("\n");
 }

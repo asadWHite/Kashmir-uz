@@ -148,6 +148,7 @@ export async function POST(req: Request) {
   )
     return ok();
   if (!(await limit("bot" + uid, 20))) return ok();
+  const posterStart = cmd === "/start" && /^invite_[a-f0-9]{32}$/.test(arg || "");
   const state = await transaction(async (c) => {
     const event = await c.query(
       "insert into kc_events(kind,update_id) values($1,$2) on conflict do nothing",
@@ -188,7 +189,7 @@ export async function POST(req: Request) {
       await attribute(
         c,
         uid,
-        link ? "p_" + campaignReferral(link.campaign) : arg,
+        link ? "p_" + campaignReferral(link.campaign) : posterStart ? "p_" + arg.slice(7) : arg,
       );
     await c.query(
       "update kc_events set link=$1, uid=$2, entry=$3 where update_id=$4",
@@ -202,7 +203,7 @@ export async function POST(req: Request) {
     return { l: language(l), link };
   });
   if (!state) return ok();
-  if (cmd === "/start" && arg === "privilege") {
+  if (posterStart || (cmd === "/start" && arg === "privilege")) {
     await show(Number(uid), state.l, "menu");
     return ok();
   }

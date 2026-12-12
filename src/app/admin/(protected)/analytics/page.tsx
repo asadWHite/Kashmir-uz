@@ -335,7 +335,7 @@ export default function AnalyticsPage() {
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Card value={formatNumber(report.invite.posters)} label="Создано постеров"/>
         <Card value={formatNumber(report.invite.creators)} label="Авторов постеров"/>
-        <Card value={formatNumber(report.invite.clicks)} label="Нажатия «Поделиться постером»"/>
+        <Card value={formatNumber(report.invite.clicks)} label="Попытки поделиться постером"/>
         </div>
         <h3 className="my-4 text-sm">Все рекомендации Kashmir Privilege</h3>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
