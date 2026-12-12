@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     ),
     link = referralUrl(owner.code);
   const digest = createHash("sha256")
-      .update(JSON.stringify(["v1", lang, name]))
+      .update(JSON.stringify(["v2", lang, name]))
       .digest("hex"),
     lease = randomUUID();
   const {

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
+import { chromium } from "@playwright/test";
+import { layout } from "../src/lib/invite/layout";
 import sharp from "sharp";
 import { pool } from "../src/db";
 import { renderPoster } from "../src/lib/invite/render";
@@ -110,13 +112,121 @@ async function run() {
     assert.equal(answer.results.length, from === uid ? 1 : 0);
     if (from === uid) assert.ok(answer.results[0].caption.endsWith(expected));
   }
+  const trace = () =>
+    readFileSync(process.env.PRIVILEGE_TEST_TRACE!, "utf8")
+      .trim()
+      .split("\n")
+      .map((x) => JSON.parse(x));
+  const menu = trace().findLast((x) => x.method === "sendDocument").payload
+    .reply_markup.inline_keyboard;
+  const picker = menu[0][0].switch_inline_query_chosen_chat;
+  assert.equal(picker.query, "story " + row.id);
+  assert.ok(picker.allow_user_chats && picker.allow_group_chats);
+  for (const from of [uid, uid + 1]) {
+    const id = randomUUID(),
+      update = {
+        inline_query: { id, query: picker.query, from: { id: from } },
+      };
+    await bot(update);
+    await bot(update);
+    const answer = trace().findLast(
+      (x) => x.payload.inline_query_id === id,
+    ).payload;
+    assert.equal(answer.results.length, from === uid ? 1 : 0);
+    if (from !== uid) continue;
+    assert.equal(answer.cache_time, 0);
+    assert.equal(answer.is_personal, true);
+    const buttons = answer.results[0].reply_markup.inline_keyboard.flat();
+    assert.equal(
+      buttons[0].url,
+      "https://t.me/local_test_bot?start=p_" + expected,
+    );
+    const arg = new URL(buttons[1].url).searchParams.get("start");
+    assert.equal(arg, "invite_" + expected);
+    const recipient = 72011;
+    await bot({
+      update_id: 991011,
+      message: {
+        chat: { id: recipient, type: "private" },
+        from: { id: recipient },
+        text: "/start " + arg,
+      },
+    });
+    assert.equal(
+      (
+        await pool.query("select inviter::int from kp_referrals where uid=$1", [
+          recipient,
+        ])
+      ).rows[0].inviter,
+      uid,
+    );
+  }
+  assert.deepEqual(
+    layout("Александра Мирославовна", "ru")
+      .filter((l) => l.style === "serif" && l.light)
+      .map((l) => l.text),
+    ["Александра", "Мирославовна"],
+  );
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    args: ["--no-sandbox"],
+  });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+    });
+    page.setDefaultTimeout(8000);
+    await page.route("https://telegram.org/**", (r) =>
+      r.fulfill({
+        contentType: "application/javascript",
+        body: 'window.Telegram={WebApp:{initData:"test",initDataUnsafe:{user:{first_name:"Asadbek ✨"}},ready(){},expand(){},close(){}}}',
+      }),
+    );
+    let submitted;
+    await page.route("**/api/concierge/poster", (r) => {
+      submitted = r.request().postDataJSON();
+      return r.fulfill({ json: {} });
+    });
+    await page.goto("http://localhost:3011/concierge?poster=1&lang=uz");
+    await page.getByText("Asadbek", { exact: true }).waitFor();
+    const submit = page.getByRole("button", { name: "Posterni olish" });
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(
+      await page
+        .getByRole("textbox")
+        .evaluate((el) => getComputedStyle(el).color),
+      await page.locator("main").evaluate((el) => getComputedStyle(el).color),
+    );
+    await page.screenshot({ path: "/tmp/invite-ui.png" });
+    await submit.click();
+    await page.getByText("Poster botga yuborildi.").waitFor();
+    assert.deepEqual(submitted, { name: "Asadbek", lang: "uz" });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.getByRole("textbox").fill("Александра Мирославовна");
+    await page.getByRole("button", { name: "Русский" }).click();
+    await page.getByText("Шторы,", { exact: true }).waitFor();
+    const bounds = await submit.boundingBox();
+    assert.ok(bounds && bounds.y + bounds.height <= 568);
+    await page.screenshot({ path: "/tmp/invite-small.png" });
+    await submit.click();
+    await page.getByText("Poster botga yuborildi.").waitFor();
+    assert.deepEqual(submitted, {
+      name: "Александра Мирославовна",
+      lang: "ru",
+    });
+    console.log(
+      "PASS mobile preview, one-click submit, localization, direct chat picker and both attribution paths",
+    );
+  } finally {
+    await browser.close();
+  }
   const metrics = await inviteMetrics(
     new Date(Date.now() - 86400000),
     new Date(Date.now() + 1000),
   );
   assert.deepEqual(
     [metrics.posters, metrics.creators, metrics.clicks],
-    [1, 1, 1],
+    [1, 1, 2],
   );
   console.log(
     "PASS private PNG delivery, cache, existing attribution, owner-only sharing and deduplicated analytics",
