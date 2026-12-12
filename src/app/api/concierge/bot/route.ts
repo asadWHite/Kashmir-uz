@@ -1,3 +1,4 @@
+import {posterInline,posterShare} from "@/lib/invite/sharing";
 import { campaignReferral } from "@/lib/concierge/privilege-campaign";
 import {
   attribute,
@@ -27,12 +28,12 @@ export async function POST(req: Request) {
   const { message: m, update_id: update, callback_query: q } = data;
   const ok = () => new Response("ok");
   if (data.inline_query) {
-    await inline(data.inline_query);
+    if(!await posterInline(data.inline_query)) await inline(data.inline_query);
     return ok();
   }
   if (q) {
     try {
-      if (!(await privateCallback(q))) await callback(q);
+      if (!await posterShare(q) && !(await privateCallback(q))) await callback(q);
     } catch {
       console.warn("Manager callback deferred");
       return new Response(null, { status: 503 });

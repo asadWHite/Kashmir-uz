@@ -302,7 +302,7 @@ async function run() {
     menu.payload.reply_markup.inline_keyboard
       .flat()
       .map((b: { style: string }) => b.style),
-    ["success", "primary", "primary", "primary"],
+    ["success", "primary", "primary", "primary", "primary"],
   );
   for (const page of ["stats", "gifts", "terms", "home"]) {
     await bot({

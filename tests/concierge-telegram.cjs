@@ -6,6 +6,12 @@ let serial = 1000,
 const orig = global.fetch;
 global.fetch = async (u, ...a) => {
   if (String(u.url || u).startsWith("https://api.telegram.org/")) {
+    const body=a[0]?.body;
+    if(body instanceof FormData){
+      const file=body.get("document");
+      if(!file || file.type!=="image/png" || file.size<1000)return Response.json({ok:false});
+      return Response.json({ok:true,result:{document:{file_id:"local-poster-document"}}});
+    }
     const payload = JSON.parse(a[0]?.body || (await u.clone().text()));
     const method = String(u.url || u)
       .split("/")

@@ -1,3 +1,4 @@
+import {inviteMetrics} from "../invite/analytics";
 import { pool } from "@/db";
 import { copy } from "./copy";
 
@@ -186,6 +187,7 @@ async function privilegeMetrics(from: Date, until: Date) {
     x === null
       ? "summa to‘liq kiritilmagan"
       : Number(x).toLocaleString("ru-RU") + " so‘m";
+  const invite=await inviteMetrics(from,until);
   return [
     "KASHMIR PRIVILEGE ANALYTICS",
     "Kuzatuv · " + stamp(r.started),
@@ -198,5 +200,9 @@ async function privilegeMetrics(from: Date, until: Date) {
       ? ["Avvalgi sovg‘alar · " + r.gifts + " / " + amount(r.cost)]
       : []),
     "Tasdiqlangan tushum · " + amount(r.revenue),
+    "Hisoblangan mukofot · "+amount(invite.rewards),
+    "KASHMIR INVITE",
+    "Posterlar "+invite.posters+"  /  Mualliflar "+invite.creators,
+    "Ulashish tugmasi · "+invite.clicks,
   ].join("\n");
 }

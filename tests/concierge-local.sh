@@ -17,4 +17,5 @@ node tests/concierge.local.mjs
 node tests/manager.local.mjs
 node --import tsx tests/reports.local.ts
 node --import tsx tests/privilege.local.ts
+node --import tsx tests/invite.local.ts
 node --import tsx --test tests/database-http.node.ts
