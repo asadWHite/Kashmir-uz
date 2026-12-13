@@ -97,7 +97,18 @@ assert.equal(
   "/api/media/blinds/" +
     (await db.query("select id from blind_images")).rows[0].id,
 );
-console.log("PASS entry, signed identity, replayed webhook, bound product");
+const starts = readFileSync(process.env.PRIVILEGE_TEST_TRACE,"utf8").trim().split("\n")
+  .map(line => JSON.parse(line)).filter(x=>x.method==="sendMessage" && Number(x.payload.chat_id)===1);
+assert.equal(starts.length,3);
+const launchProduct=starts[0].payload;
+assert.ok(launchProduct.text.includes("Xush kelibsiz!") && !launchProduct.text.includes("undefined"));
+const title=launchProduct.entities.at(-1);
+assert.equal(launchProduct.text.slice(title.offset,title.offset+title.length),"Linen");
+const productRows=launchProduct.reply_markup.inline_keyboard;
+assert.equal(productRows[0][0].style,"primary");
+assert.equal(productRows[1][1].style,"success");
+assert.equal(new URL(productRows[0][0].web_app.url).searchParams.get("link"),link);
+console.log("PASS entry, signed identity, replayed webhook, bound product, no-name greeting and colour actions");
 const req = {
   name: "Asad",
   phone: "+998901234567",

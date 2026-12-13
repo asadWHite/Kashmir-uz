@@ -35,10 +35,17 @@ export async function limit(key: string, max: number) {
 }
 export async function send(
   uid: string,
-  text: string,
+  message:
+    | string
+    | {
+        text: string;
+        entities: { type: string; offset: number; length: number }[];
+        link_preview_options: { is_disabled: boolean };
+      },
   keyboard?: unknown,
   photo?: string,
 ) {
+  const content = typeof message === "string" ? { text: message } : message;
   // Text fallback keeps the launch button available if Telegram rejects the image.
   if (photo) {
     const image = await fetch(
@@ -51,7 +58,7 @@ export async function send(
         body: JSON.stringify({
           chat_id: uid,
           photo,
-          caption: text,
+          caption: content.text,
           reply_markup: keyboard,
         }),
         signal: AbortSignal.timeout(6000),
@@ -67,7 +74,11 @@ export async function send(
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: uid, text, reply_markup: keyboard }),
+      body: JSON.stringify({
+        chat_id: uid,
+        ...content,
+        reply_markup: keyboard,
+      }),
       signal: AbortSignal.timeout(4500),
     },
   );

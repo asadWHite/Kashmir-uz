@@ -3,6 +3,7 @@ import { campaignReferral } from "@/lib/concierge/privilege-campaign";
 import {
   attribute,
   conciergeMenu,
+  conciergeWelcome,
   inline,
   invite,
   privateCallback,
@@ -221,17 +222,6 @@ export async function POST(req: Request) {
   const info = [s.address, s.workingHours, s.phone, s.mapsHref]
     .filter(Boolean)
     .join("\n");
-  const name = String(m.from.first_name || "")
-    .replace(/[\r\n]/g, " ")
-    .slice(0, 48);
-  const model = state.link?.product?.name;
-  const welcome = [
-    t.greeting + (name ? ", " + name : "") + "!",
-    model ? t.chosen + " — " + model : "",
-    model ? t.descriptions[state.link.service] : t.welcome,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
   const contact = s.telegramUrl
     .split(/[?#]/)[0]
     .replace(/\/$/, "")
@@ -251,7 +241,12 @@ export async function POST(req: Request) {
             ? [t.contact, s.phone, specialist ? s.telegramUrl : ""]
                 .filter(Boolean)
                 .join("\n")
-            : welcome;
+            : conciergeWelcome(
+                state.l,
+                m.from.first_name,
+                state.link?.product?.name,
+                state.link?.service,
+              );
   const keyboard =
     cmd === "/request"
       ? {
