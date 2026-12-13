@@ -1,7 +1,8 @@
-import {posterInline,posterShare} from "@/lib/invite/sharing";
+import { posterInline, posterShare } from "@/lib/invite/sharing";
 import { campaignReferral } from "@/lib/concierge/privilege-campaign";
 import {
   attribute,
+  conciergeMenu,
   inline,
   invite,
   privateCallback,
@@ -28,12 +29,14 @@ export async function POST(req: Request) {
   const { message: m, update_id: update, callback_query: q } = data;
   const ok = () => new Response("ok");
   if (data.inline_query) {
-    if(!await posterInline(data.inline_query)) await inline(data.inline_query);
+    if (!(await posterInline(data.inline_query)))
+      await inline(data.inline_query);
     return ok();
   }
   if (q) {
     try {
-      if (!await posterShare(q) && !(await privateCallback(q))) await callback(q);
+      if (!(await posterShare(q)) && !(await privateCallback(q)))
+        await callback(q);
     } catch {
       console.warn("Manager callback deferred");
       return new Response(null, { status: 503 });
@@ -148,7 +151,8 @@ export async function POST(req: Request) {
   )
     return ok();
   if (!(await limit("bot" + uid, 20))) return ok();
-  const posterStart = cmd === "/start" && /^invite_[a-f0-9]{32}$/.test(arg || "");
+  const posterStart =
+    cmd === "/start" && /^invite_[a-f0-9]{32}$/.test(arg || "");
   const state = await transaction(async (c) => {
     const event = await c.query(
       "insert into kc_events(kind,update_id) values($1,$2) on conflict do nothing",
@@ -189,7 +193,11 @@ export async function POST(req: Request) {
       await attribute(
         c,
         uid,
-        link ? "p_" + campaignReferral(link.campaign) : posterStart ? "p_" + arg.slice(7) : arg,
+        link
+          ? "p_" + campaignReferral(link.campaign)
+          : posterStart
+            ? "p_" + arg.slice(7)
+            : arg,
       );
     await c.query(
       "update kc_events set link=$1, uid=$2, entry=$3 where update_id=$4",
@@ -253,40 +261,15 @@ export async function POST(req: Request) {
         }
       : cmd === "/language"
         ? { keyboard: [choice], one_time_keyboard: true, resize_keyboard: true }
-        : {
-            inline_keyboard: [
-              [
-                {
-                  text: state.link
-                    ? state.link.service === 3
-                      ? t.quote
-                      : t.services[state.link.service]
-                    : t.open,
-                  style: "primary",
-                  web_app: {
-                    url:
-                      base +
-                      "/concierge" +
-                      (state.link
-                        ? "?link=" + state.link.id + "&compose=1"
-                        : ""),
-                  },
-                },
-              ],
-              ...(specialist
-                ? [[{ text: t.contact, url: s.telegramUrl, style: "success" }]]
-                : []),
-              [invite(state.l)],
-            ],
-          };
+        : conciergeMenu(
+            state.l,
+            base,
+            state.link,
+            specialist ? s.telegramUrl : undefined,
+          );
   if (
     !base?.startsWith("https://") ||
-    !(await send(
-      uid,
-      text,
-      keyboard,
-      cmd === "/start" && !model ? base + "/assets/interior-03.jpg" : undefined,
-    ).catch(() => false))
+    !(await send(uid, text, keyboard).catch(() => false))
   ) {
     await pool.query("delete from kc_events where update_id=$1", [update]);
     return new Response(null, { status: 503 });

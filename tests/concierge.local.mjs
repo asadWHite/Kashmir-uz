@@ -12,6 +12,11 @@ assert.equal(
 assert.equal(process.env.TELEGRAM_BOT_TOKEN, "local-dummy");
 const db = new Pool({ connectionString: process.env.DATABASE_URL });
 const img = readFileSync("public/assets/hero.jpg");
+// Visual fixtures live only in the isolated database.
+for(const [i,title] of ["Atlas","Voile","Noir","Lino"].entries()){
+  const row=await db.query("insert into curtains(name,slug,image_url,sort_order) values ($1,$2,$3,$4) returning id",[title,"test-"+i,"/assets/curtain-0"+(i+1)+".jpg",i]);
+  await db.query("insert into content_translations(entity,entity_id,locale,title,description) values('curtain',$1,'uz',$2,'Test')",[row.rows[0].id,title]);
+}
 await db.query(
   "insert into blinds(is_published) values(true);insert into content_translations(entity,entity_id,locale,title,description) values('blind',1,'uz','Linen','Test')",
 );
@@ -156,13 +161,10 @@ try {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(950);
   await page.screenshot({ path: "/tmp/home.png" });
-  await page.locator(".kc nav button").last().click();
+  await page.locator(".kc header button").click();
   await page.getByRole("button", { name: "English", exact: true }).click();
-  await page.getByText("Services", { exact: true }).click();
-  await page
-    .getByText("Personal consultation", { exact: false })
-    .first()
-    .click();
+  await page.getByText("Request", { exact: true }).click();
+  assert.equal(await page.locator(".kc-flow select[name=service]").inputValue(),"0");
   assert.ok(await page.locator('.kc-flow [name=phone]').inputValue());
   assert.equal(await page.locator('.kc-flow [name=notes]').isVisible(),false);
   await page.getByText("Submit request", { exact: true }).click();
@@ -202,33 +204,36 @@ try {
     }),
   );
   await page.goto(base + "/concierge");
-  await page.locator(".kc-hero img").evaluate((img) => img.decode());
+  await page.locator(".kc-hero img").first().evaluate((img) => img.decode());
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(700);
   await page.screenshot({ path: "/tmp/welcome.png" });
-  await page.locator(".kc-hero header button").click();
+  await page.locator(".kc header button").click();
   const menu = page.locator(".kc-languages[open]");
   await menu.waitFor();
   await page.waitForTimeout(300);
   await page.screenshot({ path: "/tmp/lang.png" });
   await page.mouse.click(300, 330);
   await menu.waitFor({ state: "hidden" });
-  await page.locator(".kc-hero header button").click();
+  await page.locator(".kc header button").click();
   await menu.getByText("English").click();
   await page.getByText("Book a consultation").waitFor();
-  await page.locator(".kc-hero header button").click();
+  await page.locator(".kc header button").click();
   await menu.getByText("O‘zbekcha").click();
   await page.getByText("Maslahat olish").waitFor();
   console.log("PASS anchored menu, outside tap and language changes");
   const shortcuts = page.locator(".kc-quick button");
-  assert.equal(await shortcuts.count(), 4);
-  for (const shortcut of await shortcuts.all()) {
-    const title = await shortcut.getAttribute("aria-label");
-    await shortcut.click();
-    await page.getByRole("dialog", { name: title, exact: true }).waitFor();
-    await page.locator("dialog[open] .kc-close").click();
+  assert.equal(await shortcuts.count(), 3);
+  await shortcuts.last().click();
+  const service=page.locator(".kc-flow select[name=service]");
+  assert.equal(await service.inputValue(),"1");
+  for(const key of ["0","1","2","3","4"]){
+    await service.selectOption(key);
+    assert.equal(await service.inputValue(),key);
+    assert.equal(await page.locator(".kc-flow [name=address]").isVisible(),key==="1");
   }
-  console.log("PASS four service shortcuts open the matching sheet");
+  await page.locator("dialog[open] .kc-close").click();
+  console.log("PASS all five services, conditional address");
   await page.locator(".kc-hero button.kc-action").click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: "/tmp/form.png" });
@@ -244,25 +249,87 @@ try {
   await page.locator("nav button").first().click();
   await page.locator(".kc-hero button.kc-action").click();
   await page.locator("dialog[open] .kc-close").click();
-  await page.locator(".kc nav button").nth(1).click();
-  await page.waitForTimeout(700);
-  await page.screenshot({ path: "/tmp/services.png" });
-  await page.locator(".kc nav button").nth(2).click();
+  await shortcuts.first().click();
+  await page.locator(".kc-shot img").first().waitFor();
+  await page.locator(".kc-shot img").evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
+  await page.waitForTimeout(350);
+  await page.screenshot({path:"/tmp/curtains.png"});
+  assert.equal(await page.locator(".kc-grid article").count(),4);
+  await page.locator(".kc-tabs button").nth(1).click();
+  await page.locator(".kc-grid article").filter({hasText:"Linen"}).locator(".kc-shot img").evaluate(img=>img.decode());
+  await page.locator(".kc-save").click();
+  await page.waitForTimeout(300);
+  await page.screenshot({path:"/tmp/services.png"});
+  await page.locator(".kc-model-cta").click();
+  await page.locator(".kf-product").getByText("Linen").waitFor();
+  await page.locator(".kc-flow .kc-action").click();
+  await page.locator(".kc-confirm").waitFor();
+  const model=(await db.query("select i.source,l.product->>'name' model from kc_requests r join kc_links l on l.id=r.link join manager_inbox i on i.request_id=r.id where r.uid=2")).rows[0];
+  assert.deepEqual(model,{source:"app",model:"Linen"});
+  const passLink=async id=>await (await api(auth(id),{op:"pass",uid:"1"})).json();
+  const first=await passLink(2);
+  const stored=(await db.query("select code from kp_codes where uid=2")).rows[0];
+  assert.equal(first.link.split("p_").pop(),stored.code.replaceAll("-",""));
+  const own=await api(auth(2),{op:"pass",uid:"1"});
+  assert.match(own.headers.get("cache-control"),/no-store/);
+  assert.equal((await own.json()).id,first.id);
+  assert.notEqual((await passLink(1)).id,first.id);
+  assert.equal((await passLink(2)).link,first.link);
+  assert.match(first.link,/^https:\/\/t.me\/local_test_bot\?start=p_[0-9a-f]{32}$/);
+  assert.equal((await api("bad",{op:"pass"})).status,401);
+  assert.equal((await api(auth(44),{...req,link:"",model:"blinds:99999",photos:""})).status,422);
+  const profile=async()=>{await page.locator(".kc nav button").last().click();await page.locator(".kp-front").waitFor();await page.waitForTimeout(350)};
+  await profile();
+  await page.screenshot({path:"/tmp/pass-uz.png"});
+  await page.locator(".kp-front").click();
+  const qr=page.locator(".kp-qr");
+  await qr.waitFor();await page.waitForTimeout(350);
+  await page.screenshot({path:"/tmp/qr.png"});
+  await qr.screenshot({path:"/tmp/pass-code.png"});
+  if(process.env.QR_TEST_DECODER){
+    const {default:decode}=await import(process.env.QR_TEST_DECODER);
+    const {default:sharp}=await import("sharp");
+    const {data,info}=await sharp("/tmp/pass-code.png").ensureAlpha().raw().toBuffer({resolveWithObject:true});
+    const value=decode(new Uint8ClampedArray(data),info.width,info.height);
+    assert.equal(value.data,first.link);
+    console.log("PASS PNG screenshot QR decoded to the owner's canonical referral URL");
+  }
+  assert.equal(new URL(await page.locator(".kp-send").getAttribute("href")).searchParams.get("url"),first.link);
+  assert.equal(await page.locator(".kp-back input").inputValue(),first.link);
+  await page.locator(".kp-return").click();
+  await page.locator(".kp-actions button").first().click();
+  assert.match(await page.locator("dialog[open] .kc-secondary").getAttribute("href"),/poster=1&lang=uz/);
+  await page.keyboard.press("Escape");
+  await page.locator(".kp-actions button").nth(1).click();
+  await page.locator("dialog[open] dl").waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator(".kp-actions button").last().click();
+  assert.match(await page.locator("dialog[open] a[href^='tel:']").getAttribute("href"),/^tel:/);
+  await page.keyboard.press("Escape");
+  await page.locator(".kp-list button").nth(2).click();
+  await page.locator('.kc-save[aria-pressed=true]').waitFor();
+  await profile();
+  await page.locator(".kp-list button").first().click();
   await page.locator(".kc-card").first().waitFor();
-  await page.locator(".kc nav button").last().click();
+  await profile();
+  await page.locator(".kp-list button").last().click();
   await page.getByRole("button", { name: "Русский", exact: true }).click();
   await page.getByText("Профиль", { exact: true }).waitFor();
+  await page.locator(".kp-front").waitFor();
   await page.waitForTimeout(400);
   await page.screenshot({ path: "/tmp/profile.png" });
+  console.log("PASS Pass identity isolation, reward and share panels, collection attribution, saved model, telephone");
   mode = "dark";
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(base + "/concierge");
-  await page.locator(".kc-hero img").evaluate((img) => img.decode());
+  await page.locator(".kc-hero img").first().evaluate((img) => img.decode());
   await page.waitForTimeout(550);
   await page.screenshot({ path: "/tmp/dark.png" });
   for (const n of [0, 1, 2, 3]) {
     await page.locator(".kc nav button").nth(n).click();
     await page.waitForTimeout(300);
+    if(n===2)await page.locator("dialog[open] .kc-close").click();
+    if(n===3){await page.locator(".kp-front").click();await page.waitForTimeout(350);await page.screenshot({path:"/tmp/small.png"})}
     assert.ok(
       await page.evaluate(() => document.body.scrollWidth <= innerWidth),
     );
@@ -270,6 +337,21 @@ try {
   console.log(
     "PASS request history, Russian, dark appearance, narrow navigation",
   );
+  await page.setViewportSize({width:1024,height:768});
+  await page.goto(base+"/concierge?tab=pass");
+  await page.locator(".kp-front").waitFor();
+  await page.evaluate(()=>{document.documentElement.style.setProperty("--tg-safe-area-inset-bottom","32px");document.documentElement.style.setProperty("--tg-content-safe-area-inset-top","24px")});
+  const safe=await page.locator(".kc nav").boundingBox();
+  assert.ok(safe.y+safe.height<=768-32 && safe.width<=500);
+  await page.locator(".kp-actions button").nth(2).click();
+  await page.locator(".kp-qr").waitFor();
+  await page.setViewportSize({width:360,height:390});
+  await page.goto(base+"/concierge?compose=1");
+  await page.locator(".kc-flow [name=phone]").focus();
+  await page.locator(".kc-flow button[type=submit]").scrollIntoViewIfNeeded();
+  const submitBox=await page.locator(".kc-flow button[type=submit]").boundingBox();
+  assert.ok(submitBox.y+submitBox.height<=391);
+  console.log("PASS desktop, simulated safe area and keyboard-height viewport, Pass and consultation entry points");
   const login = await page.request.post(base + "/api/auth/login", {
     data: {
       email: process.env.ADMIN_EMAIL,
@@ -323,44 +405,29 @@ try {
   );
   await p.route("https://tile.openstreetmap.org/**", (r) => r.abort());
   await p.goto(base + "/concierge");
-  await p.locator(".kc-quick button").first().click();
-  const advance = () => p.locator(".kc-flow .kc-action").click();
-  const fill = async (key, value) => {
-    await p.locator('.kc-flow [name="' + key + '"]').fill(value);
-    await advance();
-  };
-  const click = (text) =>
-    p.getByRole("button", { name: text, exact: true }).click();
-  await p.locator(".kf-identity summary").click();
-  await p.locator("[name=contactName]").fill("TEST STEPS");
-  await fill("phone", "900000003");
-  await p.waitForTimeout(350);
-  await p.screenshot({ path: "/tmp/address.png" });
-  await click("Xaritadan tanlash");
-  await p.locator(".leaflet-container").click({ position: { x: 130, y: 100 } });
-  await p.locator(".kc-flow button[type=submit]:enabled").waitFor();
-  await click("Boshqa usul");
-  await click("Manzilni yozish");
-  await fill("address", "TEST street");
+  await p.locator(".kc-quick button").last().click();
+  const advance=()=>p.locator(".kc-flow .kc-action").click();
+  const fill=(key,value)=>p.locator('.kc-flow [name="'+key+'"]').fill(value);
+  const click=text=>p.getByRole("button",{name:text,exact:true}).click();
+  await fill("name","TEST STEPS");
+  await fill("phone","900000003");
+  await fill("address","TEST street");
   await click("Hovli");
-  await fill("house", "12A");
-  await p.locator("[name=day]").waitFor();
-  for (let i = 0; i < 3; i++) await click("Orqaga");
-  assert.equal(await p.locator("[name=address]").inputValue(), "TEST street");
-  await click("Boshqa usul");
+  await fill("house","12A");
+  await click("Xaritadan tanlash");
+  await p.locator(".leaflet-container").click({position:{x:130,y:100}});
+  await p.locator(".kc-flow small").filter({hasText:/41\./}).waitFor();
+  await p.screenshot({path:"/tmp/address.png"});
+  await click("Manzilni yozish");
+  assert.equal(await p.locator("[name=address]").inputValue(),"TEST street");
   await click("Hozirgi joylashuvim");
   await p.getByText("41.315000,69.285000").waitFor();
-  await advance();
   await click("Ko‘p qavatli uy");
-  await advance();
-  await fill("unit", "34");
-  await fill("day", "2030-12-12");
-  await click("09:00 – 12:00");
-  await p.waitForTimeout(350);
-  await p.screenshot({ path: "/tmp/review.png" });
-  await p.locator(".kf-review").filter({ hasText: "12A" }).click();
-  await fill("house", "12B");
-  await p.locator(".kf-review").filter({ hasText: "12B" }).waitFor();
+  await fill("unit","34");
+  await fill("day","2030-12-12");
+  await p.locator("[name=time]").selectOption({label:"09:00 – 12:00"});
+  await fill("house","12B");
+  await p.screenshot({path:"/tmp/review.png"});
   await advance();
   await p.locator(".kc-confirm").waitFor();
   const saved = (await db.query("select details from kc_requests where uid=44"))
@@ -372,12 +439,13 @@ try {
   );
   assert.equal(saved.map, "https://www.google.com/maps?q=41.315000,69.285000");
   console.log(
-    "PASS wizard, map tap with blocked tiles, manual address, house, back, mock GPS, apartment and review",
+    "PASS compact form, map tap with blocked tiles, manual address, house, back, mock GPS, apartment and edits",
   );
   await p.locator(".kc nav button").first().click();
-  await p.locator(".kc-quick button").first().click();
+  await p.locator(".kc-quick button").last().click();
   await p.getByRole("button",{name:"Manzilni yozish"}).waitFor();
-  console.log("PASS returning measurement starts at address");
+  assert.equal(await p.locator("[name=phone]").inputValue(),"+998900000003");
+  console.log("PASS returning measurement restores contact");
 
   await p.unroute("https://telegram.org/**");
   await p.route("https://telegram.org/**", r=>r.fulfill({
@@ -387,6 +455,7 @@ try {
   await p.locator(".kc-hero .kc-action").click();
   await fill("name","TEST GUEST");
   await fill("phone","900000008");
+  await advance();
   await p.locator(".kc-confirm").waitFor();
   assert.equal((await db.query("select count(*)::int n from kc_requests where uid=45")).rows[0].n,1);
   console.log("PASS missing Telegram name asks once before sending");

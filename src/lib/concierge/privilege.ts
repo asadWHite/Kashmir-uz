@@ -11,20 +11,52 @@ const heading = "KASHMIR PRIVILEGE";
 export const states = ["pending", "approved", "given", "cancelled"] as const;
 const share = (lang: Lang) => ({
   text: privilegeCopy[lang].share,
-  style: "success",
   switch_inline_query_chosen_chat: {
     query: "privilege",
     allow_user_chats: true,
     allow_group_chats: true,
   },
 });
-const button = (text: string, page: string, style = "primary") => ({
+const button = (text: string, page: string) => ({
   text,
   callback_data: "kp:" + page,
-  style,
 });
 export const invite = (lang: Lang) =>
-  button(privilegeCopy[lang].invite, "menu", "success");
+  button(privilegeCopy[lang].invite, "menu");
+export function conciergeMenu(
+  lang: Lang,
+  base: string,
+  link?: { service: number; id: string } | null,
+  contact?: string,
+) {
+  const t = copy(lang);
+  const app = (text: string, query = "") => ({
+    text,
+    web_app: { url: base + "/concierge" + query },
+  });
+  return {
+    inline_keyboard: [
+      [
+        link
+          ? app(
+              link.service === 3 ? t.quote : t.services[link.service],
+              "?link=" + link.id + "&compose=1",
+            )
+          : app(t.open),
+      ],
+      [
+        ...(link ? [] : [app(t.consult, "?compose=1")]),
+        app("Kashmir Pass", "?tab=pass"),
+      ],
+      [
+        contact
+          ? { text: t.connect, url: contact }
+          : app(t.connect, "?tab=contact"),
+        invite(lang),
+      ],
+    ],
+  };
+}
 const username = () => {
   const value = process.env.NEXT_PUBLIC_CONCIERGE_BOT;
   if (!value || !/^[a-z0-9_]+bot$/i.test(value))
@@ -111,8 +143,8 @@ export async function inline(query: {
       },
       reply_markup: {
         inline_keyboard: [
-          [{ text: t.site, url: website.href, style: "primary" }],
-          [{ text: t.consult, url: consult, style: "success" }],
+          [{ text: t.site, url: website.href }],
+          [{ text: t.consult, url: consult }],
           [share(lang)],
         ],
       },
@@ -143,7 +175,6 @@ export async function show(
     [
       {
         text: inviteCopy[lang].create,
-        style: "primary",
         web_app: { url: origin() + "/concierge?poster=1&lang=" + lang },
       },
     ],
@@ -158,18 +189,7 @@ export async function show(
     rows = [[button(t.back, "menu")]];
   }
   if (page === "stats" || page === "gifts") {
-    const {
-      rows: [s],
-    } = await pool.query(
-      `select count(distinct r.uid) friends,count(c.request) requests,
- coalesce(sum(c.payout_uzs) filter(where c.state='approved'),0) available,
- coalesce(sum(c.payout_uzs) filter(where c.state='given'),0) paid,
- count(*) filter(where not c.commission and c.state='approved') legacy,
- count(*) filter(where c.state='pending') pending,count(*) filter(where c.state='approved') approved,
- count(*) filter(where c.state='given') given,count(*) filter(where c.state='cancelled') cancelled
- from kp_referrals r left join kp_claims c using(uid) where inviter=$1`,
-      [uid],
-    );
+    const s = await privilegeStats(uid);
     const counts =
       page === "stats"
         ? [
@@ -204,18 +224,7 @@ export async function show(
     await telegram(method, {
       ...destination,
       text: main.welcome,
-      reply_markup: {
-        inline_keyboard: [
-          [
-            {
-              text: main.open,
-              web_app: { url: base + "/concierge" },
-              style: "primary",
-            },
-          ],
-          [invite(lang)],
-        ],
-      },
+      reply_markup: conciergeMenu(lang, base),
     });
     return;
   }
@@ -262,7 +271,22 @@ export async function privateCallback(q: {
   );
   return true;
 }
-function formatMoney(amount: string, lang: Lang) {
+export async function privilegeStats(uid: number) {
+  const {
+    rows: [s],
+  } = await pool.query(
+    `select count(distinct r.uid) friends,count(c.request) requests,
+ coalesce(sum(c.payout_uzs) filter(where c.state='approved'),0) available,
+ coalesce(sum(c.payout_uzs) filter(where c.state='given'),0) paid,
+ count(*) filter(where not c.commission and c.state='approved') legacy,
+ count(*) filter(where c.state='pending') pending,count(*) filter(where c.state='approved') approved,
+ count(*) filter(where c.state='given') given,count(*) filter(where c.state='cancelled') cancelled
+ from kp_referrals r left join kp_claims c using(uid) where inviter=$1`,
+    [uid],
+  );
+  return s;
+}
+export function formatMoney(amount: string, lang: Lang) {
   return (
     BigInt(amount).toLocaleString(lang === "uz" ? "ru-RU" : lang) +
     " " +
