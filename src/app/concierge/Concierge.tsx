@@ -1,4 +1,6 @@
 "use client";
+import { Collection, Profile, keyOf, type Filter } from "./Panels";
+import type { Model } from "@/lib/concierge/collection";
 import { Steps } from "./Steps";
 import { Icon } from "./Icon";
 import Image from "next/image";
@@ -18,6 +20,7 @@ type Item = {
 };
 type Data = {
   first: string;
+  savedKey: string;
   customer: { lang: Lang; name: string; phone: string };
   context?: { product?: Product; service: number };
   requests: Item[];
@@ -53,11 +56,15 @@ async function call(op: string, f = new FormData()) {
 export default function Concierge() {
   const [data, set] = useState<Data>(),
     [tab, go] = useState(0),
+    [contact, contactOpen] = useState(false),
+    [filter, change] = useState<Filter>("curtains"),
+    [model, pick] = useState<Model>(),
     [service, choose] = useState(-1),
     [busy, lock] = useState(false),
     [error, fail] = useState(""),
     [sent, confirm] = useState(0);
-  const nonce = useRef(""),
+  const sending = useRef(false),
+    nonce = useRef(""),
     dialog = useRef<HTMLDialogElement>(null),
     languageSheet = useRef<HTMLDialogElement>(null);
 
@@ -88,17 +95,20 @@ export default function Concierge() {
       if (lang) f.set("lang", lang);
       const d: Data = await call(launch ? "launch" : "read", f);
       set(d);
-      if (
+      const target = new URLSearchParams(location.search).get("tab");
+      if (launch && (target === "pass" || target === "contact")) {
+        contactOpen(target === "contact");
+        go(3);
+      } else if (
         launch &&
         new URLSearchParams(location.search).get("tab") === "requests"
       )
         go(2);
       else if (
         launch &&
-        d.context &&
         new URLSearchParams(location.search).get("compose") === "1"
       )
-        open(d.context.service);
+        open(d.context?.service ?? 0);
       document.documentElement.lang = d.customer.lang;
     } catch (e) {
       problem(e);
@@ -106,27 +116,38 @@ export default function Concierge() {
       lock(false);
     }
   }
-  function open(i: number) {
-    fail("");
-
-    confirm(0);
-    if (i !== service) {
-      nonce.current = crypto.randomUUID();
-      choose(i);
-    }
-    dialog.current?.showModal();
-    dialog.current?.scrollTo(0, 0);
+  function select(i: number) {
+    choose(i);
     const f = new FormData();
     f.set("service", String(i));
     void call("select", f).catch(() => {});
   }
+  function open(i: number, m?: Model) {
+    fail("");
+    confirm(0);
+    if (i !== service || m !== model) nonce.current = crypto.randomUUID();
+    pick(m);
+    select(i);
+    dialog.current?.showModal();
+    dialog.current?.scrollTo(0, 0);
+  }
+  function browse(f: Filter) {
+    change(f);
+    navigate(1);
+  }
+  function history() {
+    navigate(2);
+    void load();
+  }
   async function submit(review: FormData) {
-    if (busy) return;
+    if (busy || sending.current) return;
+    sending.current = true;
     lock(true);
     fail("");
     try {
       review.set("nonce", nonce.current);
       review.set("service", String(service));
+      if (model) review.set("model", keyOf(model));
       const result = await call("submit", review);
       confirm(result.id);
       choose(-1);
@@ -137,6 +158,7 @@ export default function Concierge() {
     } catch (e) {
       problem(e, true);
     } finally {
+      sending.current = false;
       lock(false);
     }
   }
@@ -146,33 +168,37 @@ export default function Concierge() {
   const selected = product?.name;
   const active = data?.requests.find((r) => r.status < 4);
   const person = data?.customer.name || data?.first || "";
-  const navIcons = ["home", "folds", "requests", "person"] as const;
-  const serviceIcons = [
-    "advice",
-    "window",
-    "swatches",
-    "estimate",
-    "studio",
-  ] as const;
+  const navIcons = ["home", "collection", "requests", "person"] as const;
   function navigate(i: number) {
     if (i !== 2) confirm(0);
+    contactOpen(false);
     go(i);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    document.querySelector(".kc-screen")?.scrollTo(0, 0);
   }
   const mark = (
     <div className="kc-mark">
-      Kashmir<span>Concierge</span>
+      <Image
+        src="/assets/intro-curtain-mark-transparent.webp"
+        unoptimized
+        width={48}
+        height={23}
+        alt=""
+      />
+      <div>
+        Kashmir<span>Concierge</span>
+      </div>
     </div>
   );
   const brand = (
     <header>
+      {mark}
       <button
         aria-haspopup="dialog"
         onClick={(event) => {
           const menu = languageSheet.current;
           if (!menu) return;
           const rect = event.currentTarget.getBoundingClientRect();
-          menu.style.left = Math.max(8, rect.left) + "px";
+          menu.style.left = Math.max(8, rect.right - 183) + "px";
           menu.style.top = Math.max(8, rect.bottom + 6) + "px";
           menu.showModal();
         }}
@@ -181,14 +207,6 @@ export default function Concierge() {
         {l.toUpperCase()}
         <Icon name="down" />
       </button>
-      {mark}
-      {s ? (
-        <a href={s.telegramUrl} aria-label={t.contact}>
-          <Icon name="chat" />
-        </a>
-      ) : (
-        <span />
-      )}
     </header>
   );
   const choices = languages.map((code, i) => (
@@ -288,13 +306,6 @@ export default function Concierge() {
       />
       {!data ? (
         <div className="kc-intro">
-          <Image
-            src="/assets/interior-03.jpg"
-            fill
-            alt=""
-            priority
-            unoptimized
-          />
           {mark}
           {error ? (
             <div>
@@ -318,8 +329,8 @@ export default function Concierge() {
         </div>
       ) : (
         <>
-          {tab !== 0 && brand}
-          {error && (
+          {brand}
+          {error && service < 0 && (
             <div className="kc-notice">
               {alert}
               <button onClick={() => load()}>{t.retry}</button>
@@ -327,54 +338,35 @@ export default function Concierge() {
           )}
           <div key={tab} className="kc-screen">
             {tab === 0 && (
-              <>
-                <div
-                  className="kc-hero"
-                  data-product={selected ? "true" : undefined}
-                >
+              <div className="kc-wrap kc-main">
+                <section className="kc-hero">
                   <Image
+                    src="/assets/hero.jpg"
                     fill
-                    priority
-                    unoptimized
                     alt=""
-                    src="/assets/interior-03.jpg"
+                    priority
+                    sizes="(max-width:540px) 94vw,500px"
                   />
-                  {brand}
                   <div className="kc-caption">
-                    {active && (
-                      <button
-                        className="kc-live"
-                        onClick={() => {
-                          navigate(2);
-                          void load();
-                        }}
-                      >
-                        № {active.id} · {t.status[active.status]}{" "}
-                        <Icon name="next" />
-                      </button>
-                    )}
                     {selected ? (
                       <div className="kc-selection">
                         {product?.image && (
                           <Image
-                            unoptimized
-                            priority
-                            width={108}
-                            height={132}
-                            src={product.image}
+                            width={84}
+                            height={100}
                             alt={selected}
+                            unoptimized
+                            src={product.image}
                           />
                         )}
                         <div>
-                          <div className="kc-kicker">{t.chosen}</div>
+                          <small>{t.chosen}</small>
                           <h1>{selected}</h1>
                         </div>
                       </div>
                     ) : (
                       <>
-                        <div className="kc-kicker">
-                          {t.hello + (person ? ", " + person : "")}
-                        </div>
+                        <small>{t.hello + (person ? ", " + person : "")}</small>
                         <h1>
                           {primary !== 0 ? (
                             t.services[primary]
@@ -395,51 +387,74 @@ export default function Concierge() {
                           : t.services[primary]}
                       <Icon name="arrow" />
                     </button>
-                    <div
-                      className="kc-quick"
-                      role="group"
-                      aria-label={t.nav[1]}
-                    >
-                      {t.services.map(
-                        (label, i) =>
-                          i !== primary && (
-                            <button
-                              key={i}
-                              aria-label={label}
-                              onClick={() => open(i)}
-                            >
-                              <Icon name={serviceIcons[i]} />
-                              <span>{t.shortcuts[i]}</span>
-                            </button>
-                          ),
-                      )}
-                    </div>
                   </div>
+                </section>
+                <div className="kc-quick">
+                  <button onClick={() => browse("curtains")}>
+                    <span>
+                      <Icon name="folds" />
+                    </span>
+                    {t.curtains}
+                  </button>
+                  <button onClick={() => browse("blinds")}>
+                    <span>
+                      <Icon name="blinds" />
+                    </span>
+                    {t.blinds}
+                  </button>
+                  <button onClick={() => open(primary === 0 ? 1 : 0)}>
+                    <span>
+                      <Icon name={primary === 0 ? "window" : "advice"} />
+                    </span>
+                    {t.shortcuts[primary === 0 ? 1 : 0]}
+                  </button>
                 </div>
-                <div className="kc-wrap">{salon}</div>
-              </>
+                {active && (
+                  <button className="kc-live" onClick={history}>
+                    <Icon name="requests" />№ {active.id} ·{" "}
+                    {t.status[active.status]}
+                    <Icon name="next" />
+                  </button>
+                )}
+                <button className="kc-priv" onClick={() => navigate(3)}>
+                  <span className="kc-mini">
+                    <Image
+                      src="/assets/intro-curtain-mark-transparent.webp"
+                      width={26}
+                      height={12}
+                      alt=""
+                      unoptimized
+                    />
+                  </span>
+                  <span>
+                    Kashmir Privilege<small>{t.passHint}</small>
+                  </span>
+                  <Icon name="next" />
+                </button>
+                <button className="kc-studio" onClick={() => open(4)}>
+                  <Icon name="pin" />
+                  {t.showroom}
+                  <Icon name="next" />
+                </button>
+              </div>
             )}
             {tab === 1 && (
               <div className="kc-wrap">
-                <h1>{t.nav[1]}</h1>
-                {t.services.map((label, i) => (
-                  <button key={i} className="kc-row" onClick={() => open(i)}>
-                    <span className="kc-service-icon">
-                      <Icon name={serviceIcons[i]} />
-                    </span>
-                    <div>
-                      <h2>{label}</h2>
-                      <p>{t.descriptions[i]}</p>
-                    </div>
-                    <Icon name="next" />
-                  </button>
-                ))}
+                <Collection
+                  key={l}
+                  lang={l}
+                  call={call}
+                  filter={filter}
+                  change={change}
+                  storage={"kc:fav:" + data.savedKey}
+                  consult={(m) => open(0, m)}
+                />
               </div>
             )}
             {tab === 2 && (
               <div className="kc-wrap">
                 <div className="kc-between">
-                  <h1>{t.nav[2]}</h1>
+                  <h1>{t.history}</h1>
                   <button
                     disabled={busy}
                     aria-label={t.refresh}
@@ -454,9 +469,20 @@ export default function Concierge() {
                     <div>
                       {t.sent} № {sent}
                       <p>{t.follow}</p>
-                      {process.env.NEXT_PUBLIC_CONCIERGE_BOT && <a href={`https://t.me/${process.env.NEXT_PUBLIC_CONCIERGE_BOT}?start=privilege`}>{({uz:"Do‘stlarni taklif qilish",ru:"Пригласить друзей",en:"Invite friends"})[data.customer.lang]}</a>}
+                      <button onClick={() => confirm(0)}>
+                        {t.history} <Icon name="down" />
+                      </button>
+                      <button onClick={() => navigate(3)}>
+                        {t.friends} <Icon name="arrow" />
+                      </button>
                     </div>
                   </div>
+                )}
+                {data.requests.length > 0 && !sent && (
+                  <button className="kc-action" onClick={() => open(0)}>
+                    {t.newRequest}
+                    <Icon name="plus" />
+                  </button>
                 )}
                 {data.requests.length ? (
                   data.requests.map((r) => card(r))
@@ -465,7 +491,7 @@ export default function Concierge() {
                     <Icon name="requests" />
                     <h2>{t.empty}</h2>
                     <p>{t.historyHint}</p>
-                    <button className="kc-action" onClick={() => navigate(1)}>
+                    <button className="kc-action" onClick={() => open(0)}>
                       {t.newRequest}
                       <Icon name="arrow" />
                     </button>
@@ -475,31 +501,41 @@ export default function Concierge() {
             )}
             {tab === 3 && (
               <div className="kc-wrap">
-                <div className="kc-profile">
-                  <span>{Array.from(person)[0] || "K"}</span>
-                  <div>
-                    <h1>{person}</h1>
-                    <p>{data.customer.phone}</p>
-                  </div>
-                </div>
-                <small>{t.language}</small>
-                {choices}
-                {salon}
-                <a className="kc-action" href={s?.telegramUrl}>
-                  {t.contact}
-                  <Icon name="chat" />
-                </a>
+                <Profile
+                  key={l}
+                  name={person}
+                  call={call}
+                  lang={l}
+                  saved={() => browse("saved")}
+                  languages={choices}
+                  history={history}
+                  initialContact={contact}
+                  contact={
+                    <>
+                      {salon}
+                      {s?.telegramUrl && (
+                        <a className="kc-action" href={s.telegramUrl}>
+                          {t.contact}
+                          <Icon name="chat" />
+                        </a>
+                      )}
+                    </>
+                  }
+                />
               </div>
             )}
           </div>
-          <nav className={tab === 0 ? "kc-overlay" : undefined}>
+          <nav>
             {t.nav.map((label, i) => (
               <button
                 key={i}
                 aria-current={tab === i ? "page" : undefined}
                 onClick={() => {
-                  navigate(i);
-                  if (i === 2) void load();
+                  if (i === 1) browse("curtains");
+                  else if (i === 2) {
+                    navigate(2);
+                    open(0);
+                  } else navigate(i);
                 }}
               >
                 <Icon name={navIcons[i]} />
@@ -521,7 +557,10 @@ export default function Concierge() {
           <dialog
             ref={dialog}
             aria-labelledby="kc-service"
-            onClose={() => fail("")}
+            onClose={() => {
+              fail("");
+              choose(-1);
+            }}
             onCancel={(e) => {
               if (busy) e.preventDefault();
             }}
@@ -536,8 +575,9 @@ export default function Concierge() {
             </button>
             {service >= 0 && (
               <Steps
-                selected={product}
-                key={service}
+                selected={model || product}
+                changeService={select}
+                key={(model && keyOf(model)) || "main"}
                 service={service}
                 lang={l}
                 name={person}

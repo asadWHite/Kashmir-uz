@@ -7,8 +7,41 @@ export function copy(l: Lang) {
   const i = languages.indexOf(l);
   const t = (s: string) => s.split("|")[i];
   return {
+    curtains: t("Pardalar|Шторы|Curtains"),
+    blinds: t("Jalyuzilar|Жалюзи|Blinds"),
+    history: t("Mening arizalarim|Мои заявки|My requests"),
+    saved: t("Saqlanganlar|Сохранённое|Saved"),
+    settings: t("Sozlamalar|Настройки|Settings"),
+    invites: t("Takliflarim|Мои приглашения|My invitations"),
+    rewards: t("Sovg‘alar|Подарки|Rewards"),
+    qr: t("QR kod|QR-код|QR code"),
+    friends: t(
+      "Do‘stlaringizni taklif qiling|Пригласите друзей|Invite friends",
+    ),
+    passHint: t(
+      "Tavsiyangiz uchun 3% mukofot|3% за рекомендации|Earn 3% for referrals",
+    ),
+    sendLink: t("Ulashish|Поделиться|Share"),
+    telegram: t("Telegram’da ulashish|Поделиться в Telegram|Share on Telegram"),
+    connect: t("Aloqa|Связь|Contact"),
+    copied: t("Nusxalandi|Скопировано|Copied"),
+    save: t("Saqlash|Сохранить|Save"),
+    remove: t("Olib tashlash|Убрать|Remove"),
+    saveError: t(
+      "Qurilmada saqlab bo‘lmadi|Не удалось сохранить на устройстве|Couldn’t save on this device",
+    ),
+    emptySaved: t(
+      "Yoqtirgan modellaringizni yurakcha bilan belgilang. Ular shu qurilmada saqlanadi.|Нажмите на сердечко, чтобы сохранить модель на этом устройстве.|Tap the heart to save a design on this device.",
+    ),
+    none: t("Hozircha modellar yo‘q|Пока нет моделей|No designs available yet"),
+    view: t("Saytda ko‘rish|Открыть на сайте|View on website"),
+    service: t("Xizmat turi|Услуга|Service"),
+    submitting: t("Yuborilmoqda…|Отправляем…|Sending…"),
+    front: t("Kartaga qaytish|Вернуться к карте|Back to card"),
+    custom: t("Boshqa vaqt|Другое время|Other time"),
+    all: t("Kolleksiyani ko‘rish|Вся коллекция|View collection"),
     nav: t(
-      "Asosiy,Xizmatlar,Arizalarim,Profil|Главная,Услуги,Заявки,Профиль|Home,Services,My requests,Profile",
+      "Asosiy,Kolleksiya,Ariza,Profil|Главная,Коллекция,Заявка,Профиль|Home,Collection,Request,Profile",
     ).split(","),
     services: t(
       "Shaxsiy maslahat,Uyda o‘lchov,Dizayner bilan tanlov,Narxni aniqlash,Salonga tashrif|Личная консультация,Замер на дому,Подбор с дизайнером,Расчёт стоимости,Визит в салон|Personal consultation,Home measurement,Design consultation,Personal quote,Showroom visit",
@@ -45,10 +78,10 @@ export function copy(l: Lang) {
     share: t("Raqamimni yuborish|Отправить мой номер|Share my number"),
     greeting: t("Assalomu alaykum|Здравствуйте|Hello"),
     welcome: t(
-      "Parda tanlash, narxini so‘rash yoki uyga o‘lchov buyurtma qilish uchun xizmatni tanlang.|Выберите услугу, чтобы подобрать шторы, узнать стоимость или вызвать замерщика.|Choose a service to get curtain advice, request a quote or arrange a home measurement.",
+      "Uyingizga mos parda yoki jalyuzini birga tanlaymiz.|Подберём шторы или жалюзи для вашего дома.|Let’s find curtains or blinds for your home.",
     ),
     chosen: t("Siz tanlagan model|Ваш выбор|Your selection"),
-    open: t("Xizmatlarni ko‘rish|Посмотреть услуги|Explore services"),
+    open: t("Kashmir Concierge|Kashmir Concierge|Kashmir Concierge"),
     consult: t("Maslahat olish|Получить консультацию|Book a consultation"),
     quote: t("Narxini so‘rash|Узнать стоимость|Request a quote"),
     contact: t("Mutaxassisga yozish|Написать специалисту|Message a specialist"),
@@ -101,7 +134,7 @@ export function copy(l: Lang) {
     refresh: t("Yangilash|Обновить|Refresh"),
     reply: t("Mutaxassis javobi|Ответ специалиста|Specialist’s reply"),
     appointment: t("Uchrashuv vaqti|Время встречи|Appointment"),
-    newRequest: t("Xizmat tanlash|Выбрать услугу|Choose a service"),
+    newRequest: t("Ariza qoldirish|Оставить заявку|New request"),
     active: t("So‘nggi ariza|Текущая заявка|In progress"),
     follow: t(
       "Kashmir Decor mutaxassisi tez orada siz bilan bog‘lanadi.|Специалист Kashmir Decor свяжется с вами в ближайшее время.|A Kashmir Decor specialist will contact you shortly.",

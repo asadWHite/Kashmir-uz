@@ -51,7 +51,7 @@ async function run() {
     assert.equal(buttons[0].text, privilegeCopy[lang].site);
     assert.deepEqual(
       buttons.map((b: { style: string }) => b.style),
-      ["primary", "success", "success"],
+      [undefined, undefined, undefined],
     );
     assert.match(result.input_message_content.message_text, /KASHMIR DECOR/);
     assert.equal(
@@ -269,7 +269,10 @@ async function run() {
     "select payout_uzs from kp_claims where uid=$1 and state in ('given','approved') order by request",
     [b],
   );
-  assert.deepEqual(rewards.rows.map((r) => r.payout_uzs), ["300000", "150000"]);
+  assert.deepEqual(
+    rewards.rows.map((r) => r.payout_uzs),
+    ["300000", "150000"],
+  );
   await act(await other(), 77, "void");
   assert.equal(
     (
@@ -302,7 +305,7 @@ async function run() {
     menu.payload.reply_markup.inline_keyboard
       .flat()
       .map((b: { style: string }) => b.style),
-    ["success", "primary", "primary", "primary", "primary"],
+    Array(5).fill(undefined),
   );
   for (const page of ["stats", "gifts", "terms", "home"]) {
     await bot({
@@ -319,12 +322,14 @@ async function run() {
       Number(x.payload.chat_id) === a &&
       x.payload.reply_markup?.inline_keyboard?.[0]?.[0]?.web_app,
   );
+  const actions = home.payload.reply_markup.inline_keyboard.flat();
   assert.deepEqual(
-    home.payload.reply_markup.inline_keyboard
-      .flat()
-      .map((b: { style: string }) => b.style),
-    ["primary", "success"],
+    actions
+      .slice(0, 4)
+      .map((b: { web_app: { url: string } }) => new URL(b.web_app.url).search),
+    ["", "?compose=1", "?tab=pass", "?tab=contact"],
   );
+  assert.equal(actions[4].callback_data, "kp:menu");
   assert.ok(
     trace().some(
       (x) =>

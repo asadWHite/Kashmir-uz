@@ -1,4 +1,18 @@
 const paths = {
+  collection: "M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z",
+  blinds: "M3 4h18v3H3zM4 11h16M4 15h16M4 19h12M18 7v11m0 0-1 2h2z",
+  heart: "M12 21 3.9 13A5.8 5.8 0 1 1 12 4.8 5.8 5.8 0 1 1 20.1 13Z",
+  phone:
+    "M4 3h4l2 5-3 2a17 17 0 0 0 7 7l2-3 5 2v4q0 2-3 1C10 20 4 14 3 6q-.5-3 1-3Z",
+  gift: "M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C2 8 5 0 9 4l3 4 3-4c4-4 7 4-3 4Z",
+  share: "M8 9H5v12h14V9h-3M12 15V2m-4 4 4-4 4 4",
+  qr: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-2m-5-4v4h2m5-7h.01",
+  copy: "M9 8h11v13H9zM5 16H4V3h11v1",
+  people:
+    "M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21a7 7 0 0 1 14 0m0-17a4 4 0 0 1 0 8m2 3q4 1 4 6",
+  settings:
+    "M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm8 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
+  card: "M3 5h18v14H3zM6 9h5m-5 6h2m6 0h4",
   window:
     "M3 3h18M4.5 3v15h4L7 11l2-8m10.5 0v15h-4l1.5-7-2-8M4.5 11H7m10 0h2.5M4 21h16m-16-1.5v3m16-3v3",
   swatches:

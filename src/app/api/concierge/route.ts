@@ -1,3 +1,6 @@
+import { createHmac, randomUUID } from "node:crypto";
+import { collection } from "@/lib/concierge/collection";
+import { pass } from "@/lib/concierge/pass";
 import { dispatch } from "@/lib/concierge/inbox";
 import { pool } from "@/db";
 import { getSettings } from "@/lib/data";
@@ -24,6 +27,15 @@ export async function POST(req: Request) {
       [uid, lang],
     )
   ).rows[0];
+  const privateHeaders = { "Cache-Control": "private,no-store" };
+  if (op === "pass")
+    return Response.json(await pass(uid, customer.lang), {
+      headers: privateHeaders,
+    });
+  if (op === "collection")
+    return Response.json(await collection(customer.lang), {
+      headers: privateHeaders,
+    });
   const link = value("link");
   if (link && !uuid(link)) return fail(400);
   const context = link
@@ -86,6 +98,14 @@ export async function POST(req: Request) {
     )
       return fail(422);
     if (!(await limit("submit" + uid, 5))) return fail(429);
+    // Resolve a model against the published catalog, never accept a client-supplied name or image.
+    const key = value("model");
+    const model = key
+      ? (await collection(customer.lang)).find(
+          (m) => m.kind + ":" + m.id === key,
+        )
+      : null;
+    if (key && !model) return fail(422);
     const files = f
       .getAll("photos")
       .filter((v): v is File => typeof v !== "string" && v.size > 0);
@@ -108,6 +128,19 @@ export async function POST(req: Request) {
             )
           ).rows[0].id,
         };
+      if (model) {
+        // The inbox trigger derives acquisition from the original entry link at INSERT.
+        // Attach the chosen product after INSERT in the same transaction, without a fake site click.
+        const selected = randomUUID();
+        await c.query(
+          "insert into kc_links(id,uid,product,service,source) values($1,$2,$3,$4,'/concierge/collection')",
+          [selected, uid, model, service],
+        );
+        await c.query("update kc_requests set link=$1 where id=$2", [
+          selected,
+          r.id,
+        ]);
+      }
       await c.query("update kc_customers set name=$2,phone=$3 where uid=$1", [
         uid,
         name,
@@ -140,6 +173,10 @@ export async function POST(req: Request) {
     {
       customer,
       first: user.name,
+      savedKey: createHmac("sha256", process.env.TELEGRAM_BOT_TOKEN!)
+        .update("collection:" + uid)
+        .digest("hex")
+        .slice(0, 32),
       context,
       requests,
       salon: { phone, phoneHref, address, workingHours, mapsHref, telegramUrl },
