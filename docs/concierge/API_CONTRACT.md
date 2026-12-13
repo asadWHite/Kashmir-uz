@@ -19,3 +19,9 @@ The same authenticated POST accepts two more operations. Both use the signed Tel
 - `collection` returns published localized model summaries (kind, id, name, image, href). Optional `model` on submit accepts a canonical key such as `blinds:1`. The server resolves it afresh. Unknown keys return 422. The inbox keeps acquisition from the original entry, while the selected model is attached to the new request within the same transaction. An in-app selection never inserts a website click.
 - `pass` returns the caller’s display ID, public referral URL, QR matrix path and viewBox size, invitation counts and formatted rewards. The display ID is derived from the existing unique random referral code, is never an authentication factor and cannot be used to look up another customer. The QR contains only the public p_ URL. No external QR service or Apple Wallet entitlement is involved.
 - `read` and `launch` also return an opaque local-storage namespace. Only model keys are saved on the current device. Clearing app storage or rotating the bot token resets access to this list.
+
+## Concierge 2.1
+
+POST /api/concierge/poster requires the same signed x-telegram-init header, rate limit and validated name and lang as before. Without download, Telegram receives a document, personal link and the existing chat picker. With boolean download set to true, the response is a private, uncached PNG attachment instead. Both use the same owner, digest, generation timestamp and lease. Exporting a previously delivered design preserves its Telegram file ID. A competing render returns 409. No new migration or reward event is involved.
+
+The browser may block downloads in embedded clients. Sending the original to the bot is the fallback. Stories require the user to add the link separately. Opening the editor and downloading a PNG do not prove a share.

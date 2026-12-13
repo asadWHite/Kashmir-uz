@@ -8,6 +8,13 @@ import { inviteCopy } from "@/lib/invite/copy";
 import { privilegeCopy } from "@/lib/concierge/privilege-copy";
 import { Icon } from "./Icon";
 
+import { mark, ThemeStudio } from "./Appearance";
+import dynamic from "next/dynamic";
+import { CopyLink } from "./CopyLink";
+
+const Poster = dynamic(() => import("./Poster"), {
+  loading: () => <div className="kc-skeleton" aria-busy />,
+});
 type Common = { lang: Lang; call: (op: string) => Promise<unknown> };
 export type Filter = "curtains" | "blinds" | "saved";
 export const keyOf = (m: Model) => m.kind + ":" + m.id;
@@ -162,7 +169,15 @@ export function Collection({
   );
 }
 
-type Panel = "sendLink" | "rewards" | "invites" | "connect" | "settings";
+type Panel =
+  | "qr"
+  | "appearance"
+  | "poster"
+  | "sendLink"
+  | "rewards"
+  | "invites"
+  | "connect"
+  | "settings";
 type ProfileProps = Common & {
   name: string;
   history: () => void;
@@ -192,15 +207,23 @@ function Membership({
   languages,
   initialContact,
 }: ProfileProps & { data: PassData }) {
-  const [reverse, flip] = useState(false),
-    [panel, show] = useState<Panel | null>(initialContact ? "connect" : null),
-    [copied, setCopied] = useState(false);
+  const [panel, show] = useState<Panel | null>(
+    initialContact ? "connect" : null,
+  );
   const dialog = useRef<HTMLDialogElement>(null);
   const t = copy(lang),
     priv = privilegeCopy[lang],
     post = inviteCopy[lang];
   useEffect(() => {
-    if (panel) dialog.current?.showModal();
+    if (panel && dialog.current) {
+      const sheet = dialog.current;
+      if (!sheet.open) sheet.showModal();
+      else
+        sheet
+          .querySelector<HTMLElement>(".kc-close")
+          ?.focus({ preventScroll: true });
+      sheet.scrollTo(0, 0);
+    }
   }, [panel]);
   const share =
     "https://t.me/share/url?" +
@@ -208,7 +231,7 @@ function Membership({
   const actions = [
     ["share", t.sendLink, () => show("sendLink")],
     ["gift", t.rewards, () => show("rewards")],
-    ["qr", t.qr, () => flip(!reverse)],
+    ["qr", t.qr, () => show("qr")],
     ["phone", t.connect, () => show("connect")],
   ] as const;
   const rows = [
@@ -217,89 +240,41 @@ function Membership({
     ["heart", t.saved, saved],
     ["settings", t.settings, () => show("settings")],
   ] as const;
-  const link = (
-    <div className="kp-link">
-      <input
-        aria-label={post.copy}
-        readOnly
-        value={data.link}
-        onFocus={(e) => e.target.select()}
-      />
-      <button
-        aria-label={copied ? t.copied : post.copy}
-        onClick={async (e) => {
-          const input = e.currentTarget
-            .previousElementSibling as HTMLInputElement;
-          try {
-            await navigator.clipboard.writeText(data.link);
-            setCopied(true);
-          } catch {
-            input.focus();
-            input.select();
-          }
-        }}
-      >
-        <Icon name={copied ? "check" : "copy"} />
-      </button>
-    </div>
-  );
   return (
     <>
       <div className="kp-card">
-        {!reverse ? (
-          <button
-            key="front"
-            className="kp-front"
-            aria-label={t.qr + " · " + name}
-            onClick={() => flip(true)}
-          >
-            <span className="kp-top">
-              <Image
-                width={57}
-                height={27}
-                unoptimized
-                src="/assets/intro-curtain-mark-transparent.webp"
-                alt="Kashmir Decor"
-              />
-              KASHMIR PRIVILEGE
-            </span>
-            <span className="kp-bottom">
-              <span>
-                <strong>{name}</strong>
-                <code>{data.id}</code>
-              </span>
-              <Icon name="qr" />
-            </span>
-          </button>
-        ) : (
-          <section key="reverse" className="kp-back">
-            <svg
-              className="kp-qr"
-              role="img"
-              aria-label={t.qr}
-              viewBox={"0 0 " + data.qr.size + " " + data.qr.size}
-              shapeRendering="crispEdges"
-            >
-              <path d={data.qr.path} />
-            </svg>
-            <div>
-              <button
-                className="kp-return"
-                onClick={() => flip(false)}
-                aria-label={t.front}
-              >
-                <Icon name="card" />
-                Kashmir Pass
-              </button>
+        <button
+          className="kp-front"
+          aria-label={t.qr + " · " + name + " · " + data.id}
+          aria-haspopup="dialog"
+          onClick={() => show("qr")}
+        >
+          <span className="kp-top">PRIVILEGE</span>
+          <Image
+            className="kp-logo"
+            width={656}
+            height={328}
+            src={mark}
+            alt="Kashmir Decor"
+            loading="eager"
+            unoptimized
+          />
+          <span className="kp-bottom">
+            <span>
+              <strong dir="auto">{name}</strong>
               <code>{data.id}</code>
-              {link}
-              <a className="kp-send" href={share}>
-                <Icon name="share" />
-                {t.sendLink}
-              </a>
-            </div>
-          </section>
-        )}
+            </span>
+            <Icon name="qr" />
+          </span>
+        </button>
+        <button
+          className="kp-more"
+          aria-label={t.settings}
+          aria-haspopup="dialog"
+          onClick={() => show("settings")}
+        >
+          <Icon name="more" />
+        </button>
       </div>
       <div className="kp-actions">
         {actions.map(([icon, label, click]) => (
@@ -324,7 +299,6 @@ function Membership({
         ref={dialog}
         onClose={() => {
           show(null);
-          setCopied(false);
         }}
         aria-labelledby="kp-name"
       >
@@ -335,29 +309,60 @@ function Membership({
         >
           <Icon name="close" />
         </button>
-        {panel && <h2 id="kp-name">{t[panel]}</h2>}
+        {panel && (
+          <h2 id="kp-name">{panel === "poster" ? post.create : t[panel]}</h2>
+        )}
+        {panel === "qr" && (
+          <>
+            <svg
+              className="kp-qr"
+              role="img"
+              aria-label={t.qr}
+              viewBox={"0 0 " + data.qr.size + " " + data.qr.size}
+              shapeRendering="crispEdges"
+            >
+              <path d={data.qr.path} />
+            </svg>
+            <a className="kc-action kp-send" href={share}>
+              <Icon name="share" />
+              {t.telegram}
+            </a>
+            <CopyLink link={data.link} lang={lang} />
+          </>
+        )}
+        {panel === "appearance" && <ThemeStudio lang={lang} />}
+        {panel === "poster" && (
+          <Poster locale={lang} initialName={name} personalLink={data.link} />
+        )}
         {panel === "connect" && contact}
         {panel === "settings" && (
           <>
+            <button
+              className="kc-choice ka-open"
+              onClick={() => show("appearance")}
+            >
+              <Icon name="swatches" />
+              {t.appearance}
+              <Icon name="next" />
+            </button>
             <small>{t.language}</small>
             {languages}
           </>
         )}
         {panel === "sendLink" && (
           <>
-            <p>{priv.intro}</p>
-            {link}
-            <a className="kc-action" href={share}>
-              {t.telegram}
-              <Icon name="share" />
-            </a>
-            <a
-              className="kc-secondary"
-              href={"/concierge?poster=1&lang=" + lang}
+            <button
+              className="kc-action kp-create"
+              onClick={() => show("poster")}
             >
-              {post.create}
               <Icon name="photo" />
+              {post.create}
+            </button>
+            <a className="kc-secondary" href={share}>
+              <Icon name="share" />
+              {t.telegram}
             </a>
+            <CopyLink link={data.link} lang={lang} />
           </>
         )}
         {(panel === "rewards" || panel === "invites") && (

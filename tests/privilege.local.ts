@@ -305,7 +305,7 @@ async function run() {
     menu.payload.reply_markup.inline_keyboard
       .flat()
       .map((b: { style: string }) => b.style),
-    Array(5).fill(undefined),
+    ["success", "primary", undefined, undefined, undefined],
   );
   for (const page of ["stats", "gifts", "terms", "home"]) {
     await bot({
@@ -330,6 +330,50 @@ async function run() {
     ["", "?compose=1", "?tab=pass", "?tab=contact"],
   );
   assert.equal(actions[4].callback_data, "kp:menu");
+  assert.equal(actions[0].style, "primary");
+  assert.equal(actions[1].style, "success");
+  assert.match(home.payload.text, /^KASHMIR DECOR/);
+  for (const [id, greeting, tagline] of [
+    [a, "Xush kelibsiz", "Pardalar"],
+    [b, "Добро пожаловать", "Шторы"],
+    [c, "Welcome", "Curtains"],
+  ] as const) {
+    const name = "✨ <A&B> / Тест";
+    await bot({
+      message: {
+        chat: { id, type: "private" },
+        from: { id, first_name: name },
+        text: "/start",
+      },
+    });
+    const { payload } = trace().findLast(
+      (x) => Number(x.payload.chat_id) === id && x.method === "sendMessage",
+    );
+    assert.ok(payload.text.includes(greeting + ", " + name + "!"));
+    assert.equal(payload.parse_mode, undefined);
+    assert.equal(payload.link_preview_options.is_disabled, true);
+    const parts = payload.entities.map(
+      (e: { offset: number; length: number; type: string }) => [
+        e.type,
+        payload.text.slice(e.offset, e.offset + e.length),
+      ],
+    );
+    assert.deepEqual(parts[0], ["bold", "KASHMIR DECOR"]);
+    assert.equal(parts[1][0], "italic");
+    assert.ok(parts[1][1].startsWith(tagline));
+    assert.deepEqual(parts[2], ["bold", name]);
+    const rows = payload.reply_markup.inline_keyboard;
+    assert.deepEqual(
+      rows.map((r: unknown[]) => r.length),
+      [1, 1, 2, 1],
+    );
+    assert.equal(rows[0][0].style, "primary");
+    assert.equal(rows[1][0].style, "success");
+    assert.equal(rows[3][0].callback_data, "kp:menu");
+  }
+  console.log(
+    "PASS localized /start, literal Unicode names, Telegram entities, menu colours and return from Privilege",
+  );
   assert.ok(
     trace().some(
       (x) =>

@@ -23,6 +23,48 @@ const button = (text: string, page: string) => ({
 });
 export const invite = (lang: Lang) =>
   button(privilegeCopy[lang].invite, "menu");
+// Telegram entity offsets and JS string lengths both use UTF-16 code units.
+// Names and product titles stay literal text, never HTML or Markdown.
+export function conciergeWelcome(
+  lang: Lang,
+  firstName?: string,
+  model?: string,
+  service?: number,
+) {
+  const t = copy(lang);
+  const singleLine = (value = "", max = 48) =>
+    Array.from(
+      String(value)
+        .replace(/[\s\u202a-\u202e\u2066-\u2069]+/gu, " ")
+        .trim(),
+    )
+      .slice(0, max)
+      .join("")
+      .trim();
+  const name = singleLine(firstName),
+    item = singleLine(model, 120);
+  const title = "KASHMIR DECOR";
+  const entities = [
+    { type: "bold", offset: 0, length: title.length },
+    { type: "italic", offset: title.length + 1, length: t.signature.length },
+  ];
+  let text = title + "\n" + t.signature + "\n\n" + t.hello;
+  if (name) {
+    text += ", ";
+    entities.push({ type: "bold", offset: text.length, length: name.length });
+    text += name;
+  }
+  text += "!\n\n";
+  if (item) {
+    text += t.chosen + " · ";
+    entities.push({ type: "bold", offset: text.length, length: item.length });
+    text += item;
+    const detail = service === undefined ? undefined : t.descriptions[service];
+    if (detail) text += "\n" + detail;
+  } else text += t.welcome;
+  return { text, entities, link_preview_options: { is_disabled: true } };
+}
+
 export function conciergeMenu(
   lang: Lang,
   base: string,
@@ -34,26 +76,26 @@ export function conciergeMenu(
     text,
     web_app: { url: base + "/concierge" + query },
   });
+  const primary = link
+    ? app(
+        link.service === 3 ? t.quote : t.services[link.service],
+        "?link=" + link.id + "&compose=1",
+      )
+    : app(t.open);
+  const connect = contact
+    ? { text: t.connect, url: contact }
+    : app(t.connect, "?tab=contact");
   return {
     inline_keyboard: [
+      [{ ...primary, style: "primary" }],
+      ...(link
+        ? []
+        : [[{ ...app(t.consult, "?compose=1"), style: "success" }]]),
       [
-        link
-          ? app(
-              link.service === 3 ? t.quote : t.services[link.service],
-              "?link=" + link.id + "&compose=1",
-            )
-          : app(t.open),
-      ],
-      [
-        ...(link ? [] : [app(t.consult, "?compose=1")]),
         app("Kashmir Pass", "?tab=pass"),
+        link ? { ...connect, style: "success" } : connect,
       ],
-      [
-        contact
-          ? { text: t.connect, url: contact }
-          : app(t.connect, "?tab=contact"),
-        invite(lang),
-      ],
+      [invite(lang)],
     ],
   };
 }
@@ -170,11 +212,13 @@ export async function show(
     chat_id: uid,
     ...(messageId ? { message_id: messageId } : {}),
   };
+  const shareAction = { ...share(lang), style: "success" };
   const menu = [
-    [share(lang)],
+    [shareAction],
     [
       {
         text: inviteCopy[lang].create,
+        style: "primary",
         web_app: { url: origin() + "/concierge?poster=1&lang=" + lang },
       },
     ],
@@ -214,16 +258,15 @@ export async function show(
         formatMoney(s.paid, lang);
     if (Number(s.legacy)) body += "\n" + t.legacy + " · " + s.legacy;
     rows = [
-      [share(lang)],
+      [shareAction],
       ...(page === "stats" ? [[button(t.gifts, "gifts")]] : []),
       [button(t.back, page === "stats" ? "menu" : "stats")],
     ];
   }
   if (page === "home") {
-    const main = copy(lang);
     await telegram(method, {
       ...destination,
-      text: main.welcome,
+      ...conciergeWelcome(lang),
       reply_markup: conciergeMenu(lang, base),
     });
     return;
@@ -231,6 +274,7 @@ export async function show(
   await telegram(method, {
     ...destination,
     text: heading + "\n\n" + body,
+    entities: [{ type: "bold", offset: 0, length: heading.length }],
     reply_markup: { inline_keyboard: rows },
   });
 }

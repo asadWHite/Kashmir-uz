@@ -97,7 +97,18 @@ assert.equal(
   "/api/media/blinds/" +
     (await db.query("select id from blind_images")).rows[0].id,
 );
-console.log("PASS entry, signed identity, replayed webhook, bound product");
+const starts = readFileSync(process.env.PRIVILEGE_TEST_TRACE,"utf8").trim().split("\n")
+  .map(line => JSON.parse(line)).filter(x=>x.method==="sendMessage" && Number(x.payload.chat_id)===1);
+assert.equal(starts.length,3);
+const launchProduct=starts[0].payload;
+assert.ok(launchProduct.text.includes("Xush kelibsiz!") && !launchProduct.text.includes("undefined"));
+const title=launchProduct.entities.at(-1);
+assert.equal(launchProduct.text.slice(title.offset,title.offset+title.length),"Linen");
+const productRows=launchProduct.reply_markup.inline_keyboard;
+assert.equal(productRows[0][0].style,"primary");
+assert.equal(productRows[1][1].style,"success");
+assert.equal(new URL(productRows[0][0].web_app.url).searchParams.get("link"),link);
+console.log("PASS entry, signed identity, replayed webhook, bound product, no-name greeting and colour actions");
 const req = {
   name: "Asad",
   phone: "+998901234567",
@@ -295,10 +306,21 @@ try {
     console.log("PASS PNG screenshot QR decoded to the owner's canonical referral URL");
   }
   assert.equal(new URL(await page.locator(".kp-send").getAttribute("href")).searchParams.get("url"),first.link);
-  assert.equal(await page.locator(".kp-back input").inputValue(),first.link);
-  await page.locator(".kp-return").click();
+  await page.locator("dialog[open] .kc-close").click();
   await page.locator(".kp-actions button").first().click();
-  assert.match(await page.locator("dialog[open] .kc-secondary").getAttribute("href"),/poster=1&lang=uz/);
+  assert.equal(new URL(await page.locator("dialog[open] .kc-secondary").getAttribute("href")).searchParams.get("url"),first.link);
+  await page.waitForTimeout(300);
+  await page.screenshot({path:"/tmp/share.png"});
+  await page.locator(".kp-create").click();
+  await page.locator(".ki-art").waitFor();
+  assert.equal(await page.locator(".ki-editor input").inputValue(),"Asad");
+  await page.waitForTimeout(400);
+  await page.screenshot({path:"/tmp/poster.png"});
+  await page.locator(".ki-editor input").fill("Kamola");
+  await page.locator(".ki-art").getByText("Kamola",{exact:true}).waitFor();
+  await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async v=>window.copiedLink=v}}));
+  await page.locator(".kp-copy").click();
+  assert.equal(await page.evaluate(()=>window.copiedLink),first.link);
   await page.keyboard.press("Escape");
   await page.locator(".kp-actions button").nth(1).click();
   await page.locator("dialog[open] dl").waitFor();
@@ -319,6 +341,9 @@ try {
   await page.waitForTimeout(400);
   await page.screenshot({ path: "/tmp/profile.png" });
   console.log("PASS Pass identity isolation, reward and share panels, collection attribution, saved model, telephone");
+  const { checkAppearance } = await import("./appearance.local.mjs");
+  await checkAppearance(browser,base,auth(3620,0,"Asadbek"));
+  await page.evaluate(()=>localStorage.setItem("kc:appearance","espresso"));
   mode = "dark";
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(base + "/concierge");
