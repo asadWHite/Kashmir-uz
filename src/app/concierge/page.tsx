@@ -1,3 +1,5 @@
+import { Appearance } from "./Appearance";
+import "./concierge.css";
 import Poster from "./Poster";
 import { language } from "@/lib/concierge/copy";
 import "@fontsource/cormorant-garamond/500-italic.css";
@@ -12,6 +14,9 @@ export default async function Page({
   searchParams: Promise<{ poster?: string; lang?: string }>;
 }) {
   const q = await searchParams;
-  if (q.poster === "1") return <Poster locale={language(q.lang)} />;
-  return <Concierge />;
+  return (
+    <Appearance>
+      {q.poster === "1" ? <Poster locale={language(q.lang)} /> : <Concierge />}
+    </Appearance>
+  );
 }

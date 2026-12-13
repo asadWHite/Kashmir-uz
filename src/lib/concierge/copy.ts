@@ -37,7 +37,17 @@ export function copy(l: Lang) {
     view: t("Saytda ko‘rish|Открыть на сайте|View on website"),
     service: t("Xizmat turi|Услуга|Service"),
     submitting: t("Yuborilmoqda…|Отправляем…|Sending…"),
-    front: t("Kartaga qaytish|Вернуться к карте|Back to card"),
+    appearance: t("Tashqi ko‘rinish|Оформление|Appearance"),
+    light: t("Yorug‘|Светлая|Light"),
+    dark: t("To‘q|Тёмная|Dark"),
+    download: t("Yuklab olish|Скачать|Download"),
+    toBot: t("Botga yuborish|Отправить в бот|Send to bot"),
+    story: t(
+      "Hikoya uchun havolani nusxalab, havola stikeriga qo‘shing.|Для истории скопируйте ссылку и добавьте её на стикер «Ссылка».|For Stories, copy the link and paste it into a link sticker.",
+    ),
+    downloadHint: t(
+      "Fayl saqlanmasa, posterni botga yuboring va chatdan saqlang.|Если файл не скачался, отправьте постер в бот и сохраните его из чата.|If the download is blocked, send the poster to the bot and save it from the chat.",
+    ),
     custom: t("Boshqa vaqt|Другое время|Other time"),
     all: t("Kolleksiyani ko‘rish|Вся коллекция|View collection"),
     nav: t(

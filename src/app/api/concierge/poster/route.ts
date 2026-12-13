@@ -57,6 +57,21 @@ export async function POST(req: Request) {
   );
   if (!row) return Response.json({ link }, { status: 409 });
   try {
+    // Count a generated design once across both exports. A download never sends a chat message.
+    if (input.download === true) {
+      const png = await renderPoster(name, lang);
+      await pool.query(
+        "update ki_posters set generated_at=coalesce(generated_at,now()),lease=null,lease_until=null where id=$1 and lease=$2",
+        [row.id, lease],
+      );
+      return new Response(new Uint8Array(png), {
+        headers: {
+          "Content-Type": "image/png",
+          "Content-Disposition": 'attachment; filename="Kashmir-Invite.png"',
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
     const t = inviteCopy[lang],
       caption = [t.ready, link, t.tip].join("\n\n"),
       reply_markup = posterMenu(lang, row.id, link);

@@ -182,6 +182,11 @@ async function run() {
         body: 'window.Telegram={WebApp:{initData:"test",initDataUnsafe:{user:{first_name:"Asadbek ✨"}},ready(){},expand(){},close(){}}}',
       }),
     );
+    await page.route("**/api/concierge", (r) =>
+      r.fulfill({
+        json: { link: "https://t.me/local_test_bot?start=p_" + expected },
+      }),
+    );
     let submitted;
     await page.route("**/api/concierge/poster", (r) => {
       submitted = r.request().postDataJSON();
@@ -189,7 +194,7 @@ async function run() {
     });
     await page.goto("http://localhost:3011/concierge?poster=1&lang=uz");
     await page.getByText("Asadbek", { exact: true }).waitFor();
-    const submit = page.getByRole("button", { name: "Posterni olish" });
+    const submit = page.getByRole("button", { name: "Botga yuborish" });
     await page.evaluate(() => document.fonts.ready);
     assert.equal(
       await page
@@ -201,6 +206,36 @@ async function run() {
     await submit.click();
     await page.getByText("Poster botga yuborildi.").waitFor();
     assert.deepEqual(submitted, { name: "Asadbek", lang: "uz" });
+    await page.unroute("**/api/concierge/poster");
+    await page.route("**/api/concierge/poster", (r) => {
+      submitted = r.request().postDataJSON();
+      if (submitted.download)
+        return r.continue({
+          headers: {
+            ...r.request().headers(),
+            "x-telegram-init": p.toString(),
+          },
+        });
+      return r.fulfill({ json: {} });
+    });
+    await page.getByRole("textbox").fill("Анна");
+    await page.getByRole("button", { name: "Русский" }).click();
+    const downloaded = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Yuklab olish" }).click();
+    const file = await downloaded;
+    assert.equal(file.suggestedFilename(), "Kashmir-Invite.png");
+    assert.deepEqual(
+      readFileSync(await file.path()),
+      await renderPoster("Анна", "ru"),
+    );
+    assert.equal(
+      (await pool.query("select file_id from ki_posters where uid=$1", [uid]))
+        .rows[0].file_id,
+      row.file_id,
+    );
+    console.log(
+      "PASS browser download matches the original PNG and preserves the Telegram document",
+    );
     await page.setViewportSize({ width: 320, height: 568 });
     await page.getByRole("textbox").fill("Александра Мирославовна");
     await page.getByRole("button", { name: "Русский" }).click();

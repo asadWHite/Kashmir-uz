@@ -7,7 +7,7 @@ import Image from "next/image";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { copy, languages, type Lang } from "@/lib/concierge/copy";
-import "./concierge.css";
+import { mark as passMark, syncChrome } from "./Appearance";
 type Product = { name: string; image: string };
 type Item = {
   id: number;
@@ -37,7 +37,6 @@ type App = {
   initData: string;
   ready: () => void;
   expand: () => void;
-  colorScheme: string;
 };
 function telegram() {
   return (window as Window & { Telegram?: { WebApp: App } }).Telegram?.WebApp;
@@ -88,9 +87,9 @@ export default function Concierge() {
         fail(t.login);
         return;
       }
+      syncChrome();
       app.ready();
       app.expand();
-      document.documentElement.dataset.theme = app.colorScheme;
       const f = new FormData();
       if (lang) f.set("lang", lang);
       const d: Data = await call(launch ? "launch" : "read", f);
@@ -177,13 +176,7 @@ export default function Concierge() {
   }
   const mark = (
     <div className="kc-mark">
-      <Image
-        src="/assets/intro-curtain-mark-transparent.webp"
-        unoptimized
-        width={48}
-        height={23}
-        alt=""
-      />
+      <Image src={passMark} unoptimized width={48} height={24} alt="" />
       <div>
         Kashmir<span>Concierge</span>
       </div>
@@ -419,9 +412,9 @@ export default function Concierge() {
                 <button className="kc-priv" onClick={() => navigate(3)}>
                   <span className="kc-mini">
                     <Image
-                      src="/assets/intro-curtain-mark-transparent.webp"
+                      src={passMark}
                       width={26}
-                      height={12}
+                      height={13}
                       alt=""
                       unoptimized
                     />

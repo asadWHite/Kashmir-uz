@@ -1,4 +1,6 @@
 const paths = {
+  more: "M5 12a.8.8 0 1 0 0 .01M12 12a.8.8 0 1 0 0 .01M19 12a.8.8 0 1 0 0 .01",
+  download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
   collection: "M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z",
   blinds: "M3 4h18v3H3zM4 11h16M4 15h16M4 19h12M18 7v11m0 0-1 2h2z",
   heart: "M12 21 3.9 13A5.8 5.8 0 1 1 12 4.8 5.8 5.8 0 1 1 20.1 13Z",
