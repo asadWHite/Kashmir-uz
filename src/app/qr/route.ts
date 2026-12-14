@@ -8,18 +8,21 @@ const arrow = '<svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d
 
 export function GET() {
   // Use the same typeface as the storefront without an extra request on mobile.
+  const cyrillic = readFileSync(
+    join(process.cwd(), "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-cyrillic-500-normal.woff2"),
+  ).toString("base64");
   const font = readFileSync(
     join(process.cwd(), "node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2"),
   ).toString("base64");
 
   return new Response(`<!doctype html>
-<html lang="uz">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#efe3d3">
 <meta name="robots" content="noindex">
-<title>Kashmir Decor · Biz bilan bog‘laning</title>
+<title>Kashmir Decor · Свяжитесь с нами</title>
 <link rel="icon" href="/icon.svg">
 <link rel="preload" as="image" href="/assets/invite-room.webp">
 <style>
@@ -28,6 +31,13 @@ export function GET() {
   src: url("data:font/woff2;base64,${font}") format("woff2");
   font-display: swap;
   font-weight: 500;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("data:font/woff2;base64,${cyrillic}") format("woff2");
+  font-display: swap;
+  font-weight: 500;
+  unicode-range: U+0400-04FF;
 }
 * { box-sizing: border-box }
 :root {
@@ -85,7 +95,6 @@ h1,h2 { font-family: "Cormorant Garamond", "Times New Roman", serif; font-weight
   width: 1.6em;
   height: auto;
   margin: 0 auto .42em;
-  filter: brightness(0) sepia(1) invert(.14);
 }
 .decor {
   display: flex;
@@ -263,16 +272,16 @@ footer svg { width: 17px; height: 17px }
   </header>
   <section class="sheet">
     <div class="inner">
-      <h2>Biz bilan bog‘laning</h2>
-      <nav aria-label="Aloqa">
+      <h2>Свяжитесь с нами</h2>
+      <nav aria-label="Контакты">
         <a class="action primary" href="https://t.me/kashmir_decor">
           <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 10.7 20.7 3c1.4-.5 2 .2 1.7 1.7l-3.1 15c-.3 1.4-1.1 1.7-2.3.9l-6.6-4.8c-1-.7-.9-1.2-.1-2l7.4-7c.5-.5.1-.7-.4-.4L8.2 12.6c-.8.5-1.4.6-2.3.3l-3.9-1.1c-.9-.3-.9-.8 0-1.1Z"/></svg></span>
-          <span class="label">Menejerga yozish<small>Telegram · @kashmir_decor</small></span>
+          <span class="label">Написать менеджеру<small>Telegram · @kashmir_decor</small></span>
           ${arrow}
         </a>
         <a class="action" href="tel:+998990790220">
           <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3.2 3.4c1-1 3.5-1.3 4.4.1l2 3.3c.7 1.3-.4 2.4-1.5 3.5a15 15 0 0 0 5.6 5.6c1.1-1.1 2.2-2.2 3.5-1.5l3.3 2c1.4.9 1.1 3.4.1 4.4C17 24.4-.4 7 3.2 3.4Z"/></svg></span>
-          <span class="label">Qo‘ng‘iroq qilish<small>+998 99 079 02 20</small></span>
+          <span class="label">Позвонить<small>+998 99 079 02 20</small></span>
           ${arrow}
         </a>
         <a class="action" href="https://www.instagram.com/kashmir_decor/">
@@ -282,7 +291,7 @@ footer svg { width: 17px; height: 17px }
         </a>
         <a class="action" href="https://t.me/KashmirDecor_bot">
           <span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="13.5" rx="5"/><path d="M12 6V3M8.5 12v2m7-2v2M1 12v3m22-3v3M11 17h2"/><circle cx="12" cy="2.5" r=".8"/></svg></span>
-          <span class="label">Telegram bot<small>Ariza qoldirish</small></span>
+          <span class="label">Telegram-бот<small>Оставить заявку</small></span>
           ${arrow}
         </a>
       </nav>
@@ -294,6 +303,6 @@ footer svg { width: 17px; height: 17px }
 </main>
 </body>
 </html>`, {
-    headers: { "Content-Type": "text/html; charset=utf-8" },
+    headers: { "Content-Type": "text/html; charset=utf-8", "Content-Language": "ru" },
   });
 }
