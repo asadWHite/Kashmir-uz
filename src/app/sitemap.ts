@@ -13,6 +13,25 @@ import { alternateUrls, absoluteUrl } from "@/lib/seo";
 // complete sitemap with a partial list, including during a deployment.
 export const dynamic = "force-dynamic";
 
+function storefrontEntries() {
+  const entries: MetadataRoute.Sitemap = [];
+  function add(path: string, locales: readonly Locale[], image?: string, dates?: Map<string, Date>) {
+    const languages = alternateUrls(path, locales);
+    for (const locale of locales) {
+      entries.push({
+        url: languages[locale], alternates: { languages },
+        lastModified: dates?.get(locale)?.toISOString(),
+        ...(image ? { images: [absoluteUrl(image)] } : {}),
+      });
+    }
+  }
+
+  for (const path of ["/", "/collections", "/blinds", "/interiors", "/gallery"]) {
+    add(path, LOCALES);
+  }
+  return { entries, add };
+}
+
 async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   const active = (table: typeof curtains | typeof interiors) =>
     db.select({
@@ -35,7 +54,7 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
       .where(inArray(contentTranslations.entity, ["curtain", "interior", "blind"])),
   ] as const);
 
-  const entries: MetadataRoute.Sitemap = [];
+  const { entries, add } = storefrontEntries();
   const byRecord = new Map<string, typeof translations>();
   for (const row of translations) {
     const key = row.entity + row.entityId;
@@ -44,20 +63,6 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     byRecord.set(key, rows);
   }
 
-  function add(path: string, locales: readonly Locale[], image?: string, dates?: Map<string, Date>) {
-    const languages = alternateUrls(path, locales);
-    for (const locale of locales) {
-      entries.push({
-        url: languages[locale], alternates: { languages },
-        lastModified: dates?.get(locale)?.toISOString(),
-        ...(image ? { images: [absoluteUrl(image)] } : {}),
-      });
-    }
-  }
-
-  for (const path of ["/", "/collections", "/blinds", "/interiors", "/gallery"]) {
-    add(path, LOCALES);
-  }
   function detail(key: string, path: string, updated: Date, photo?: string) {
     const rows = byRecord.get(key) ?? [];
     const locales = indexableLocales(groupTranslations(rows));
@@ -84,5 +89,16 @@ const snapshot = unstable_cache(buildSitemap, ["localized-sitemap-v1"], {
 });
 
 export default async function sitemap() {
-  return snapshot();
+  try {
+    return await snapshot();
+  } catch (error) {
+    // A fresh preview database may not have the catalog tables yet.
+    // Keep this fallback outside the cache and never use it in production.
+    const cause = error instanceof Error ? error.cause : undefined;
+    if (process.env.VERCEL_ENV === "preview" && cause && typeof cause === "object" &&
+        "code" in cause && cause.code === "42P01") {
+      return storefrontEntries().entries;
+    }
+    throw error;
+  }
 }
