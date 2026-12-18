@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/components/StorefrontLink";
 import { usePathname } from "next/navigation";
 import { useT } from "./I18nProvider";
 

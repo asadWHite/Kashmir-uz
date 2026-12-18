@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { INTERIORS_SEO, localizedAlternates, socialMeta } from "@/lib/seo";
+import { INTERIORS_SEO, pageMetadata } from "@/lib/seo";
 import { getCachedInteriors } from "@/lib/data";
 import { getRequestLocale } from "@/lib/locale/server";
 import Navbar from "@/app/components/Navbar";
@@ -11,13 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
-  const copy = INTERIORS_SEO[locale] ?? INTERIORS_SEO.ru;
-  return {
-    title: copy.title,
-    description: copy.description,
-    alternates: localizedAlternates("/interiors"),
-    ...socialMeta(copy.title, copy.description, "/interiors"),
-  };
+  return pageMetadata("/interiors", locale, INTERIORS_SEO[locale]);
 }
 
 export default async function InteriorsPage() {

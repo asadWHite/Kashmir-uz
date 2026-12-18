@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/components/StorefrontLink";
 import { BRAND } from "@/lib/constants";
 
 export default function NotFound() {

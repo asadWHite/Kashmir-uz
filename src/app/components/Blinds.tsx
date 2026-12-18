@@ -1,5 +1,5 @@
 import { CATALOG_CARD_SIZES } from "@/lib/media";
-import Link from "next/link";
+import Link from "@/app/components/StorefrontLink";
 import MediaImage from "./MediaImage";
 import type { BlindCard } from "@/lib/blind-data";
 import { translate, type Locale } from "@/lib/i18n";

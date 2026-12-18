@@ -4,7 +4,7 @@ import ConciergeLink from "@/app/components/ConciergeLink";
 import MediaImage from "@/app/components/MediaImage";
 import { IMAGE_SIZES } from "@/lib/media";
 
-import Link from "next/link";
+import Link from "@/app/components/StorefrontLink";
 import { useSettings, useT } from "@/app/components/I18nProvider";
 
 type Props = {

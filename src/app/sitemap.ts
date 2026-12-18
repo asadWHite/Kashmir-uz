@@ -1,125 +1,88 @@
 import type { MetadataRoute } from "next";
-import { asc, eq } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { curtains, gallery, interiors } from "@/db/schema";
-import { SITE_URL } from "@/lib/site";
+import { blindImages, blinds, contentTranslations, curtains, interiors } from "@/db/schema";
+import { publicBlindImageUrl } from "@/lib/blinds";
+import { CONTENT_CACHE_TAG } from "@/lib/cache";
+import { groupTranslations, indexableLocales } from "@/lib/content";
+import { LOCALES, type Locale } from "@/lib/i18n";
+import { alternateUrls, absoluteUrl } from "@/lib/seo";
 
-/**
- * The sitemap lists the same active content the public site shows, and is
- * cached rather than rebuilt on every crawler hit (`revalidate` instead of
- * `revalidate = 0`). It deliberately uses a narrow query: the sitemap only
- * needs slugs and timestamps, never image payloads or translated copy.
- *
- * There is exactly one URL per page. The three languages share that URL (the
- * language is a cookie), so listing `?lang=` variants would create duplicate
- * content rather than useful alternates.
- */
-export const revalidate = 3600;
+// Cache successful snapshots only. A database failure must never replace a
+// complete sitemap with a partial list, including during a deployment.
+export const dynamic = "force-dynamic";
 
-type Row = { slug: string; updatedAt: Date | null };
+async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
+  const active = (table: typeof curtains | typeof interiors) =>
+    db.select({
+      id: table.id, slug: table.slug, updatedAt: table.updatedAt,
+      // Don't transfer the uploaded bytes to build the image sitemap.
+      uploaded: sql<boolean>`${table.imageUrl} ilike 'data:image/%'`,
+    }).from(table).where(eq(table.isActive, true)).orderBy(asc(table.id));
+  const [drapes, rooms, models, translations] = await Promise.all([
+    active(curtains), active(interiors),
+    db.select({
+      id: blinds.id, photo: blindImages.id, updatedAt: blindImages.createdAt,
+    }).from(blinds)
+      .innerJoin(blindImages, and(eq(blindImages.blindId, blinds.id), eq(blindImages.position, 0)))
+      .where(eq(blinds.isPublished, true)).orderBy(asc(blinds.id)),
+    db.select({
+      entity: contentTranslations.entity, entityId: contentTranslations.entityId,
+      locale: contentTranslations.locale, title: contentTranslations.title,
+      description: contentTranslations.description, updatedAt: contentTranslations.updatedAt,
+    }).from(contentTranslations)
+      .where(inArray(contentTranslations.entity, ["curtain", "interior", "blind"])),
+  ] as const);
 
-function latestDate(dates: Array<Date | null | undefined>): Date | undefined {
-  const valid = dates.filter((d): d is Date => d instanceof Date && Number.isFinite(d.getTime()));
-  if (valid.length === 0) return undefined;
-  return new Date(Math.max(...valid.map((d) => d.getTime())));
-}
-
-function validSlug(slug: string): string | null {
-  if (!/^[\p{L}\p{N}]+(?:[-_][\p{L}\p{N}]+)*$/u.test(slug)) return null;
-  return encodeURIComponent(slug);
-}
-
-function withLastModified(date?: Date) {
-  return date instanceof Date && Number.isFinite(date.getTime()) ? { lastModified: date } : {};
-}
-
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let curtainRows: Row[] = [];
-  let interiorRows: Row[] = [];
-  let galleryRows: Array<{ updatedAt: Date | null }> = [];
-
-  try {
-    const [c, i, g] = await Promise.all([
-      db
-        .select({ slug: curtains.slug, updatedAt: curtains.updatedAt })
-        .from(curtains)
-        .where(eq(curtains.isActive, true))
-        .orderBy(asc(curtains.sortOrder), asc(curtains.id)),
-      db
-        .select({ slug: interiors.slug, updatedAt: interiors.updatedAt })
-        .from(interiors)
-        .where(eq(interiors.isActive, true))
-        .orderBy(asc(interiors.sortOrder), asc(interiors.id)),
-      db
-        .select({ updatedAt: gallery.createdAt })
-        .from(gallery)
-        .where(eq(gallery.isActive, true)),
-    ]);
-    curtainRows = c;
-    interiorRows = i;
-    galleryRows = g;
-  } catch (error) {
-    // A database outage produces a valid, smaller sitemap instead of a 500.
-    console.error("sitemap query failed:", error);
+  const entries: MetadataRoute.Sitemap = [];
+  const byRecord = new Map<string, typeof translations>();
+  for (const row of translations) {
+    const key = row.entity + row.entityId;
+    const rows = byRecord.get(key) ?? [];
+    rows.push(row);
+    byRecord.set(key, rows);
   }
 
-  const curtainDates = curtainRows.map((r) => r.updatedAt);
-  const interiorDates = interiorRows.map((r) => r.updatedAt);
-  const galleryDates = galleryRows.map((r) => r.updatedAt);
+  function add(path: string, locales: readonly Locale[], image?: string, dates?: Map<string, Date>) {
+    const languages = alternateUrls(path, locales);
+    for (const locale of locales) {
+      entries.push({
+        url: languages[locale], alternates: { languages },
+        lastModified: dates?.get(locale)?.toISOString(),
+        ...(image ? { images: [absoluteUrl(image)] } : {}),
+      });
+    }
+  }
 
-  const entries: MetadataRoute.Sitemap = [
-    {
-      url: SITE_URL,
-      ...withLastModified(latestDate([...curtainDates, ...interiorDates, ...galleryDates])),
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    {
-      url: `${SITE_URL}/collections`,
-      ...withLastModified(latestDate(curtainDates)),
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${SITE_URL}/interiors`,
-      ...withLastModified(latestDate(interiorDates)),
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${SITE_URL}/gallery`,
-      ...withLastModified(latestDate([...galleryDates, ...curtainDates, ...interiorDates])),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    ...curtainRows.flatMap((row) => {
-      const slug = validSlug(row.slug);
-      return slug
-        ? [{
-            url: `${SITE_URL}/curtains/${slug}`,
-            ...withLastModified(row.updatedAt ?? undefined),
-            changeFrequency: "monthly" as const,
-            priority: 0.8,
-          }]
-        : [];
-    }),
-    ...interiorRows.flatMap((row) => {
-      const slug = validSlug(row.slug);
-      return slug
-        ? [{
-            url: `${SITE_URL}/interiors/${slug}`,
-            ...withLastModified(row.updatedAt ?? undefined),
-            changeFrequency: "monthly" as const,
-            priority: 0.8,
-          }]
-        : [];
-    }),
-  ];
+  for (const path of ["/", "/collections", "/blinds", "/interiors", "/gallery"]) {
+    add(path, LOCALES);
+  }
+  function detail(key: string, path: string, updated: Date, photo?: string) {
+    const rows = byRecord.get(key) ?? [];
+    const locales = indexableLocales(groupTranslations(rows));
+    const dates = new Map(rows.map((row) => [row.locale, row.updatedAt > updated ? row.updatedAt : updated]));
+    add(path, locales, photo, dates);
+  }
 
-  const seen = new Set<string>();
-  return entries.filter((entry) => {
-    if (seen.has(entry.url)) return false;
-    seen.add(entry.url);
-    return true;
-  });
+  for (const [kind, rows] of [["curtain", drapes], ["interior", rooms]] as const) {
+    for (const row of rows) {
+      if (!/^[\p{L}\p{N}]+(?:[-_][\p{L}\p{N}]+)*$/u.test(row.slug)) continue;
+      detail(kind + row.id, `/${kind}s/${encodeURIComponent(row.slug)}`, row.updatedAt,
+        row.uploaded ? `/api/media/${kind}s/${row.id}?v=${row.updatedAt.getTime()}` : undefined);
+    }
+  }
+  for (const row of models) {
+    detail("blind" + row.id, `/blinds/${row.id}`, row.updatedAt, publicBlindImageUrl(row.photo));
+  }
+  return entries;
+}
+
+const snapshot = unstable_cache(buildSitemap, ["localized-sitemap-v1"], {
+  revalidate: 3600,
+  tags: [`${CONTENT_CACHE_TAG}:sitemap`],
+});
+
+export default async function sitemap() {
+  return snapshot();
 }

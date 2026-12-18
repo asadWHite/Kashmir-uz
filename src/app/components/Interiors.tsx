@@ -4,7 +4,7 @@ import MediaImage from "./MediaImage";
 import { IMAGE_SIZES } from "@/lib/media";
 
 import { useEffect, useRef } from "react";
-import Link from "next/link";
+import Link from "@/app/components/StorefrontLink";
 import Reveal from "./Reveal";
 import { useT } from "./I18nProvider";
 import type { InteriorView } from "@/lib/types";

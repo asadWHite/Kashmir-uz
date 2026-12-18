@@ -5,7 +5,7 @@ import { CATALOG_CARD_SIZES } from "@/lib/media";
 
 import { useMemo, useState } from "react";
 import Reveal from "@/app/components/Reveal";
-import Link from "next/link";
+import Link from "@/app/components/StorefrontLink";
 import { useT } from "@/app/components/I18nProvider";
 import FavButton from "@/app/components/FavButton";
 import { useCompare, type CompareItem } from "@/app/components/useLocalState";

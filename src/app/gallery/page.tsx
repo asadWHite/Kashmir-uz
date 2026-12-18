@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GALLERY_SEO, localizedAlternates, socialMeta } from "@/lib/seo";
+import { GALLERY_SEO, pageMetadata } from "@/lib/seo";
 import { getCachedCurtains, getCachedGallery, getCachedInteriors } from "@/lib/data";
 import { getRequestLocale } from "@/lib/locale/server";
 import Navbar from "@/app/components/Navbar";
@@ -11,13 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
-  const copy = GALLERY_SEO[locale] ?? GALLERY_SEO.ru;
-  return {
-    title: copy.title,
-    description: copy.description,
-    alternates: localizedAlternates("/gallery"),
-    ...socialMeta(copy.title, copy.description, "/gallery"),
-  };
+  return pageMetadata("/gallery", locale, GALLERY_SEO[locale]);
 }
 
 export default async function GalleryPage() {

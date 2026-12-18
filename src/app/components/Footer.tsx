@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/components/StorefrontLink";
 
 import SocialLinks from "./SocialLinks";
 import { BRAND, NAV_LINKS } from "@/lib/constants";

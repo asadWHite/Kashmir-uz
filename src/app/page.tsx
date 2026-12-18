@@ -8,7 +8,7 @@ import {
   getCachedStatistics,
 } from "@/lib/data";
 import { getRequestLocale } from "@/lib/locale/server";
-import { HOME_SEO, OG_LOCALE, localizedAlternates, socialMeta } from "@/lib/seo";
+import { HOME_SEO, pageMetadata } from "@/lib/seo";
 import type { Locale } from "@/lib/i18n";
 
 import Loader from "@/app/components/Loader";
@@ -30,7 +30,7 @@ import Contact from "@/app/components/Contact";
 import Footer from "@/app/components/Footer";
 
 /**
- * The homepage is dynamic because it depends on the visitor's language cookie.
+ * The homepage is dynamic because it depends on the requested language.
  * Data are served from the localized content cache (src/lib/cache.ts), so the
  * per-request work is a cache lookup plus one tiny revision query rather than
  * six cold database round-trips.
@@ -39,22 +39,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
-  const copy = HOME_SEO[locale] ?? HOME_SEO.ru;
-  const isDefault = locale === "ru";
-  return {
-    title: isDefault ? undefined : copy.title,
-    description: isDefault ? undefined : copy.description,
-    alternates: localizedAlternates("/"),
-    ...(isDefault
-      ? {}
-      : {
-          openGraph: {
-            ...socialMeta(copy.title, copy.description, "/").openGraph,
-            locale: OG_LOCALE[locale as Locale],
-          },
-        }),
-    other: { "content-language": locale },
-  };
+  return pageMetadata("/", locale, HOME_SEO[locale]);
 }
 
 /**

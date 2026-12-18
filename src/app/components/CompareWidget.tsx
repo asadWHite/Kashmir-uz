@@ -2,7 +2,7 @@
 
 import {usePathname} from "next/navigation";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/app/components/StorefrontLink";
 import { useCompare } from "./useLocalState";
 import { useT } from "./I18nProvider";
 import MediaImage from "./MediaImage";

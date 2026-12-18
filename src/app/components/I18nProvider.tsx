@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { setLocaleAction } from "@/app/actions/locale";
+import { localePath } from "@/lib/locale/routes";
 import {
   createContext,
   useContext,
@@ -36,9 +36,7 @@ import type { SettingsView } from "@/lib/types";
  *  · `settings`         → database-backed copy (hero/about/contact), localized
  *                          on the server for the same locale.
  *
- * The language switcher performs a client-side navigation after writing the
- * cookie, so the server re-renders the page tree in the new locale. There is no
- * full page reload, no hydration mismatch and no stale content.
+ * The storefront URL determines the language on every page load.
  */
 export type ContentProp = {
   /** The locale this content was resolved for on the server. */
@@ -75,47 +73,29 @@ export function I18nProvider({
 
   const setLocale = useCallback(
     (next: Locale) => {
-    let previous: string | undefined;
-    try {
-      previous = document.cookie
-        .split("; ")
-        .find((c) => c.startsWith("kashmir-locale="))
-        ?.split("=")[1];
-    } catch {
-      /* ignore */
-    }
-    if (previous === next) return;
-
-    setLocaleState(next);
-    try {
-      // 1 year, site-wide, readable by the server on the next request.
-      document.cookie = `kashmir-locale=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
-    } catch {
-      /* ignore */
-    }
-    try {
-      localStorage.setItem("kashmir-locale", next);
-    } catch {
-      /* ignore */
-    }
-    if (typeof document !== "undefined") document.documentElement.lang = next;
-
-    // Persist server-side in the background (the Server Action writes the
-    // cookie for other tabs/devices), and re-render the server components so
-    // their output matches the new language. The cookie is already set
-    // client-side above, so the refresh request carries it immediately: the
-    // switch must not wait for two sequential round trips. No full page
-    // reload: scroll position, the client tree and the URL — including an
-    // indexed product URL — are all preserved, and unchanged images (whose
-    // URLs never contain the locale) stay in the browser cache.
-    void setLocaleAction(next).catch(() => {
-      /* the cookie was already written client-side as a fallback */
-    });
-    startTransition(() => {
-      router.refresh();
-    });
+      if (locale === next) return;
+      const { pathname, search, hash } = window.location;
+      const destination = localePath(pathname, next) + search + hash;
+      try {
+        document.cookie = `kashmir-locale=${next}; path=/; max-age=31536000; samesite=lax`;
+        localStorage.setItem("kashmir-locale", next);
+      } catch {
+        // Language-specific links work without browser storage.
+      }
+      // The App Router can append an anchor twice on a cached rewrite.
+      // Let the browser restore the section when switching an anchored URL.
+      if (hash) {
+        window.location.replace(destination);
+        return;
+      }
+      setLocaleState(next);
+      document.documentElement.lang = next;
+      startTransition(() => {
+        router.replace(destination, { scroll: false });
+        router.refresh();
+      });
     },
-    [router],
+    [locale, router],
   );
 
   const value = useMemo<Ctx>(

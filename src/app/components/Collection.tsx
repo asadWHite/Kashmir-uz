@@ -4,7 +4,7 @@ import MediaImage from "./MediaImage";
 import { CATALOG_CARD_SIZES } from "@/lib/media";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/app/components/StorefrontLink";
 import Reveal from "./Reveal";
 import { useT } from "./I18nProvider";
 import { useCompare, type CompareItem } from "./useLocalState";
