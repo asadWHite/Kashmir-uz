@@ -58,6 +58,10 @@ export function hasText(value: string | null | undefined): value is string {
   return typeof value === "string" && /[^\s\p{P}\p{Cf}]/u.test(value);
 }
 
+export function indexableLocales(map: TranslationMap): Locale[] {
+  return LOCALES.filter((locale) => hasText(map[locale]?.title) && hasText(map[locale]?.description));
+}
+
 export function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
 }

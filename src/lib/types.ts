@@ -98,6 +98,7 @@ export interface CurtainDetailView {
   isFeatured: boolean;
   likes: number;
   /** Localized SEO strings, already resolved. */
+  locales: import("@/lib/i18n").Locale[];
   seoTitle: string;
   seoDescription: string;
 }

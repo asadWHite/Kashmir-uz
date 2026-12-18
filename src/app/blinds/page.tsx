@@ -2,12 +2,12 @@ import Blinds from "@/app/components/Blinds";
 import Footer from "@/app/components/Footer";
 import Navbar from "@/app/components/Navbar";
 import { getCachedBlinds } from "@/lib/blind-data";
-import { translate } from "@/lib/i18n";
+import { BLINDS_SEO, pageMetadata } from "@/lib/seo";
 import { getRequestLocale } from "@/lib/locale/server";
 
 export async function generateMetadata() {
   const locale = await getRequestLocale();
-  return { title: translate(locale, "blinds.title"), alternates: { canonical: "/blinds" } };
+  return pageMetadata("/blinds", locale, BLINDS_SEO[locale]);
 }
 
 export default async function BlindsPage() {

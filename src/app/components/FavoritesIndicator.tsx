@@ -1,7 +1,7 @@
 "use client";
 
 import { useFavorites } from "./useLocalState";
-import Link from "next/link";
+import Link from "@/app/components/StorefrontLink";
 
 /** Favorites count badge shown in the navbar. Links to collections page. */
 export default function FavoritesIndicator({ className = "" }: { className?: string }) {

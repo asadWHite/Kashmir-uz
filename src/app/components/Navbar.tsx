@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/app/components/StorefrontLink";
 import { BRAND, NAV_LINKS } from "@/lib/constants";
 import { useT } from "./I18nProvider";
 import ThemeToggle from "./ThemeToggle";

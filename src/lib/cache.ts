@@ -92,6 +92,7 @@ export async function invalidatePublicContent(
   try {
     // Next 16 requires a cache-life profile as the second argument.
     revalidateTag(CONTENT_CACHE_TAG, "max");
+    revalidateTag(`${CONTENT_CACHE_TAG}:sitemap`, { expire: 0 });
   } catch {
     // Outside a request scope (scripts, tests) this is a no-op.
   }

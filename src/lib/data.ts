@@ -23,6 +23,7 @@ import { cardImageDimensions } from "@/lib/image-dimensions";
 import { translate, type Locale } from "@/lib/i18n";
 import {
   hasText,
+  indexableLocales,
   LEGACY_CONTENT_LOCALE,
   missingNotice,
   pickText,
@@ -250,6 +251,7 @@ export async function getCurtainBySlug(
       room: localized(translations, extras, row.id, locale, "room", row.room),
       isFeatured: row.isFeatured,
       likes: row.likes,
+      locales: indexableLocales(map),
       seoTitle: pickText(locale, "seoTitle", map) ?? name,
       seoDescription: pickText(locale, "seoDescription", map) ?? description ?? missingNotice(locale),
     };
@@ -328,7 +330,7 @@ export async function getActiveInteriors(locale: Locale): Promise<InteriorView[]
 export async function getInteriorBySlug(
   locale: Locale,
   slug: string,
-): Promise<(InteriorView & { gallery: string[] | null; seoTitle: string; seoDescription: string }) | null> {
+): Promise<(InteriorView & { gallery: string[] | null; locales: Locale[]; seoTitle: string; seoDescription: string }) | null> {
   try {
     const [row] = await db
       .select()
@@ -358,8 +360,9 @@ export async function getInteriorBySlug(
       title,
       description,
       location: localized(translations, extras, row.id, locale, "subtitle", row.location),
+      locales: indexableLocales(map),
       seoTitle: pickText(locale, "seoTitle", map) ?? title,
-      seoDescription: description ?? missingNotice(locale),
+      seoDescription: pickText(locale, "seoDescription", map) ?? description ?? missingNotice(locale),
     };
   } catch (error) {
     console.error("getInteriorBySlug failed:", error);

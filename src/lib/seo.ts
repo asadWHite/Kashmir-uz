@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/lib/i18n";
-import { SITE_URL, absoluteUrl } from "@/lib/site";
+import { localePath } from "@/lib/locale/routes";
+import { absoluteUrl } from "@/lib/site";
 
 export { SITE_URL, absoluteUrl, PRODUCTION_SITE_URL } from "@/lib/site";
 
@@ -10,48 +11,42 @@ export const OG_LOCALE: Record<Locale, string> = {
   en: "en_US",
 };
 
-/**
- * Canonical + language metadata.
- *
- * The language switcher is cookie-based, so all three languages share one
- * indexable URL. The honest SEO model for that architecture is:
- *   · one canonical URL per page (never three URLs that serve the same HTML),
- *   · `og:locale` + `og:locale:alternate` describing the language set,
- *   · `Content-Language` on the response (set in next.config.ts).
- * Emitting `hreflang` alternates that all point at the same URL would be
- * incorrect, and emitting ?lang= variants would either duplicate content or
- * create hundreds of thin pages. Both are avoided on purpose — see
- * docs/audit/REPORT-2026-11-13.md §SEO.
- */
-export function localizedAlternates(path = "/") {
-  return {
-    canonical: absoluteUrl(path),
-  } satisfies NonNullable<Metadata["alternates"]>;
-}
-
-export function resolveLocale(value?: string | null): Locale {
-  return value && (LOCALES as readonly string[]).includes(value)
-    ? (value as Locale)
-    : DEFAULT_LOCALE;
+export function alternateUrls(path: string, locales: readonly Locale[] = LOCALES) {
+  const links: Record<string, string> = {};
+  for (const locale of locales) links[locale] = absoluteUrl(localePath(path, locale));
+  if (links[DEFAULT_LOCALE]) links["x-default"] = links[DEFAULT_LOCALE];
+  return links;
 }
 
 export type SeoCopy = { title: string; description: string };
 
 export const HOME_SEO: Record<Locale, SeoCopy> = {
   ru: {
-    title: "Шторы в Ташкенте — Kashmir Decor | Пошив штор и текстиль",
-    description:
-      "Шторы в Ташкенте на заказ. Портьеры, тюль и интерьерный текстиль премиум-класса от салона Kashmir Decor.",
+    title: "Шторы и жалюзи на заказ в Ташкенте | Kashmir Decor",
+    description: "Выберите шторы, тюль и рулонные жалюзи для дома или офиса в Ташкенте. Посмотрите работы Kashmir Decor и запишитесь на замер.",
   },
   uz: {
-    title: "Kashmir Decor — Toshkentda individual pardalar va tekstil tikish",
-    description:
-      "Toshkentda pardalar buyurtma qilish. Premium darajadagi shtorlar, tyul va interyer tekstili — Kashmir Decor salonidan.",
+    title: "Toshkentda pardalar va jalyuzilar | Kashmir Decor",
+    description: "Uy yoki ofis uchun parda, tyul va rulonli jalyuzi tanlang. Kashmir Decor loyihalarini ko‘ring va Toshkentda o‘lchovga buyurtma bering.",
   },
   en: {
-    title: "Kashmir Decor — Custom Curtains & Textile Salon in Tashkent",
-    description:
-      "Custom curtains in Tashkent. Premium drapes, tulle and interior textiles by the Kashmir Decor salon.",
+    title: "Custom Curtains and Blinds in Tashkent | Kashmir Decor",
+    description: "Explore made-to-measure curtains, sheers and roller blinds for your home or office. View Kashmir Decor projects and book a measurement in Tashkent.",
+  },
+};
+
+export const BLINDS_SEO: Record<Locale, SeoCopy> = {
+  ru: {
+    title: "Рулонные жалюзи «День-ночь» в Ташкенте | Kashmir Decor",
+    description: "Сравните оттенки рулонных штор «День-ночь» по фотографиям в каталоге. Подберите жалюзи под освещение комнаты и закажите замер в Ташкенте.",
+  },
+  uz: {
+    title: "Toshkentda rulonli jalyuzilar | Kashmir Decor",
+    description: "«Kun-tun» jalyuzilarining ranglarini katalogdagi suratlarda solishtiring. Xonangizga mos modelni tanlang va Toshkentda o‘lchovga buyurtma bering.",
+  },
+  en: {
+    title: "Day and Night Roller Blinds in Tashkent | Kashmir Decor",
+    description: "Compare day and night roller blinds in the photo catalogue, choose a shade for your room and arrange a measurement in Tashkent.",
   },
 };
 
@@ -109,40 +104,30 @@ export const GALLERY_SEO: Record<Locale, SeoCopy> = {
   },
 };
 
-/**
- * Indexed copy stays Russian for the shared, language-agnostic URL so Google
- * keeps seeing the primary commercial query; per-language metadata is emitted
- * for pages whose copy is genuinely localized (product detail pages come from
- * the database in the visitor's language).
- */
-export function getHomeSeo(locale: Locale = DEFAULT_LOCALE): SeoCopy {
-  return HOME_SEO[locale] ?? HOME_SEO[DEFAULT_LOCALE];
-}
-
-export function socialMeta(title: string, description: string, path = "/") {
-  const url = absoluteUrl(path);
+export function pageMetadata(
+  path: string,
+  locale: Locale,
+  copy: SeoCopy,
+  image?: string | null,
+  locales: readonly Locale[] = LOCALES,
+): Metadata {
+  if (!locales.includes(locale)) return { robots: { index: false, follow: true } };
+  const languages = alternateUrls(path, locales);
+  const canonical = languages[locale];
+  const title = /kashmir\s+decor/i.test(copy.title) ? copy.title : copy.title + " | Kashmir Decor";
+  const description = copy.description.trim().replace(/\s+/g, " ");
+  const photo = image && /^(?:https?:\/\/|\/(?!\/))/i.test(image) ? image : "/assets/hero.jpg";
+  const url = photo.startsWith("/") ? absoluteUrl(photo) : photo;
   return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical, languages },
     openGraph: {
-      type: "website" as const,
-      url,
-      title,
-      description,
-      siteName: "Kashmir Decor",
-      images: [{ url: "/assets/hero.jpg", alt: title }],
+      type: "website", siteName: "Kashmir Decor", title, description, url: canonical,
+      locale: OG_LOCALE[locale],
+      alternateLocale: locales.filter((l) => l !== locale).map((l) => OG_LOCALE[l]),
+      images: [{ url, alt: copy.title }],
     },
-    twitter: {
-      card: "summary_large_image" as const,
-      title,
-      description,
-      images: ["/assets/hero.jpg"],
-    },
+    twitter: { card: "summary_large_image", title, description, images: [url] },
   };
 }
-
-/** Backwards-compatible shape used by the listing pages. */
-export const SEO = {
-  home: HOME_SEO.ru,
-  collections: COLLECTIONS_SEO.ru,
-  interiors: INTERIORS_SEO.ru,
-  gallery: GALLERY_SEO.ru,
-} as const;

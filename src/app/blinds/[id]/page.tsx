@@ -1,5 +1,5 @@
 import ConciergeLink from "@/app/components/ConciergeLink";
-import Link from "next/link";
+import Link from "@/app/components/StorefrontLink";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import Footer from "@/app/components/Footer";
@@ -8,6 +8,9 @@ import Navbar from "@/app/components/Navbar";
 import { getCachedBlinds } from "@/lib/blind-data";
 import { translate } from "@/lib/i18n";
 import { getRequestLocale } from "@/lib/locale/server";
+import { indexableLocales } from "@/lib/content";
+import { loadTranslations } from "@/lib/translations";
+import { pageMetadata } from "@/lib/seo";
 import BlindReveal from "./BlindReveal";
 
 type Props = { params: Promise<{ id: string }> };
@@ -21,8 +24,13 @@ const getModel = cache(async (id: string) => {
 });
 
 export async function generateMetadata({ params }: Props) {
-  const { product } = await getModel((await params).id);
-  return { title: product.name, description: product.description, alternates: { canonical: `/blinds/${product.id}` } };
+  const { product, locale } = await getModel((await params).id);
+  const translations = await loadTranslations("blind", [product.id]);
+  return pageMetadata(
+    `/blinds/${product.id}`, locale,
+    { title: product.name, description: product.description }, product.main.url,
+    indexableLocales(translations.get(product.id) ?? {}),
+  );
 }
 
 export default async function BlindPage({ params }: Props) {

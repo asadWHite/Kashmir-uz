@@ -62,6 +62,7 @@ function translationsFor(input: unknown, category: boolean, required: boolean) {
 
 function invalidateBlinds() {
   revalidateTag(`${CONTENT_CACHE_TAG}:blinds`, { expire: 0 });
+  revalidateTag(`${CONTENT_CACHE_TAG}:sitemap`, { expire: 0 });
 }
 
 export async function listBlindCatalog() {

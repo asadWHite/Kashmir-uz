@@ -1,23 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /**
-   * The public site serves one canonical URL per page and the language comes
-   * from a cookie. Declaring the language set on the response keeps crawlers
-   * and proxies correct without inventing duplicate `?lang=` URLs.
-   */
   async headers() {
     return [
       {
         source: "/admin/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
-      },
-      {
-        source: "/:path((?!admin|api).*)",
-        headers: [
-          { key: "Vary", value: "Cookie" },
-          { key: "Content-Language", value: "ru, uz, en" },
-        ],
       },
     ];
   },
