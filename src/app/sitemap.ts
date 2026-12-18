@@ -37,6 +37,7 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     db.select({
       id: table.id, slug: table.slug, updatedAt: table.updatedAt,
       // Don't transfer the uploaded bytes to build the image sitemap.
+      hasPhoto: sql<boolean>`nullif(trim(${table.imageUrl}), '') is not null`,
       uploaded: sql<boolean>`${table.imageUrl} ilike 'data:image/%'`,
     }).from(table).where(eq(table.isActive, true)).orderBy(asc(table.id));
   const [drapes, rooms, models, translations] = await Promise.all([
@@ -63,9 +64,9 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     byRecord.set(key, rows);
   }
 
-  function detail(key: string, path: string, updated: Date, photo?: string) {
+  function detail(key: string, path: string, updated: Date, photo?: string, illustratedInterior = false) {
     const rows = byRecord.get(key) ?? [];
-    const locales = indexableLocales(groupTranslations(rows));
+    const locales = indexableLocales(groupTranslations(rows), { illustratedInterior });
     const dates = new Map(rows.map((row) => [row.locale, row.updatedAt > updated ? row.updatedAt : updated]));
     add(path, locales, photo, dates);
   }
@@ -74,7 +75,8 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     for (const row of rows) {
       if (!/^[\p{L}\p{N}]+(?:[-_][\p{L}\p{N}]+)*$/u.test(row.slug)) continue;
       detail(kind + row.id, `/${kind}s/${encodeURIComponent(row.slug)}`, row.updatedAt,
-        row.uploaded ? `/api/media/${kind}s/${row.id}?v=${row.updatedAt.getTime()}` : undefined);
+        row.uploaded ? `/api/media/${kind}s/${row.id}?v=${row.updatedAt.getTime()}` : undefined,
+        kind === "interior" && row.hasPhoto);
     }
   }
   for (const row of models) {
@@ -83,7 +85,7 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   return entries;
 }
 
-const snapshot = unstable_cache(buildSitemap, ["localized-sitemap-v1"], {
+const snapshot = unstable_cache(buildSitemap, ["localized-sitemap-v2"], {
   revalidate: 3600,
   tags: [`${CONTENT_CACHE_TAG}:sitemap`],
 });

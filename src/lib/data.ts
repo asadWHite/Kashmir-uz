@@ -360,9 +360,9 @@ export async function getInteriorBySlug(
       title,
       description,
       location: localized(translations, extras, row.id, locale, "subtitle", row.location),
-      locales: indexableLocales(map),
+      locales: indexableLocales(map, { illustratedInterior: Boolean(row.imageUrl?.trim()) }),
       seoTitle: pickText(locale, "seoTitle", map) ?? title,
-      seoDescription: pickText(locale, "seoDescription", map) ?? description ?? missingNotice(locale),
+      seoDescription: pickText(locale, "seoDescription", map) ?? description ?? title,
     };
   } catch (error) {
     console.error("getInteriorBySlug failed:", error);
