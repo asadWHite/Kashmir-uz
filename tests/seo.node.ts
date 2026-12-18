@@ -47,3 +47,10 @@ test("public image routes are accessible without opening other API paths", () =>
   assert.deepEqual(policy.rules[0].allow, ["/", "/api/media/"]);
   assert.ok(policy.rules[0].disallow?.includes("/api"));
 });
+
+test("a captioned interior photo is indexable even when its optional body is punctuation", () => {
+  const map = { uz: { title: "Ko‘k pardalar", description: "," }, en: { title: " ", description: "," } };
+  assert.deepEqual(indexableLocales(map, { illustratedInterior: true }), ["uz"]);
+  assert.deepEqual(indexableLocales(map, { illustratedInterior: false }), []);
+  assert.deepEqual(indexableLocales(map), []);
+});

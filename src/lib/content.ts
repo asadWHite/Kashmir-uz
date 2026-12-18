@@ -58,8 +58,11 @@ export function hasText(value: string | null | undefined): value is string {
   return typeof value === "string" && /[^\s\p{P}\p{Cf}]/u.test(value);
 }
 
-export function indexableLocales(map: TranslationMap): Locale[] {
-  return LOCALES.filter((locale) => hasText(map[locale]?.title) && hasText(map[locale]?.description));
+// A project photograph and its translated caption are the primary content
+// of a portfolio page. Product pages still need a real description.
+export function indexableLocales(map: TranslationMap, options?: { illustratedInterior: boolean }): Locale[] {
+  return LOCALES.filter((locale) => hasText(map[locale]?.title) &&
+    (options?.illustratedInterior || hasText(map[locale]?.description)));
 }
 
 export function isLocale(value: unknown): value is Locale {
