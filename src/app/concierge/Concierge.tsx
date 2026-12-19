@@ -43,7 +43,6 @@ type App = {
   initData: string;
   ready: () => void;
   expand: () => void;
-  close?: () => void;
 };
 function telegram() {
   return (window as Window & { Telegram?: { WebApp: App } }).Telegram?.WebApp;
@@ -55,13 +54,17 @@ async function call(op: string, f = new FormData()) {
     method: "POST",
     headers: { "x-telegram-init": telegram()?.initData || "" },
     body: f,
+    signal:
+      op === "launch" && typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(15000)
+        : undefined,
   });
   if (!r.ok) throw Error(String(r.status));
   return r.json();
 }
 export default function Concierge() {
   const [data, set] = useState<Data>(),
-    [exitHint, showExitHint] = useState(false),
+    [introRun, restart] = useState(0),
     [intro, showIntro] = useState(false),
     [tab, go] = useState(0),
     [contact, contactOpen] = useState(false),
@@ -204,20 +207,13 @@ export default function Concierge() {
     settingsSheet.current?.close();
     if (code !== l) void load(code);
   }
-  function exitApp() {
-    const app = telegram();
-    try {
-      if (app?.close) {
-        app.close();
-        return;
-      }
-    } catch {
-      // Some embedded clients expose the method without a working bridge.
-    }
-    showExitHint(true);
+  function replayIntro() {
+    settingsSheet.current?.close();
+    navigate(0);
+    restart((n) => n + 1);
+    showIntro(true);
   }
   function openSettings() {
-    showExitHint(false);
     settingsSheet.current?.showModal();
     settingsSheet.current?.scrollTo(0, 0);
   }
@@ -337,7 +333,7 @@ export default function Concierge() {
               )}
             </div>
           ) : (
-            <div aria-busy className="kc-skeleton" />
+            <div aria-busy className="kc-loading" />
           )}
         </div>
       ) : (
@@ -351,7 +347,7 @@ export default function Concierge() {
               </button>
             </div>
           )}
-          <div key={intro ? "intro" : tab} className="kc-screen">
+          <div key={intro ? "intro" + introRun : tab} className="kc-screen">
             {intro && (
               <Welcome
                 lang={l}
@@ -602,11 +598,10 @@ export default function Concierge() {
             <LanguageOptions lang={l} busy={busy} onSelect={changeLanguage} />
             <small>{t.appearance}</small>
             <ThemeStudio lang={l} />
-            <button className="kc-exit" onClick={exitApp}>
+            <button className="kc-exit" onClick={replayIntro}>
               <Icon name="exit" />
               {t.exit}
             </button>
-            {exitHint && <p role="status">{t.exitHint}</p>}
           </dialog>
           <dialog
             ref={dialog}

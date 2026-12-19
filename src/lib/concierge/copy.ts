@@ -95,9 +95,6 @@ export function copy(l: Lang) {
     ),
     introLanguage: t("Tilni tanlang|Выберите язык|Choose your language"),
     exit: t("Chiqish|Выйти|Exit"),
-    exitHint: t(
-      "Ilovani yopish uchun Telegram oynasidagi × tugmasini bosing.|Чтобы закрыть приложение, нажмите × в окне Telegram.|Tap × in Telegram to close the app.",
-    ),
     introSkip: t("O‘tkazib yuborish|Пропустить|Skip"),
     introNext: t("Keyingi|Далее|Next"),
     introStart: t("Boshlash|Начать|Get started"),
