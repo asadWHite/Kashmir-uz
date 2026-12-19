@@ -9,7 +9,7 @@ export function copy(l: Lang) {
   return {
     curtains: t("Pardalar|Шторы|Curtains"),
     blinds: t("Jalyuzilar|Жалюзи|Blinds"),
-    history: t("Mening arizalarim|Мои заявки|My requests"),
+    history: t("Arizalarim|Мои заявки|My requests"),
     saved: t("Saqlanganlar|Сохранённое|Saved"),
     settings: t("Sozlamalar|Настройки|Settings"),
     invites: t("Takliflarim|Мои приглашения|My invitations"),
@@ -37,9 +37,10 @@ export function copy(l: Lang) {
     view: t("Saytda ko‘rish|Открыть на сайте|View on website"),
     service: t("Xizmat turi|Услуга|Service"),
     submitting: t("Yuborilmoqda…|Отправляем…|Sending…"),
-    appearance: t("Tashqi ko‘rinish|Оформление|Appearance"),
-    light: t("Yorug‘|Светлая|Light"),
-    dark: t("To‘q|Тёмная|Dark"),
+    appearance: t("Mavzu|Оформление|Appearance"),
+    themes: t(
+      "Chinni,Kashemir,Espresso,Obsidian|Фарфор,Кашемир,Эспрессо,Обсидиан|Porcelain,Cashmere,Espresso,Obsidian",
+    ).split(","),
     download: t("Yuklab olish|Скачать|Download"),
     toBot: t("Botga yuborish|Отправить в бот|Send to bot"),
     story: t(
@@ -77,9 +78,14 @@ export function copy(l: Lang) {
       "Ariza qabul qilindi,Ko‘rib chiqilmoqda,Bog‘landik,Uchrashuv tasdiqlandi,Yakunlandi,Bekor qilindi|Заявка принята,На рассмотрении,Связались с вами,Встреча подтверждена,Завершена,Отменена|Request received,Under review,Contacted,Appointment confirmed,Completed,Cancelled",
     ).split(","),
     hello: t("Xush kelibsiz|Добро пожаловать|Welcome"),
+    introTitle: t("Parda yoki|Шторы или|Curtains or"),
+    introEnd: t("jalyuzi?|жалюзи?|blinds?"),
+    introHint: t(
+      "Arizaga xonangiz suratini qo‘shsangiz, unga mos model va rangni tavsiya qilamiz.|Приложите к заявке фото комнаты, и мы подскажем, какая модель и цвет подойдут.|Add a room photo to your request and we’ll suggest a style and colour to match.",
+    ),
     title: t("Pardalarni|Подберём шторы|Curtains tailored"),
     shortcuts: t(
-      "Maslahat,O‘lchov,Dizayner,Narx so‘rash,Salon|Совет,Замер,Дизайнер,Стоимость,Салон|Consult,Measure,Designer,Get a quote,Showroom",
+      "Maslahat,Uyda o‘lchov,Dizayner,Narx so‘rash,Salon|Консультация,Замер на дому,Дизайнер,Стоимость,Салон|Consultation,Measure,Designer,Get a quote,Showroom",
     ).split(","),
     emphasis: t("birga tanlaymiz|для вашего дома|to your home"),
     sharePrompt: t(
@@ -90,10 +96,12 @@ export function copy(l: Lang) {
       "Pardalar  ·  Jalyuzilar  ·  Interyer|Шторы  ·  Жалюзи  ·  Интерьер|Curtains  ·  Blinds  ·  Interiors",
     ),
     welcome: t(
-      "Kolleksiyamizni ko‘rib chiqing. Mutaxassisimiz xonangizga mos mato va rang tanlashda yordam beradi.|Познакомьтесь с коллекцией. Наш специалист поможет подобрать ткань и оттенок для вашего интерьера.|Explore the collection. Our specialists can help you choose fabrics and colours that suit your home.",
+      "Parda va jalyuzilarni ko‘ring, yoqqan modellarni saqlang yoki o‘lchov uchun uyga mutaxassis chaqiring.|Посмотрите шторы и жалюзи, сохраните понравившиеся модели или вызовите специалиста на замер.|Browse curtains and blinds, save your favourites or book a home measurement.",
     ),
     chosen: t("Siz tanlagan model|Ваш выбор|Your selection"),
-    open: t("Kashmir Concierge|Kashmir Concierge|Kashmir Concierge"),
+    open: t(
+      "Kashmir Concierge’ni ochish|Открыть Kashmir Concierge|Open Kashmir Concierge",
+    ),
     consult: t("Maslahat olish|Получить консультацию|Book a consultation"),
     quote: t("Narxini so‘rash|Узнать стоимость|Request a quote"),
     contact: t("Mutaxassisga yozish|Написать специалисту|Message a specialist"),
@@ -146,7 +154,7 @@ export function copy(l: Lang) {
     refresh: t("Yangilash|Обновить|Refresh"),
     reply: t("Mutaxassis javobi|Ответ специалиста|Specialist’s reply"),
     appointment: t("Uchrashuv vaqti|Время встречи|Appointment"),
-    newRequest: t("Ariza qoldirish|Оставить заявку|New request"),
+    newRequest: t("Yangi ariza|Новая заявка|New request"),
     active: t("So‘nggi ariza|Текущая заявка|In progress"),
     follow: t(
       "Kashmir Decor mutaxassisi tez orada siz bilan bog‘lanadi.|Специалист Kashmir Decor свяжется с вами в ближайшее время.|A Kashmir Decor specialist will contact you shortly.",

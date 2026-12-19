@@ -8,7 +8,7 @@ import { inviteCopy } from "@/lib/invite/copy";
 import { privilegeCopy } from "@/lib/concierge/privilege-copy";
 import { Icon } from "./Icon";
 
-import { mark, ThemeStudio } from "./Appearance";
+import { mark } from "./Appearance";
 import dynamic from "next/dynamic";
 import { CopyLink } from "./CopyLink";
 
@@ -169,21 +169,13 @@ export function Collection({
   );
 }
 
-type Panel =
-  | "qr"
-  | "appearance"
-  | "poster"
-  | "sendLink"
-  | "rewards"
-  | "invites"
-  | "connect"
-  | "settings";
+type Panel = "qr" | "poster" | "sendLink" | "rewards" | "invites" | "connect";
 type ProfileProps = Common & {
   name: string;
   history: () => void;
   saved: () => void;
   contact: ReactNode;
-  languages: ReactNode;
+  openSettings: () => void;
   initialContact: boolean;
 };
 export function Profile(props: ProfileProps) {
@@ -204,7 +196,7 @@ function Membership({
   history,
   saved,
   contact,
-  languages,
+  openSettings,
   initialContact,
 }: ProfileProps & { data: PassData }) {
   const [panel, show] = useState<Panel | null>(
@@ -238,7 +230,7 @@ function Membership({
     ["requests", t.history, history],
     ["people", t.invites, () => show("invites")],
     ["heart", t.saved, saved],
-    ["settings", t.settings, () => show("settings")],
+    ["settings", t.settings, openSettings],
   ] as const;
   return (
     <>
@@ -266,14 +258,6 @@ function Membership({
             </span>
             <Icon name="qr" />
           </span>
-        </button>
-        <button
-          className="kp-more"
-          aria-label={t.settings}
-          aria-haspopup="dialog"
-          onClick={() => show("settings")}
-        >
-          <Icon name="more" />
         </button>
       </div>
       <div className="kp-actions">
@@ -330,25 +314,10 @@ function Membership({
             <CopyLink link={data.link} lang={lang} />
           </>
         )}
-        {panel === "appearance" && <ThemeStudio lang={lang} />}
         {panel === "poster" && (
           <Poster locale={lang} initialName={name} personalLink={data.link} />
         )}
         {panel === "connect" && contact}
-        {panel === "settings" && (
-          <>
-            <button
-              className="kc-choice ka-open"
-              onClick={() => show("appearance")}
-            >
-              <Icon name="swatches" />
-              {t.appearance}
-              <Icon name="next" />
-            </button>
-            <small>{t.language}</small>
-            {languages}
-          </>
-        )}
         {panel === "sendLink" && (
           <>
             <button

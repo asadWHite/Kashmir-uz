@@ -157,6 +157,7 @@ try {
   );
   await page.goto(base + "/concierge?link=" + link);
   await page.locator(".kc-action").first().waitFor();
+  assert.equal(await page.locator(".kc-hint").count(), 0);
   const thumbnail = page.locator(".kc-selection img");
   await thumbnail.evaluate((img) => img.decode());
   const bounds = await thumbnail.boundingBox();
@@ -218,9 +219,11 @@ try {
   await page.locator(".kc-hero img").first().evaluate((img) => img.decode());
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(700);
+  await page.locator(".kc-hint").filter({ hasText: /suratini/ }).waitFor();
   await page.screenshot({ path: "/tmp/welcome.png" });
   await page.locator(".kc header button").click();
-  const menu = page.locator(".kc-languages[open]");
+  const menu = page.locator(".kc-settings[open]");
+  await menu.locator(".ka-grid").waitFor();
   await menu.waitFor();
   await page.waitForTimeout(300);
   await page.screenshot({ path: "/tmp/lang.png" });
@@ -229,10 +232,14 @@ try {
   await page.locator(".kc header button").click();
   await menu.getByText("English").click();
   await page.getByText("Book a consultation").waitFor();
+  await page.locator(".kc-hint").filter({ hasText: /room photo/ }).waitFor();
   await page.locator(".kc header button").click();
   await menu.getByText("O‘zbekcha").click();
   await page.getByText("Maslahat olish").waitFor();
-  console.log("PASS anchored menu, outside tap and language changes");
+  await page.reload();
+  await page.locator(".kc-hero").waitFor();
+  assert.equal(await page.locator(".kc-hint").count(), 0);
+  console.log("PASS first visit, settings, outside tap and language changes");
   const shortcuts = page.locator(".kc-quick button");
   assert.equal(await shortcuts.count(), 3);
   await shortcuts.last().click();
@@ -267,7 +274,14 @@ try {
   await page.screenshot({path:"/tmp/curtains.png"});
   assert.equal(await page.locator(".kc-grid article").count(),4);
   await page.locator(".kc-tabs button").nth(1).click();
-  await page.locator(".kc-grid article").filter({hasText:"Linen"}).locator(".kc-shot img").evaluate(img=>img.decode());
+  // Wait for lazy srcset selection before decoding the new tab's image.
+  const blind = page.locator(".kc-grid article").filter({ hasText: "Linen" }).locator(".kc-shot img");
+  await blind.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => {
+    const img = document.querySelector('.kc-shot img[alt="Linen"]');
+    return img?.complete && img.naturalWidth > 0;
+  });
+  await blind.evaluate((img) => img.decode());
   await page.locator(".kc-save").click();
   await page.waitForTimeout(300);
   await page.screenshot({path:"/tmp/services.png"});

@@ -7,7 +7,7 @@ import Image from "next/image";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { copy, languages, type Lang } from "@/lib/concierge/copy";
-import { mark as passMark, syncChrome } from "./Appearance";
+import { mark as passMark, syncChrome, ThemeStudio } from "./Appearance";
 type Product = { name: string; image: string };
 type Item = {
   id: number;
@@ -54,6 +54,7 @@ async function call(op: string, f = new FormData()) {
 }
 export default function Concierge() {
   const [data, set] = useState<Data>(),
+    [intro, showIntro] = useState(false),
     [tab, go] = useState(0),
     [contact, contactOpen] = useState(false),
     [filter, change] = useState<Filter>("curtains"),
@@ -65,7 +66,7 @@ export default function Concierge() {
   const sending = useRef(false),
     nonce = useRef(""),
     dialog = useRef<HTMLDialogElement>(null),
-    languageSheet = useRef<HTMLDialogElement>(null);
+    settingsSheet = useRef<HTMLDialogElement>(null);
 
   const l = data?.customer.lang || "uz",
     t = copy(l);
@@ -94,20 +95,27 @@ export default function Concierge() {
       if (lang) f.set("lang", lang);
       const d: Data = await call(launch ? "launch" : "read", f);
       set(d);
-      const target = new URLSearchParams(location.search).get("tab");
-      if (launch && (target === "pass" || target === "contact")) {
-        contactOpen(target === "contact");
-        go(3);
-      } else if (
-        launch &&
-        new URLSearchParams(location.search).get("tab") === "requests"
-      )
-        go(2);
-      else if (
-        launch &&
-        new URLSearchParams(location.search).get("compose") === "1"
-      )
-        open(d.context?.service ?? 0);
+      if (launch) {
+        const params = new URLSearchParams(location.search);
+        const target = params.get("tab");
+        if (target === "pass" || target === "contact") {
+          contactOpen(target === "contact");
+          go(3);
+        } else if (target === "requests") go(2);
+        else if (params.get("compose") === "1") open(d.context?.service ?? 0);
+        else if (!d.context && !d.requests.length) {
+          // Only a direct home visit counts. Never interrupt a deep link.
+          const key = "kc:intro:" + d.savedKey;
+          try {
+            if (!localStorage.getItem(key)) {
+              showIntro(true);
+              localStorage.setItem(key, "1");
+            }
+          } catch {
+            // Storage may be disabled in a WebView. Keep the home screen usable.
+          }
+        }
+      }
       document.documentElement.lang = d.customer.lang;
     } catch (e) {
       problem(e);
@@ -122,6 +130,7 @@ export default function Concierge() {
     void call("select", f).catch(() => {});
   }
   function open(i: number, m?: Model) {
+    showIntro(false);
     fail("");
     confirm(0);
     if (i !== service || m !== model) nonce.current = crypto.randomUUID();
@@ -169,6 +178,7 @@ export default function Concierge() {
   const person = data?.customer.name || data?.first || "";
   const navIcons = ["home", "collection", "requests", "person"] as const;
   function navigate(i: number) {
+    showIntro(false);
     if (i !== 2) confirm(0);
     contactOpen(false);
     go(i);
@@ -182,41 +192,23 @@ export default function Concierge() {
       </div>
     </div>
   );
+  function openSettings() {
+    settingsSheet.current?.showModal();
+    settingsSheet.current?.scrollTo(0, 0);
+  }
   const brand = (
     <header>
       {mark}
       <button
         aria-haspopup="dialog"
-        onClick={(event) => {
-          const menu = languageSheet.current;
-          if (!menu) return;
-          const rect = event.currentTarget.getBoundingClientRect();
-          menu.style.left = Math.max(8, rect.right - 183) + "px";
-          menu.style.top = Math.max(8, rect.bottom + 6) + "px";
-          menu.showModal();
-        }}
-        aria-label={t.language}
+        onClick={openSettings}
+        aria-label={t.settings + " · " + t.language + " " + l.toUpperCase()}
       >
         {l.toUpperCase()}
-        <Icon name="down" />
+        <Icon name="settings" />
       </button>
     </header>
   );
-  const choices = languages.map((code, i) => (
-    <button
-      key={code}
-      disabled={busy}
-      aria-pressed={code === l}
-      className="kc-choice"
-      onClick={() => {
-        languageSheet.current?.close();
-        void load(code);
-      }}
-    >
-      {["O‘zbekcha", "Русский", "English"][i]}
-      {l === code && <Icon name="check" />}
-    </button>
-  ));
   const salon = s && (
     <section className="kc-salon">
       <div>
@@ -311,7 +303,10 @@ export default function Concierge() {
                   Telegram <Icon name="external" />
                 </a>
               ) : (
-                <button className="kc-action" onClick={() => load()}>
+                <button
+                  className="kc-action"
+                  onClick={() => load(undefined, true)}
+                >
                   {t.retry}
                 </button>
               )}
@@ -359,17 +354,25 @@ export default function Concierge() {
                       </div>
                     ) : (
                       <>
-                        <small>{t.hello + (person ? ", " + person : "")}</small>
+                        <small className="kc-greeting">
+                          {t.hello}
+                          {person && (
+                            <>
+                              , <bdi>{person}</bdi>
+                            </>
+                          )}
+                        </small>
                         <h1>
                           {primary !== 0 ? (
                             t.services[primary]
                           ) : (
                             <>
-                              {t.title}
-                              <em>{t.emphasis}</em>
+                              {intro ? t.introTitle : t.title}{" "}
+                              <em>{intro ? t.introEnd : t.emphasis}</em>
                             </>
                           )}
                         </h1>
+                        {intro && <p className="kc-hint">{t.introHint}</p>}
                       </>
                     )}
                     <button className="kc-action" onClick={() => open(primary)}>
@@ -500,7 +503,7 @@ export default function Concierge() {
                   call={call}
                   lang={l}
                   saved={() => browse("saved")}
-                  languages={choices}
+                  openSettings={openSettings}
                   history={history}
                   initialContact={contact}
                   contact={
@@ -537,15 +540,48 @@ export default function Concierge() {
             ))}
           </nav>
           <dialog
-            className="kc-languages"
-            ref={languageSheet}
-            aria-label={t.language}
+            className="kc-settings"
+            ref={settingsSheet}
+            aria-labelledby="kc-settings-title"
             onClick={(event) => {
-              if (event.target === event.currentTarget)
+              if (event.target !== event.currentTarget) return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              if (
+                event.clientX < rect.left ||
+                event.clientX > rect.right ||
+                event.clientY < rect.top ||
+                event.clientY > rect.bottom
+              )
                 event.currentTarget.close();
             }}
           >
-            {choices}
+            <button
+              className="kc-close"
+              aria-label={t.close}
+              onClick={() => settingsSheet.current?.close()}
+            >
+              <Icon name="close" />
+            </button>
+            <h2 id="kc-settings-title">{t.settings}</h2>
+            <small>{t.language}</small>
+            <div className="kc-languages" role="group" aria-label={t.language}>
+              {languages.map((code, i) => (
+                <button
+                  key={code}
+                  lang={code}
+                  disabled={busy}
+                  aria-pressed={code === l}
+                  onClick={() => {
+                    settingsSheet.current?.close();
+                    if (code !== l) void load(code);
+                  }}
+                >
+                  {["O‘zbekcha", "Русский", "English"][i]}
+                </button>
+              ))}
+            </div>
+            <small>{t.appearance}</small>
+            <ThemeStudio lang={l} />
           </dialog>
           <dialog
             ref={dialog}
