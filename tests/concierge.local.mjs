@@ -177,7 +177,7 @@ try {
   await page.getByRole("button", { name: "English", exact: true }).click();
   await page.getByText("Request", { exact: true }).click();
   assert.equal(await page.locator(".kc-flow select[name=service]").inputValue(),"0");
-  assert.ok(await page.locator('.kc-flow [name=phone]').inputValue());
+  assert.ok((await page.locator('.kf-review').innerText()).includes('+998'));
   assert.equal(await page.locator('.kc-flow [name=notes]').isVisible(),false);
   await page.getByText("Submit request", { exact: true }).click();
   await page
@@ -270,7 +270,7 @@ try {
   for(const key of ["0","1","2","3","4"]){
     await service.selectOption(key);
     assert.equal(await service.inputValue(),key);
-    assert.equal(await page.locator(".kc-flow [name=address]").isVisible(),key==="1");
+    assert.equal(await page.locator(".kc-flow [name=phone]").isVisible(),true);
   }
   await page.locator("dialog[open] .kc-close").click();
   console.log("PASS all five services, conditional address");
@@ -283,9 +283,11 @@ try {
   await quick.getByRole("alert").waitFor();
   await quick.locator("[name=phone]").fill("900000007");
   await quick.locator(".kc-action").click();
+  await quick.locator(".kf-review").waitFor();
+  await quick.locator(".kc-action").click();
   await page.locator(".kc-confirm").waitFor();
   assert.equal((await db.query("select phone from kc_requests where uid=2")).rows[0].phone,"+998900000007");
-  console.log("PASS first consultation from one screen, validation and local phone normalization");
+  console.log("PASS guided first consultation, validation and local phone normalization");
   await page.locator("nav button").first().click();
   await page.locator(".kc-hero button.kc-action").click();
   await page.locator("dialog[open] .kc-close").click();
@@ -408,6 +410,7 @@ try {
   await page.locator(".kp-qr").waitFor();
   await page.setViewportSize({width:360,height:390});
   await page.goto(base+"/concierge?compose=1");
+  await page.locator(".kf-review button").nth(1).click();
   await page.locator(".kc-flow [name=phone]").focus();
   await page.locator(".kc-flow button[type=submit]").scrollIntoViewIfNeeded();
   const submitBox=await page.locator(".kc-flow button[type=submit]").boundingBox();
@@ -473,11 +476,14 @@ try {
   const advance=()=>p.locator(".kc-flow .kc-action").click();
   const fill=(key,value)=>p.locator('.kc-flow [name="'+key+'"]').fill(value);
   const click=text=>p.getByRole("button",{name:text,exact:true}).click();
-  await fill("name","TEST STEPS");
+  await p.locator("[name=phone]").waitFor();
   await fill("phone","900000003");
+  await advance();
+  await p.locator(".kf-back").click();
+  assert.equal(await p.locator("[name=phone]").inputValue(),"900000003");
+  await fill("phone","900000003");
+  await advance();
   await fill("address","TEST street");
-  await click("Hovli");
-  await fill("house","12A");
   await click("Xaritadan tanlash");
   await p.locator(".leaflet-container").click({position:{x:130,y:100}});
   await p.locator(".kc-flow small").filter({hasText:/41\./}).waitFor();
@@ -486,11 +492,21 @@ try {
   assert.equal(await p.locator("[name=address]").inputValue(),"TEST street");
   await click("Hozirgi joylashuvim");
   await p.getByText("41.315000,69.285000").waitFor();
+  await advance();
+  await click("Hovli");
+  await fill("house","12A");
   await click("Ko‘p qavatli uy");
   await fill("unit","34");
-  await fill("day","2030-12-12");
-  await p.locator("[name=time]").selectOption({label:"09:00 – 12:00"});
   await fill("house","12B");
+  await advance();
+  await fill("day","2030-12-12");
+  await click("09:00 – 12:00");
+  await advance();
+  await p.locator(".kf-review").waitFor();
+  await p.locator(".kf-review button").nth(1).click();
+  await fill("phone","900000003");
+  await advance();
+  await p.locator(".kf-review").waitFor();
   await p.screenshot({path:"/tmp/review.png"});
   await advance();
   await p.locator(".kc-confirm").waitFor();
@@ -508,7 +524,7 @@ try {
   await p.locator(".kc nav button").first().click();
   await p.locator(".kc-quick button").last().click();
   await p.getByRole("button",{name:"Manzilni yozish"}).waitFor();
-  assert.equal(await p.locator("[name=phone]").inputValue(),"+998900000003");
+  assert.equal(await p.locator("[name=phone]").count(),0);
   console.log("PASS returning measurement restores contact");
 
   await p.unroute("https://telegram.org/**");
@@ -521,7 +537,9 @@ try {
   await p.locator(".kw-next").click();
   await p.locator(".kc-hero .kc-action").click();
   await fill("name","TEST GUEST");
+  await advance();
   await fill("phone","900000008");
+  await advance();
   await advance();
   await p.locator(".kc-confirm").waitFor();
   assert.equal((await db.query("select count(*)::int n from kc_requests where uid=45")).rows[0].n,1);

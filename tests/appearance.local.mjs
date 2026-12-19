@@ -76,7 +76,14 @@ export async function checkAppearance(browser, base, auth) {
       await snap("studio");
       const exit = page.locator(".kc-settings .kc-exit");
       await exit.click();
-      assert.equal(await page.evaluate(() => window.closedCount), 1);
+      await page.locator(".kw-stack").waitFor();
+      assert.equal(await page.evaluate(() => window.closedCount), undefined);
+      await page.locator(".kw-next").click();
+      await page.locator(".kw-palette").waitFor();
+      await page.locator(".kc header button").click();
+      await exit.click();
+      await page.locator(".kw-stack").waitFor();
+      await page.locator(".kc header button").click();
       assert.equal(
         await page.evaluate(() => localStorage.getItem("kc:appearance")),
         theme,
@@ -162,8 +169,12 @@ export async function checkAppearance(browser, base, auth) {
     delete window.Telegram.WebApp.close;
   });
   await page.locator(".kc-settings .kc-exit").click();
-  await page.locator(".kc-settings [role=status]").waitFor();
-  await page.locator("dialog[open] .kc-close").click();
+  await page.locator(".kw-stack").waitFor();
+  await page.locator(".kw-skip").click();
+  await page.locator(".kw-next").click();
+  await page.locator(".kc-hero").waitFor();
+  await page.locator("nav button").last().click();
+  await page.locator(".kp-front").waitFor();
   await page.setViewportSize({ width: 320, height: 640 });
   for (const [language, label] of [
     ["Русский", "Оформление"],
