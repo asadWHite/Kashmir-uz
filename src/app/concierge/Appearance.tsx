@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { copy, type Lang } from "@/lib/concierge/copy";
+import { copy, languages, type Lang } from "@/lib/concierge/copy";
 import { Icon } from "./Icon";
 
 const themes = ["porcelain", "cashmere", "espresso", "obsidian"] as const;
@@ -44,6 +44,41 @@ export function syncChrome() {
       /* Older embedded clients may expose an unsupported method. */
     }
   }
+}
+
+export function LanguageOptions({
+  lang,
+  busy,
+  onSelect,
+  expanded = false,
+}: {
+  lang: Lang;
+  busy: boolean;
+  onSelect: (code: Lang) => void;
+  expanded?: boolean;
+}) {
+  return (
+    <div
+      className={expanded ? "kw-languages" : "kc-languages"}
+      role="group"
+      aria-label={copy(lang).language}
+      aria-busy={busy}
+    >
+      {languages.map((code, i) => (
+        <button
+          key={code}
+          lang={code}
+          disabled={busy}
+          aria-pressed={code === lang}
+          onClick={() => onSelect(code)}
+        >
+          {expanded && <span aria-hidden="true">{code.toUpperCase()}</span>}
+          {["O‘zbekcha", "Русский", "English"][i]}
+          {expanded && code === lang && <Icon name="check" />}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function ThemeStudio({ lang }: { lang: Lang }) {

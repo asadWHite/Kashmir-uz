@@ -93,6 +93,11 @@ export function copy(l: Lang) {
     introVisit: t(
       "«Uyda o‘lchov»ni tanlang. Mutaxassisimiz siz bilan qulay vaqtni kelishib oladi.|Выберите «Замер на дому». Специалист свяжется с вами и согласует удобное время.|Choose “Measure” and we’ll contact you to arrange a home visit at a convenient time.",
     ),
+    introLanguage: t("Tilni tanlang|Выберите язык|Choose your language"),
+    exit: t("Chiqish|Выйти|Exit"),
+    exitHint: t(
+      "Ilovani yopish uchun Telegram oynasidagi × tugmasini bosing.|Чтобы закрыть приложение, нажмите × в окне Telegram.|Tap × in Telegram to close the app.",
+    ),
     introSkip: t("O‘tkazib yuborish|Пропустить|Skip"),
     introNext: t("Keyingi|Далее|Next"),
     introStart: t("Boshlash|Начать|Get started"),

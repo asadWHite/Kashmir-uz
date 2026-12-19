@@ -7,8 +7,13 @@ import { Icon } from "./Icon";
 import Image from "next/image";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
-import { copy, languages, type Lang } from "@/lib/concierge/copy";
-import { mark as passMark, syncChrome, ThemeStudio } from "./Appearance";
+import { copy, type Lang } from "@/lib/concierge/copy";
+import {
+  mark as passMark,
+  syncChrome,
+  ThemeStudio,
+  LanguageOptions,
+} from "./Appearance";
 type Product = { name: string; image: string };
 type Item = {
   id: number;
@@ -38,6 +43,7 @@ type App = {
   initData: string;
   ready: () => void;
   expand: () => void;
+  close?: () => void;
 };
 function telegram() {
   return (window as Window & { Telegram?: { WebApp: App } }).Telegram?.WebApp;
@@ -55,6 +61,7 @@ async function call(op: string, f = new FormData()) {
 }
 export default function Concierge() {
   const [data, set] = useState<Data>(),
+    [exitHint, showExitHint] = useState(false),
     [intro, showIntro] = useState(false),
     [tab, go] = useState(0),
     [contact, contactOpen] = useState(false),
@@ -66,6 +73,7 @@ export default function Concierge() {
     [sent, confirm] = useState(0);
   const sending = useRef(false),
     nonce = useRef(""),
+    requestedLang = useRef<Lang | undefined>(undefined),
     dialog = useRef<HTMLDialogElement>(null),
     settingsSheet = useRef<HTMLDialogElement>(null);
 
@@ -81,6 +89,7 @@ export default function Concierge() {
     );
   }
   async function load(lang?: Lang, launch = false) {
+    requestedLang.current = lang;
     fail("");
     lock(true);
     try {
@@ -191,7 +200,24 @@ export default function Concierge() {
       </div>
     </div>
   );
+  function changeLanguage(code: Lang) {
+    settingsSheet.current?.close();
+    if (code !== l) void load(code);
+  }
+  function exitApp() {
+    const app = telegram();
+    try {
+      if (app?.close) {
+        app.close();
+        return;
+      }
+    } catch {
+      // Some embedded clients expose the method without a working bridge.
+    }
+    showExitHint(true);
+  }
   function openSettings() {
+    showExitHint(false);
     settingsSheet.current?.showModal();
     settingsSheet.current?.scrollTo(0, 0);
   }
@@ -320,11 +346,20 @@ export default function Concierge() {
           {error && service < 0 && (
             <div className="kc-notice">
               {alert}
-              <button onClick={() => load()}>{t.retry}</button>
+              <button onClick={() => load(requestedLang.current)}>
+                {t.retry}
+              </button>
             </div>
           )}
           <div key={intro ? "intro" : tab} className="kc-screen">
-            {intro && <Welcome lang={l} finish={() => showIntro(false)} />}
+            {intro && (
+              <Welcome
+                lang={l}
+                busy={busy}
+                changeLanguage={changeLanguage}
+                finish={() => showIntro(false)}
+              />
+            )}
             {!intro && tab === 0 && (
               <div className="kc-wrap kc-main">
                 <section className="kc-hero">
@@ -564,24 +599,14 @@ export default function Concierge() {
             </button>
             <h2 id="kc-settings-title">{t.settings}</h2>
             <small>{t.language}</small>
-            <div className="kc-languages" role="group" aria-label={t.language}>
-              {languages.map((code, i) => (
-                <button
-                  key={code}
-                  lang={code}
-                  disabled={busy}
-                  aria-pressed={code === l}
-                  onClick={() => {
-                    settingsSheet.current?.close();
-                    if (code !== l) void load(code);
-                  }}
-                >
-                  {["O‘zbekcha", "Русский", "English"][i]}
-                </button>
-              ))}
-            </div>
+            <LanguageOptions lang={l} busy={busy} onSelect={changeLanguage} />
             <small>{t.appearance}</small>
             <ThemeStudio lang={l} />
+            <button className="kc-exit" onClick={exitApp}>
+              <Icon name="exit" />
+              {t.exit}
+            </button>
+            {exitHint && <p role="status">{t.exitHint}</p>}
           </dialog>
           <dialog
             ref={dialog}

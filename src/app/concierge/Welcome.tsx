@@ -1,10 +1,24 @@
 import { useRef, useState } from "react";
 import { copy, type Lang } from "@/lib/concierge/copy";
+import { LanguageOptions } from "./Appearance";
 import { Icon } from "./Icon";
 
-export function Welcome({ lang, finish }: { lang: Lang; finish: () => void }) {
+export function Welcome({
+  lang,
+  busy,
+  changeLanguage,
+  finish,
+}: {
+  lang: Lang;
+  busy: boolean;
+  changeLanguage: (code: Lang) => void;
+  finish: () => void;
+}) {
   const t = copy(lang);
-  const [index, select] = useState(0);
+  const [{ index, back }, setPage] = useState({ index: 0, back: false });
+  function select(next: number) {
+    if (next !== index) setPage({ index: next, back: next < index });
+  }
   const start = useRef<{ x: number; y: number } | null>(null);
   const slides = [
     {
@@ -25,11 +39,20 @@ export function Welcome({ lang, finish }: { lang: Lang; finish: () => void }) {
       art: "kw-ring",
       icons: ["window"],
     },
+    {
+      title: t.introLanguage,
+      text: null,
+      art: "kw-globe",
+      icons: ["globe"],
+    },
   ] as const;
   const current = slides[index];
   const last = index === slides.length - 1;
   return (
-    <section className="kw-welcome">
+    <section
+      className={last ? "kw-welcome kw-choose" : "kw-welcome"}
+      data-back={back}
+    >
       <div
         className="kw-page"
         aria-live="polite"
@@ -68,8 +91,17 @@ export function Welcome({ lang, finish }: { lang: Lang; finish: () => void }) {
             ))}
           </div>
         </div>
-        <h1>{current.title}</h1>
-        <p>{current.text}</p>
+        <h1 key={current.art}>{current.title}</h1>
+        {last ? (
+          <LanguageOptions
+            lang={lang}
+            busy={busy}
+            onSelect={changeLanguage}
+            expanded
+          />
+        ) : (
+          <p key={current.title}>{current.text}</p>
+        )}
       </div>
       <div className="kw-controls">
         <div className="kw-dots">
@@ -83,12 +115,13 @@ export function Welcome({ lang, finish }: { lang: Lang; finish: () => void }) {
           ))}
         </div>
         {!last && (
-          <button className="kw-skip" onClick={finish}>
+          <button className="kw-skip" onClick={() => select(slides.length - 1)}>
             {t.introSkip}
           </button>
         )}
         <button
           className="kw-next"
+          disabled={last && busy}
           aria-label={last ? t.introStart : t.introNext}
           onClick={() => (last ? finish() : select(index + 1))}
         >

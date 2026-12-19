@@ -831,6 +831,17 @@ body:has(.kc dialog[open]) {
   font-size: 11px;
   letter-spacing: 0.12em;
 }
+.kc-exit {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px;
+  gap: 9px;
+  border-radius: 15px;
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 6%, var(--paper));
+}
 .kc-languages {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1056,7 +1067,19 @@ body:has(.kc dialog[open]) {
   height: 13px;
   stroke-width: 2;
 }
-@media (max-height: 690px) {
+@media (max-height: 745px) {
+  .kc dialog.kc-settings {
+    padding-block: 24px calc(12px + var(--bottom));
+  }
+  .kc-settings .kc-close {
+    top: 16px;
+  }
+  .kc dialog.kc-settings h2 {
+    margin-bottom: 10px;
+  }
+  .kc-exit {
+    margin-top: 12px;
+  }
   .kc-settings small {
     margin-top: 12px;
   }
@@ -1070,6 +1093,24 @@ body:has(.kc dialog[open]) {
   }
   .ka-caption {
     padding: 6px 10px;
+  }
+}
+@media (max-height: 600px) {
+  .kc-settings small {
+    margin-block: 8px 5px;
+  }
+  .ka-preview {
+    padding: 6px 0;
+  }
+  .ka-caption {
+    padding-block: 4px;
+  }
+  .ka-grid {
+    gap: 9px;
+  }
+  .ka-card,
+  .ka-nav {
+    width: min(60%, 76px);
   }
 }
 .ki-editor {
@@ -1318,14 +1359,14 @@ main.ki-editor .ki-art {
   align-items: center;
 }
 .kw-controls {
-  gap: 12px;
+  gap: clamp(6px, 3vw, 12px);
 }
 .kw-dots {
   margin-right: auto;
   margin-left: -8px;
 }
 .kw-dots button {
-  width: 25px;
+  width: 24px;
   display: grid;
   place-items: center;
 }
@@ -1337,6 +1378,8 @@ main.ki-editor .ki-art {
   background: var(--c-line);
 }
 .kw-dots [aria-current]::before {
+  border-radius: 8px;
+  transform: scaleX(2);
   background: var(--c-ink);
 }
 .kw-skip {
@@ -1357,8 +1400,201 @@ main.ki-editor .ki-art {
   width: 22px;
   height: 22px;
 }
+.kw-choose .kw-page {
+  padding-bottom: clamp(18px, 4dvh, 38px);
+}
+.kw-choose .kw-art > div {
+  width: clamp(92px, min(52vw, 25dvh), 235px);
+}
+.kw-globe::before,
+.kw-globe span {
+  position: absolute;
+  inset: 22% 5% 14% 21%;
+  border-radius: 26% / 30%;
+  transform: rotate(15deg);
+}
+.kw-globe::before {
+  content: "";
+  background: var(--c-accent);
+  box-shadow: var(--shadow);
+}
+.kw-globe span {
+  inset: 10% 21% 26% 5%;
+  transform: rotate(-13deg);
+  background: linear-gradient(145deg, var(--c-surface), var(--c-panel));
+}
+.kw-globe svg {
+  width: 37%;
+}
+.kw-languages {
+  display: grid;
+  gap: 9px;
+}
+.kw-languages button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: clamp(48px, 7dvh, 60px);
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--c-line);
+  border-radius: 18px;
+}
+.kw-languages span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 28px;
+  background: var(--wash);
+  color: var(--c-muted);
+  border-radius: 9px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+.kw-languages [aria-pressed="true"] {
+  background: var(--c-surface);
+  border-color: var(--c-accent);
+}
+.kw-languages svg {
+  margin-left: auto;
+  width: 21px;
+  height: 21px;
+  padding: 4px;
+  border-radius: 50%;
+  color: var(--button-text);
+  background: var(--button-bg);
+  stroke-width: 2.5;
+}
+@media (max-height: 640px) {
+  .kw-choose .kw-art {
+    padding: 6px 0;
+  }
+  .kw-choose .kw-art > div {
+    width: clamp(76px, 19dvh, 116px);
+  }
+  .kw-choose h1 {
+    max-width: 100%;
+    font-size: 29px;
+    margin-bottom: 12px;
+  }
+  .kw-languages {
+    gap: 6px;
+  }
+  .kw-choose .kw-page {
+    padding-bottom: 12px;
+  }
+  .kw-welcome {
+    padding-bottom: calc(12px + var(--bottom));
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .kw-art {
-    animation: kc-enter 280ms ease-out;
+  .kw-welcome {
+    --slide: 26px;
+    --settle: cubic-bezier(0.2, 0.84, 0.18, 1.13);
+  }
+  .kw-welcome[data-back="true"] {
+    --slide: -26px;
+  }
+  .kw-dots button::before {
+    transition:
+      transform 240ms ease,
+      background 240ms ease;
+  }
+  .kw-art,
+  .kw-page h1,
+  .kw-page p,
+  .kw-languages button {
+    animation: kw-enter 440ms cubic-bezier(0.2, 0.72, 0.2, 1) backwards;
+  }
+  .kw-page h1 {
+    animation-delay: 60ms;
+  }
+  .kw-page p,
+  .kw-languages button {
+    animation-delay: 120ms;
+  }
+  .kw-languages button:nth-child(2) {
+    animation-delay: 170ms;
+  }
+  .kw-languages button:nth-child(3) {
+    animation-delay: 220ms;
+  }
+  .kw-stack span {
+    animation: kw-deal 650ms var(--settle) backwards;
+  }
+  .kw-stack span:first-child {
+    --origin: -17%, 64%;
+    animation-delay: 80ms;
+  }
+  .kw-stack span:nth-child(2) {
+    --origin: 30%, 0%;
+  }
+  .kw-stack span:last-child {
+    --origin: -28%, -62%;
+    animation-delay: 160ms;
+  }
+  .kw-stack span:last-child svg,
+  .kw-languages svg {
+    animation: kw-pop 440ms var(--settle) backwards;
+  }
+  .kw-stack span:last-child svg {
+    animation-delay: 480ms;
+  }
+  .kw-palette::before,
+  .kw-palette::after,
+  .kw-globe::before,
+  .kw-globe span {
+    animation: kw-unfold 770ms var(--settle) 65ms backwards;
+  }
+  .kw-palette span {
+    animation: kw-pop 510ms var(--settle) backwards;
+  }
+  .kw-ring::before {
+    animation: kw-turn 980ms cubic-bezier(0.16, 0.72, 0.18, 1) backwards;
+  }
+  .kw-ring path,
+  .kw-globe path {
+    stroke-dasharray: 150;
+    animation: kw-draw 880ms ease-out 90ms backwards;
+  }
+  @keyframes kw-enter {
+    from {
+      opacity: 0;
+      transform: translateX(var(--slide));
+    }
+  }
+  @keyframes kw-deal {
+    from {
+      opacity: 0;
+      transform: translate(var(--origin)) rotate(14deg) scale(0.76);
+    }
+  }
+  @keyframes kw-unfold {
+    from {
+      transform: rotate(0deg) scale(0.84);
+    }
+  }
+  @keyframes kw-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.55);
+    }
+    65% {
+      transform: scale(1.09);
+    }
+  }
+  @keyframes kw-turn {
+    from {
+      opacity: 0;
+      transform: rotate(-235deg) scale(0.65);
+    }
+  }
+  @keyframes kw-draw {
+    from {
+      stroke-dashoffset: 150;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
   }
 }
