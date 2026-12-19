@@ -37,9 +37,16 @@ export async function checkAppearance(browser, base, auth) {
     await page.locator(".kc-settings[open] .kc-languages").waitFor();
     const previews = page.locator(".ka-grid .ka-card img");
     assert.equal(await previews.count(), 4);
-    await previews.evaluateAll((images) =>
-      Promise.all(images.map((image) => image.decode())),
-    );
+    // The browser can defer loading while the sheet is opening.
+    await page.waitForFunction(() => {
+      const marks = document.querySelectorAll(
+        ".kc-settings[open] .ka-card img",
+      );
+      return (
+        marks.length === 4 &&
+        [...marks].every((img) => img.complete && img.naturalWidth > 0)
+      );
+    });
     assert.equal(await page.locator(".ka-preview .ka-nav").count(), 4);
     const btn = page.locator('.ka-grid [data-kc="' + theme + '"]');
     await btn.evaluate((el) =>
