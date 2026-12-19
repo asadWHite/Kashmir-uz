@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { copy, type Lang } from "@/lib/concierge/copy";
 import { Icon } from "./Icon";
@@ -73,9 +74,26 @@ export function ThemeStudio({ lang }: { lang: Lang }) {
               }
             }}
           >
-            <span className="ka-swatch" aria-hidden />
-            {t.themes[i]}
-            {active === theme && <Icon name="check" />}
+            <span className="ka-preview" aria-hidden>
+              <span className="ka-card">
+                <Image src={mark} alt="" width={42} height={21} unoptimized />
+              </span>
+              <span className="ka-nav">
+                <Icon name="home" />
+                <Icon name="collection" />
+                <Icon name="requests" />
+                <Icon name="person" />
+              </span>
+            </span>
+            <span className="ka-caption">
+              {t.themes[i]}
+              <span>{i < 2 ? t.light : t.dark}</span>
+            </span>
+            {active === theme && (
+              <span className="ka-check">
+                <Icon name="check" />
+              </span>
+            )}
           </button>
         ))}
       </div>
