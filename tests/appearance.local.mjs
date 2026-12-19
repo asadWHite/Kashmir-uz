@@ -35,6 +35,12 @@ export async function checkAppearance(browser, base, auth) {
   })) {
     await page.locator(".kc header button").click();
     await page.locator(".kc-settings[open] .kc-languages").waitFor();
+    const previews = page.locator(".ka-grid .ka-card img");
+    assert.equal(await previews.count(), 4);
+    await previews.evaluateAll((images) =>
+      Promise.all(images.map((image) => image.decode())),
+    );
+    assert.equal(await page.locator(".ka-preview .ka-nav").count(), 4);
     const btn = page.locator('.ka-grid [data-kc="' + theme + '"]');
     await btn.evaluate((el) =>
       el.addEventListener(
@@ -52,6 +58,8 @@ export async function checkAppearance(browser, base, auth) {
     await page
       .locator('.ka-grid [aria-pressed=true][data-kc="' + theme + '"]')
       .waitFor();
+    assert.equal(await page.locator(".ka-grid .ka-check").count(), 1);
+    assert.equal(await btn.locator(".ka-check").count(), 1);
     assert.equal(await shell.getAttribute("data-kc"), theme);
     assert.deepEqual(
       await page.evaluate(() => [window.bg, window.header, window.bar]),

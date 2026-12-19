@@ -227,7 +227,7 @@ try {
   await menu.waitFor();
   await page.waitForTimeout(300);
   await page.screenshot({ path: "/tmp/lang.png" });
-  await page.mouse.click(300, 330);
+  await page.mouse.click(8, 60);
   await menu.waitFor({ state: "hidden" });
   await page.locator(".kc header button").click();
   await menu.getByText("English").click();

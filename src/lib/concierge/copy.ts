@@ -38,6 +38,8 @@ export function copy(l: Lang) {
     service: t("Xizmat turi|Услуга|Service"),
     submitting: t("Yuborilmoqda…|Отправляем…|Sending…"),
     appearance: t("Mavzu|Оформление|Appearance"),
+    light: t("Yorug‘|Светлая|Light"),
+    dark: t("To‘q|Тёмная|Dark"),
     themes: t(
       "Chinni,Kashemir,Espresso,Obsidian|Фарфор,Кашемир,Эспрессо,Обсидиан|Porcelain,Cashmere,Espresso,Obsidian",
     ).split(","),
