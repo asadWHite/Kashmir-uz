@@ -80,8 +80,22 @@ export function copy(l: Lang) {
       "Ariza qabul qilindi,Ko‘rib chiqilmoqda,Bog‘landik,Uchrashuv tasdiqlandi,Yakunlandi,Bekor qilindi|Заявка принята,На рассмотрении,Связались с вами,Встреча подтверждена,Завершена,Отменена|Request received,Under review,Contacted,Appointment confirmed,Completed,Cancelled",
     ).split(","),
     hello: t("Xush kelibsiz|Добро пожаловать|Welcome"),
-    introTitle: t("Parda yoki|Шторы или|Curtains or"),
-    introEnd: t("jalyuzi?|жалюзи?|blinds?"),
+    introTitle: t("Parda yoki jalyuzi?|Шторы или жалюзи?|Curtains or blinds?"),
+    introBrowse: t(
+      "Kolleksiyani ko‘ring. Yoqtirgan modellaringizni yurakcha bilan saqlang.|Посмотрите коллекцию. Нажмите на сердечко, чтобы сохранить понравившиеся модели.|Explore the collection. Tap the heart to save your favourites.",
+    ),
+    introAdvice: t(
+      "Qaysi rang mos tushadi?|Какой оттенок выбрать?|Which colour works best?",
+    ),
+    introMeasure: t(
+      "O‘lchovni bizga topshiring.|Доверьте замер нам.|Leave the measuring to us.",
+    ),
+    introVisit: t(
+      "«Uyda o‘lchov»ni tanlang. Mutaxassisimiz siz bilan qulay vaqtni kelishib oladi.|Выберите «Замер на дому». Специалист свяжется с вами и согласует удобное время.|Choose “Measure” and we’ll contact you to arrange a home visit at a convenient time.",
+    ),
+    introSkip: t("O‘tkazib yuborish|Пропустить|Skip"),
+    introNext: t("Keyingi|Далее|Next"),
+    introStart: t("Boshlash|Начать|Get started"),
     introHint: t(
       "Arizaga xonangiz suratini qo‘shsangiz, unga mos model va rangni tavsiya qilamiz.|Приложите к заявке фото комнаты, и мы подскажем, какая модель и цвет подойдут.|Add a room photo to your request and we’ll suggest a style and colour to match.",
     ),

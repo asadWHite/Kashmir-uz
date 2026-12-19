@@ -157,7 +157,7 @@ try {
   );
   await page.goto(base + "/concierge?link=" + link);
   await page.locator(".kc-action").first().waitFor();
-  assert.equal(await page.locator(".kc-hint").count(), 0);
+  assert.equal(await page.locator(".kw-welcome").count(), 0);
   const thumbnail = page.locator(".kc-selection img");
   await thumbnail.evaluate((img) => img.decode());
   const bounds = await thumbnail.boundingBox();
@@ -216,10 +216,18 @@ try {
     }),
   );
   await page.goto(base + "/concierge");
-  await page.locator(".kc-hero img").first().evaluate((img) => img.decode());
+  await page.locator(".kw-welcome").waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(700);
-  await page.locator(".kc-hint").filter({ hasText: /suratini/ }).waitFor();
+  await page.getByRole("heading", { name: "Parda yoki jalyuzi?" }).waitFor();
+  const slide = page.locator(".kw-page");
+  await slide.dispatchEvent("touchstart", {
+    touches: [{ identifier: 1, clientX: 260, clientY: 150 }],
+  });
+  await slide.dispatchEvent("touchend", {
+    changedTouches: [{ identifier: 1, clientX: 80, clientY: 155 }],
+  });
+  await page.locator(".kw-welcome").filter({ hasText: /suratini/ }).waitFor();
   await page.screenshot({ path: "/tmp/welcome.png" });
   await page.locator(".kc header button").click();
   const menu = page.locator(".kc-settings[open]");
@@ -231,14 +239,15 @@ try {
   await menu.waitFor({ state: "hidden" });
   await page.locator(".kc header button").click();
   await menu.getByText("English").click();
-  await page.getByText("Book a consultation").waitFor();
-  await page.locator(".kc-hint").filter({ hasText: /room photo/ }).waitFor();
+  await page.locator(".kw-welcome").filter({ hasText: /room photo/ }).waitFor();
   await page.locator(".kc header button").click();
   await menu.getByText("O‘zbekcha").click();
+  await page.getByRole("button", {name:"Keyingi"}).click();
+  await page.getByRole("button", {name:"Boshlash"}).click();
   await page.getByText("Maslahat olish").waitFor();
   await page.reload();
   await page.locator(".kc-hero").waitFor();
-  assert.equal(await page.locator(".kc-hint").count(), 0);
+  assert.equal(await page.locator(".kw-welcome").count(), 0);
   console.log("PASS first visit, settings, outside tap and language changes");
   const shortcuts = page.locator(".kc-quick button");
   assert.equal(await shortcuts.count(), 3);
@@ -444,6 +453,7 @@ try {
   );
   await p.route("https://tile.openstreetmap.org/**", (r) => r.abort());
   await p.goto(base + "/concierge");
+  await p.locator(".kw-skip").click();
   await p.locator(".kc-quick button").last().click();
   const advance=()=>p.locator(".kc-flow .kc-action").click();
   const fill=(key,value)=>p.locator('.kc-flow [name="'+key+'"]').fill(value);
@@ -491,6 +501,7 @@ try {
     contentType:"application/javascript",body:"window.Telegram={WebApp:{initData:"+JSON.stringify(auth(45,0,""))+",ready(){},expand(){},colorScheme:'light'}}"
   }));
   await p.goto(base + "/concierge");
+  await p.locator(".kw-skip").click();
   await p.locator(".kc-hero .kc-action").click();
   await fill("name","TEST GUEST");
   await fill("phone","900000008");

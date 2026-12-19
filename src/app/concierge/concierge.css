@@ -253,7 +253,7 @@ body:has(.kc dialog[open]) {
 
   --motion: 180ms;
 }
-.kc:has(> nav) {
+.kc:has(> .kc-screen) {
   display: flex;
   flex-direction: column;
   height: var(--tg-viewport-height, 100dvh);
@@ -391,16 +391,6 @@ body:has(.kc dialog[open]) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.kc-hero .kc-hint {
-  color: inherit;
-  margin-top: -10px;
-  max-width: 36ch;
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-.kc-hero:has(.kc-hint)::after {
-  background: linear-gradient(12deg, #18110bea, #1d1811a6 62%, #17120c44);
 }
 .kc-hero img {
   object-position: center;
@@ -1188,5 +1178,187 @@ main.ki-editor .ki-art {
   }
   .kc dialog:has(.ki-editor) h2 {
     font-size: 25px;
+  }
+}
+
+.kw-welcome {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 0 calc(var(--pad) + 6px) calc(22px + var(--bottom));
+}
+.kw-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: clamp(16px, calc(16dvh - 66px), 80px);
+}
+.kw-page h1 {
+  font:
+    650 clamp(32px, 9.5vw, 48px)/1.06 var(--font-body),
+    sans-serif;
+  letter-spacing: -0.052em;
+  margin: 0 0 16px;
+  max-width: 14ch;
+}
+.kw-page p {
+  font-size: clamp(15px, 4vw, 18px);
+  line-height: 1.42;
+  text-wrap: pretty;
+  max-width: 37ch;
+  min-height: 4.26em;
+}
+.kw-art {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 18px 0;
+}
+.kw-art > div {
+  position: relative;
+  width: clamp(138px, min(61vw, 33dvh), 290px);
+  aspect-ratio: 1;
+}
+.kw-art span,
+.kw-palette::before,
+.kw-palette::after {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 19% / 26%;
+  background: linear-gradient(
+    145deg,
+    var(--c-surface),
+    color-mix(in srgb, var(--c-panel) 85%, transparent)
+  );
+  border: 1px solid var(--c-surface);
+  box-shadow:
+    0 14px 34px -9px var(--shadow-color),
+    inset 0 0 0 1px var(--rule);
+}
+.kw-art svg {
+  width: 28%;
+  height: auto;
+}
+.kw-stack {
+  transform: rotate(-10deg);
+}
+.kw-stack span {
+  width: 63%;
+  height: 45%;
+  left: 0;
+  top: 27%;
+}
+.kw-stack span:first-child {
+  left: 32%;
+  top: 0;
+  z-index: 1;
+}
+.kw-stack span:last-child {
+  left: 38%;
+  top: 55%;
+  color: var(--c-accent);
+}
+.kw-palette span,
+.kw-palette::before,
+.kw-palette::after {
+  content: "";
+  width: 58%;
+  height: 81%;
+  inset: 9% 21%;
+  border-radius: 16% / 12%;
+  transform-origin: 50% 85%;
+}
+.kw-palette::before {
+  transform: rotate(-31deg);
+  background: var(--c-accent);
+}
+.kw-palette::after {
+  transform: rotate(30deg);
+  background: var(--c-ink);
+}
+.kw-palette span {
+  z-index: 1;
+  background: linear-gradient(145deg, var(--c-surface), var(--c-panel));
+}
+.kw-palette svg {
+  width: 38%;
+}
+.kw-ring {
+  display: grid;
+  place-items: center;
+}
+.kw-ring::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 280deg,
+    var(--c-panel),
+    var(--c-accent),
+    var(--c-ink),
+    var(--c-panel) 84%
+  );
+  mask: radial-gradient(closest-side, transparent 87%, black 88%);
+}
+.kw-ring span {
+  inset: 12%;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.kw-ring svg {
+  width: 45%;
+}
+.kw-controls,
+.kw-dots,
+.kw-next {
+  display: flex;
+  align-items: center;
+}
+.kw-controls {
+  gap: 12px;
+}
+.kw-dots {
+  margin-right: auto;
+  margin-left: -8px;
+}
+.kw-dots button {
+  width: 25px;
+  display: grid;
+  place-items: center;
+}
+.kw-dots button::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-line);
+}
+.kw-dots [aria-current]::before {
+  background: var(--c-ink);
+}
+.kw-skip {
+  font-size: 13px;
+  color: var(--c-muted);
+}
+.kw-next {
+  border-radius: 100px;
+  min-width: 54px;
+  height: 54px;
+  justify-content: center;
+  gap: 10px;
+  background: var(--button-bg);
+  color: var(--button-text);
+  padding: 0 16px;
+}
+.kw-next svg {
+  width: 22px;
+  height: 22px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kw-art {
+    animation: kc-enter 280ms ease-out;
   }
 }

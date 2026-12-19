@@ -1,6 +1,7 @@
 "use client";
 import { Collection, Profile, keyOf, type Filter } from "./Panels";
 import type { Model } from "@/lib/concierge/collection";
+import { Welcome } from "./Welcome";
 import { Steps } from "./Steps";
 import { Icon } from "./Icon";
 import Image from "next/image";
@@ -103,13 +104,13 @@ export default function Concierge() {
           go(3);
         } else if (target === "requests") go(2);
         else if (params.get("compose") === "1") open(d.context?.service ?? 0);
-        else if (!d.context && !d.requests.length) {
+        else if (!d.context && !d.requests.length && !params.has("link")) {
           // Only a direct home visit counts. Never interrupt a deep link.
           const key = "kc:intro:" + d.savedKey;
           try {
             if (!localStorage.getItem(key)) {
-              showIntro(true);
               localStorage.setItem(key, "1");
+              showIntro(true);
             }
           } catch {
             // Storage may be disabled in a WebView. Keep the home screen usable.
@@ -130,7 +131,6 @@ export default function Concierge() {
     void call("select", f).catch(() => {});
   }
   function open(i: number, m?: Model) {
-    showIntro(false);
     fail("");
     confirm(0);
     if (i !== service || m !== model) nonce.current = crypto.randomUUID();
@@ -178,7 +178,6 @@ export default function Concierge() {
   const person = data?.customer.name || data?.first || "";
   const navIcons = ["home", "collection", "requests", "person"] as const;
   function navigate(i: number) {
-    showIntro(false);
     if (i !== 2) confirm(0);
     contactOpen(false);
     go(i);
@@ -324,8 +323,9 @@ export default function Concierge() {
               <button onClick={() => load()}>{t.retry}</button>
             </div>
           )}
-          <div key={tab} className="kc-screen">
-            {tab === 0 && (
+          <div key={intro ? "intro" : tab} className="kc-screen">
+            {intro && <Welcome lang={l} finish={() => showIntro(false)} />}
+            {!intro && tab === 0 && (
               <div className="kc-wrap kc-main">
                 <section className="kc-hero">
                   <Image
@@ -367,12 +367,10 @@ export default function Concierge() {
                             t.services[primary]
                           ) : (
                             <>
-                              {intro ? t.introTitle : t.title}{" "}
-                              <em>{intro ? t.introEnd : t.emphasis}</em>
+                              {t.title} <em>{t.emphasis}</em>
                             </>
                           )}
                         </h1>
-                        {intro && <p className="kc-hint">{t.introHint}</p>}
                       </>
                     )}
                     <button className="kc-action" onClick={() => open(primary)}>
@@ -521,24 +519,26 @@ export default function Concierge() {
               </div>
             )}
           </div>
-          <nav>
-            {t.nav.map((label, i) => (
-              <button
-                key={i}
-                aria-current={tab === i ? "page" : undefined}
-                onClick={() => {
-                  if (i === 1) browse("curtains");
-                  else if (i === 2) {
-                    navigate(2);
-                    open(0);
-                  } else navigate(i);
-                }}
-              >
-                <Icon name={navIcons[i]} />
-                {label}
-              </button>
-            ))}
-          </nav>
+          {!intro && (
+            <nav>
+              {t.nav.map((label, i) => (
+                <button
+                  key={i}
+                  aria-current={tab === i ? "page" : undefined}
+                  onClick={() => {
+                    if (i === 1) browse("curtains");
+                    else if (i === 2) {
+                      navigate(2);
+                      open(0);
+                    } else navigate(i);
+                  }}
+                >
+                  <Icon name={navIcons[i]} />
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
           <dialog
             className="kc-settings"
             ref={settingsSheet}
