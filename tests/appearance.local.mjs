@@ -33,8 +33,8 @@ export async function checkAppearance(browser, base, auth) {
     espresso: "#211a16",
     obsidian: "#141517",
   })) {
-    await page.locator(".kp-more").click();
-    await page.locator(".ka-open").click();
+    await page.locator(".kc header button").click();
+    await page.locator(".kc-settings[open] .kc-languages").waitFor();
     const btn = page.locator('.ka-grid [data-kc="' + theme + '"]');
     await btn.evaluate((el) =>
       el.addEventListener(
@@ -140,7 +140,14 @@ export async function checkAppearance(browser, base, auth) {
     await page.locator(".kc header button").click();
     await page.locator(".kc-languages").getByText(language).click();
     await page.locator(".kp-list button").last().click();
-    await page.getByText(label, { exact: true }).click();
+    await page.getByRole("group", { name: label }).waitFor();
+    assert.ok(
+      await page
+        .locator(".ka-grid button")
+        .evaluateAll((buttons) =>
+          buttons.every((el) => el.scrollWidth <= el.clientWidth),
+        ),
+    );
     await page.locator(".ka-grid").waitFor();
     assert.equal(await page.locator(".ka-grid button").count(), 4);
     assert.equal(
