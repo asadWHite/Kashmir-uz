@@ -34,6 +34,7 @@ const paths = {
   external: "M5 19 19 5M6 5h13v13",
   next: "m9 5 7 7-7 7",
   down: "m5 9 7 7 7-7",
+  exit: "M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M10 12h11m-5-5 5 5-5 5",
   close: "M5 5l14 14M19 5 5 19",
   check: "m4 12 5 5L20 6",
   refresh: "M20 10a8 8 0 1 0-.5 6M20 4v6h-6",

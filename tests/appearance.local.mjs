@@ -13,7 +13,7 @@ export async function checkAppearance(browser, base, auth) {
     r.fulfill({
       contentType: "application/javascript",
       body: `
-   window.Telegram={WebApp:{initData:${JSON.stringify(auth)},colorScheme:'dark',ready(){},expand(){},isVersionAtLeast(){return true},
+   window.Telegram={WebApp:{initData:${JSON.stringify(auth)},colorScheme:'dark',close(){window.closedCount = (window.closedCount || 0) + 1},ready(){},expand(){},isVersionAtLeast(){return true},
    setBackgroundColor(v){window.bg=v},setHeaderColor(v){window.header=v},setBottomBarColor(v){window.bar=v}}};
  `,
     }),
@@ -72,7 +72,16 @@ export async function checkAppearance(browser, base, auth) {
       await page.evaluate(() => [window.bg, window.header, window.bar]),
       [bg, bg, bg],
     );
-    if (theme === "cashmere") await snap("studio");
+    if (theme === "cashmere") {
+      await snap("studio");
+      const exit = page.locator(".kc-settings .kc-exit");
+      await exit.click();
+      assert.equal(await page.evaluate(() => window.closedCount), 1);
+      assert.equal(
+        await page.evaluate(() => localStorage.getItem("kc:appearance")),
+        theme,
+      );
+    }
     await page.locator("dialog[open] .kc-close").click();
     console.log(
       theme,
@@ -147,6 +156,14 @@ export async function checkAppearance(browser, base, auth) {
     await page.locator(".kp-front").waitFor();
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.locator(".kc header button").click();
+  await page.evaluate(() => {
+    delete window.Telegram.WebApp.close;
+  });
+  await page.locator(".kc-settings .kc-exit").click();
+  await page.locator(".kc-settings [role=status]").waitFor();
+  await page.locator("dialog[open] .kc-close").click();
   await page.setViewportSize({ width: 320, height: 640 });
   for (const [language, label] of [
     ["Русский", "Оформление"],
