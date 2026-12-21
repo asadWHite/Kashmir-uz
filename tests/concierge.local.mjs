@@ -220,14 +220,18 @@ try {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(700);
   await page.getByRole("heading", { name: "Parda yoki jalyuzi?" }).waitFor();
-  const slide = page.locator(".kw-page");
+  const slide = page.locator(".kw-track");
   await slide.dispatchEvent("touchstart", {
     touches: [{ identifier: 1, clientX: 260, clientY: 150 }],
   });
+  await slide.dispatchEvent("touchmove", {
+    touches: [{ identifier: 1, clientX: 150, clientY: 152 }],
+  });
+  assert.equal(await slide.evaluate(el=>getComputedStyle(el).getPropertyValue("--offset")), "-110px");
   await slide.dispatchEvent("touchend", {
     changedTouches: [{ identifier: 1, clientX: 80, clientY: 155 }],
   });
-  await page.locator(".kw-welcome").filter({ hasText: /suratini/ }).waitFor();
+  await page.locator(".kw-page:not([inert])").filter({ hasText: /suratini/ }).waitFor();
   await page.screenshot({ path: "/tmp/welcome.png" });
   await page.locator(".kc header button").click();
   const menu = page.locator(".kc-settings[open]");
@@ -239,7 +243,7 @@ try {
   await menu.waitFor({ state: "hidden" });
   await page.locator(".kc header button").click();
   await menu.getByText("English").click();
-  await page.locator(".kw-welcome").filter({ hasText: /room photo/ }).waitFor();
+  await page.locator(".kw-page:not([inert])").filter({ hasText: /room photo/ }).waitFor();
   await page.locator(".kc header button").click();
   await menu.getByText("O‘zbekcha").click();
   await page.getByRole("button", {name:"Keyingi"}).click();
@@ -331,7 +335,12 @@ try {
   await profile();
   await page.screenshot({path:"/tmp/pass-uz.png"});
   await page.locator(".kp-front").click();
-  const qr=page.locator(".kp-qr");
+  const card = page.locator(".kp-front");
+  const qr = card.locator(".kp-back .kp-qr");
+  assert.equal(await card.getAttribute("aria-pressed"),"true");
+  assert.equal(await card.locator(".kp-back").innerText(),"");
+  assert.equal(await page.locator("dialog[open]").count(),0);
+  await card.locator(".kp-rotor").evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
   await qr.waitFor();await page.waitForTimeout(350);
   await page.screenshot({path:"/tmp/qr.png"});
   await qr.screenshot({path:"/tmp/pass-code.png"});
@@ -343,6 +352,10 @@ try {
     assert.equal(value.data,first.link);
     console.log("PASS PNG screenshot QR decoded to the owner's canonical referral URL");
   }
+  await card.click();
+  assert.equal(await card.getAttribute("aria-pressed"),"false");
+  await page.locator(".kp-actions button").nth(2).click();
+  await page.locator("dialog[open] .kp-qr").waitFor();
   assert.equal(new URL(await page.locator(".kp-send").getAttribute("href")).searchParams.get("url"),first.link);
   await page.locator("dialog[open] .kc-close").click();
   await page.locator(".kp-actions button").first().click();
@@ -407,7 +420,7 @@ try {
   const safe=await page.locator(".kc nav").boundingBox();
   assert.ok(safe.y+safe.height<=768-32 && safe.width<=500);
   await page.locator(".kp-actions button").nth(2).click();
-  await page.locator(".kp-qr").waitFor();
+  await page.locator("dialog[open] .kp-qr").waitFor();
   await page.setViewportSize({width:360,height:390});
   await page.goto(base+"/concierge?compose=1");
   await page.locator(".kf-review button").nth(1).click();
@@ -470,7 +483,7 @@ try {
   await p.route("https://tile.openstreetmap.org/**", (r) => r.abort());
   await p.goto(base + "/concierge");
   await p.locator(".kw-skip").click();
-  await p.locator(".kw-languages").waitFor();
+  await p.locator(".kw-page:not([inert]) .kw-languages").waitFor();
   await p.locator(".kw-next").click();
   await p.locator(".kc-quick button").last().click();
   const advance=()=>p.locator(".kc-flow .kc-action").click();
@@ -533,7 +546,7 @@ try {
   }));
   await p.goto(base + "/concierge");
   await p.locator(".kw-skip").click();
-  await p.locator(".kw-languages").waitFor();
+  await p.locator(".kw-page:not([inert]) .kw-languages").waitFor();
   await p.locator(".kw-next").click();
   await p.locator(".kc-hero .kc-action").click();
   await fill("name","TEST GUEST");
