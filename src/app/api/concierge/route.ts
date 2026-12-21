@@ -1,5 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
-import { collection } from "@/lib/concierge/collection";
+import { keyOf, type Model } from "@/lib/concierge/catalog";
+import { getPublishedCurtainGallery } from "@/lib/data";
+import { collection, scenes } from "@/lib/concierge/collection";
 import { pass } from "@/lib/concierge/pass";
 import { dispatch } from "@/lib/concierge/inbox";
 import { pool } from "@/db";
@@ -36,6 +38,19 @@ export async function POST(req: Request) {
     return Response.json(await collection(customer.lang), {
       headers: privateHeaders,
     });
+  if (op === "interiors")
+    return Response.json(await scenes(customer.lang), {
+      headers: privateHeaders,
+    });
+  if (op === "gallery") {
+    const id = Number(value("id"));
+    if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647)
+      return fail(422);
+    const gallery = await getPublishedCurtainGallery(id);
+    return gallery
+      ? Response.json(gallery, { headers: privateHeaders })
+      : fail(404);
+  }
   const link = value("link");
   if (link && !uuid(link)) return fail(400);
   const context = link
@@ -99,13 +114,20 @@ export async function POST(req: Request) {
       return fail(422);
     if (!(await limit("submit" + uid, 5))) return fail(429);
     // Resolve a model against the published catalog, never accept a client-supplied name or image.
-    const key = value("model");
-    const model = key
-      ? (await collection(customer.lang)).find(
-          (m) => m.kind + ":" + m.id === key,
-        )
-      : null;
-    if (key && !model) return fail(422);
+    const key = value("model"),
+      second = value("second");
+    if (second && (!key || second === key)) return fail(422);
+    const items = key ? await collection(customer.lang) : [];
+    const snapshot = (k: string) => {
+      const match = items.find((m) => keyOf(m) === k);
+      if (!match) return null;
+      const { kind, id, name, image }: Model = match;
+      return { kind, id, name, image };
+    };
+    const first = snapshot(key),
+      other = snapshot(second);
+    if ((key && !first) || (second && !other)) return fail(422);
+    const model = first && (other ? { ...first, second: other } : first);
     const files = f
       .getAll("photos")
       .filter((v): v is File => typeof v !== "string" && v.size > 0);

@@ -643,43 +643,6 @@ body:has(.kc dialog[open]) {
   aspect-ratio: 4/5;
   border-radius: 16px;
 }
-.kc-grid h2 {
-  font-size: 23px;
-  margin: 11px 0 4px;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 5px;
-}
-.kc-grid h2 svg {
-  width: 15px;
-}
-.kc-save {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 44px;
-  border-radius: 50%;
-  background: var(--glass);
-  color: var(--c-ink);
-  display: grid;
-  place-items: center;
-}
-.kc-save[aria-pressed="true"] svg {
-  fill: currentColor;
-}
-.kc-model-cta {
-  font-size: 13px;
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  text-align: left;
-  justify-content: space-between;
-  gap: 4px;
-}
-.kc-model-cta svg {
-  width: 17px;
-}
 .kp-card {
   aspect-ratio: 1.586;
   container-type: inline-size;

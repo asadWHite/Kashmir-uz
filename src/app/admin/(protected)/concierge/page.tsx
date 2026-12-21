@@ -51,7 +51,7 @@ from (select r.*, (select min(h.created) from kc_history h where request=r.id an
   ).rows[0];
   const sources = (
     await pool.query(
-      `select l.source,l.campaign,l.product->>'name' product,count(*) leads,count(*) filter(where r.status=4) done from kc_requests r left join kc_links l on l.id=r.link group by 1,2,3 order by 4 desc limit 25`,
+      `select l.source,l.campaign,concat_ws(' + ',l.product->>'name',l.product->'second'->>'name') product,count(*) leads,count(*) filter(where r.status=4) done from kc_requests r left join kc_links l on l.id=r.link group by 1,2,3 order by 4 desc limit 25`,
     )
   ).rows;
   return (
@@ -131,7 +131,7 @@ from (select r.*, (select min(h.created) from kc_history h where request=r.id an
             · {r.specialist}
           </summary>
           <p>
-            {r.phone} · {r.lang} · {r.product?.name} · {r.source} {r.campaign}
+            {r.phone} · {r.lang} · {[r.product?.name, r.product?.second?.name].filter(Boolean).join(" + ")} · {r.source} {r.campaign}
           </p>
           <p>{Object.values(r.details).filter(Boolean).join(" · ")}</p>
           {r.photos.map((id: string, i: number) => (

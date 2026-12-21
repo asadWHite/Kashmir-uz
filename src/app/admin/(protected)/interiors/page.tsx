@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/app/admin/_lib/fetch";
+import InteriorPins from "@/app/admin/_components/InteriorPins";
 import ImageField from "@/app/admin/_components/ImageField";
 import { PageHeader, Field, Toggle } from "@/app/admin/_components/ui";
 import TranslationEditor, {
@@ -63,6 +64,11 @@ export default function InteriorsAdmin() {
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
+
+  function withPins(d: Draft, raw: string) {
+    const uz = d.translationsDraft.uz;
+    return { ...d, translationsDraft: { ...d.translationsDraft, uz: { ...uz, extra: { ...uz.extra, catalogPins: raw } } } };
+  }
 
   async function load() {
     setLoading(true);
@@ -152,7 +158,7 @@ export default function InteriorsAdmin() {
     try {
       await api(`/api/admin/interiors/${it.id}`, {
         method: "PUT",
-        body: JSON.stringify({ ...it, [key]: !it[key] }),
+        body: JSON.stringify({ [key]: !it[key] }),
       });
       await load();
     } catch (e) {
@@ -244,7 +250,9 @@ export default function InteriorsAdmin() {
             <Field label="Порядок" type="number" value={draft.sortOrder} onChange={(v) => update("sortOrder", Number(v) || 0)} />
           </div>
           <div className="mt-6">
-            <ImageField value={draft.imageUrl ?? ""} onChange={(v) => update("imageUrl", v)} />
+            <ImageField value={draft.imageUrl ?? ""} onChange={(v) => setDraft(d => d && { ...withPins(d, "[]"), imageUrl: v })} />
+            {draft.imageUrl && <InteriorPins src={draft.imageUrl} raw={draft.translationsDraft.uz.extra.catalogPins}
+              change={raw => setDraft(d => d && withPins(d, raw))} disabled={saving} />}
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-8">
             <Toggle checked={draft.isActive} onChange={(v) => update("isActive", v)} label="Виден на сайте" />

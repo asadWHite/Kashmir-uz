@@ -177,6 +177,7 @@ export async function getTranslations(
       description: contentTranslations.description,
       seoTitle: contentTranslations.seoTitle,
       seoDescription: contentTranslations.seoDescription,
+      extra: contentTranslations.extra,
       reviewStatus: contentTranslations.reviewStatus,
     })
     .from(contentTranslations)
@@ -206,6 +207,7 @@ export async function translationSummaries(
       description: contentTranslations.description,
       seoTitle: contentTranslations.seoTitle,
       seoDescription: contentTranslations.seoDescription,
+      extra: contentTranslations.extra,
       reviewStatus: contentTranslations.reviewStatus,
     })
     .from(contentTranslations)
@@ -230,6 +232,7 @@ export async function translationSummaries(
           description: row.description,
           seoTitle: row.seoTitle,
           seoDescription: row.seoDescription,
+          extra: row.extra,
           reviewStatus: row.reviewStatus,
         },
       ]),
