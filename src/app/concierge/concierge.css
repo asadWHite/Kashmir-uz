@@ -355,8 +355,7 @@ body:has(.kc dialog[open]) {
 }
 .kc-hero,
 .kc-shot,
-.kc-mini,
-.kp-card {
+.kc-mini {
   isolation: isolate;
   position: relative;
   overflow: hidden;
@@ -683,15 +682,37 @@ body:has(.kc dialog[open]) {
 }
 .kp-card {
   aspect-ratio: 1.586;
+  container-type: inline-size;
+  border-radius: var(--radius);
+}
+.kp-front {
+  display: block;
+  width: 100%;
+  height: 100%;
+  perspective: 1100px;
+  border-radius: inherit;
+}
+.kp-rotor {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  transform-style: preserve-3d;
+}
+.kp-front[aria-pressed="true"] .kp-rotor {
+  transform: rotateY(180deg);
+}
+.kp-face {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   background: var(--c-surface);
   box-shadow:
     var(--shadow),
     inset 0 0 0 1px var(--rule);
-  container-type: inline-size;
-}
-.kp-front {
-  width: 100%;
-  height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -744,6 +765,24 @@ body:has(.kc dialog[open]) {
   background: #fff;
   fill: #111;
   border-radius: 16px;
+}
+.kp-back {
+  transform: rotateY(180deg);
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+}
+.kp-back .kp-qr {
+  height: 86%;
+  width: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kp-rotor {
+    transition: transform 600ms cubic-bezier(0.22, 0.72, 0.21, 1);
+  }
 }
 .kp-copy {
   display: flex;
@@ -1226,7 +1265,20 @@ main.ki-editor .ki-art {
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  padding: 0 calc(var(--pad) + 6px) calc(22px + var(--bottom));
+  padding-bottom: calc(22px + var(--bottom));
+  overflow: clip;
+}
+.kw-track {
+  width: 100%;
+  flex: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  touch-action: pan-y pinch-zoom;
+}
+.kw-controls,
+.kw-page {
+  padding-inline: calc(var(--pad) + 6px);
 }
 .kw-page {
   flex: 1;
@@ -1400,7 +1452,7 @@ main.ki-editor .ki-art {
   width: 22px;
   height: 22px;
 }
-.kw-choose .kw-page {
+.kw-page.kw-choose {
   padding-bottom: clamp(18px, 4dvh, 38px);
 }
 .kw-choose .kw-art > div {
@@ -1480,7 +1532,7 @@ main.ki-editor .ki-art {
   .kw-languages {
     gap: 6px;
   }
-  .kw-choose .kw-page {
+  .kw-page.kw-choose {
     padding-bottom: 12px;
   }
   .kw-welcome {
@@ -1489,22 +1541,25 @@ main.ki-editor .ki-art {
 }
 @media (prefers-reduced-motion: no-preference) {
   .kw-welcome {
-    --slide: 26px;
-    --settle: cubic-bezier(0.2, 0.84, 0.18, 1.13);
+    --settle: cubic-bezier(0.2, 0.85, 0.28, 1.075);
   }
-  .kw-welcome[data-back="true"] {
-    --slide: -26px;
+  .kw-track:not([data-drag]) {
+    transition: transform 510ms cubic-bezier(0.22, 0.78, 0.16, 1);
+  }
+  .kw-welcome .kw-track .kw-page[data-enter="false"] *,
+  .kw-welcome .kw-track .kw-page[data-enter="false"] *::before,
+  .kw-welcome .kw-track .kw-page[data-enter="false"] *::after {
+    animation: none;
   }
   .kw-dots button::before {
     transition:
       transform 240ms ease,
       background 240ms ease;
   }
-  .kw-art,
   .kw-page h1,
   .kw-page p,
   .kw-languages button {
-    animation: kw-enter 440ms cubic-bezier(0.2, 0.72, 0.2, 1) backwards;
+    animation: kw-enter 490ms cubic-bezier(0.2, 0.72, 0.2, 1) backwards;
   }
   .kw-page h1 {
     animation-delay: 60ms;
@@ -1520,7 +1575,7 @@ main.ki-editor .ki-art {
     animation-delay: 220ms;
   }
   .kw-stack span {
-    animation: kw-deal 650ms var(--settle) backwards;
+    animation: kw-deal 740ms var(--settle) backwards;
   }
   .kw-stack span:first-child {
     --origin: -17%, 64%;
@@ -1544,7 +1599,7 @@ main.ki-editor .ki-art {
   .kw-palette::after,
   .kw-globe::before,
   .kw-globe span {
-    animation: kw-unfold 770ms var(--settle) 65ms backwards;
+    animation: kw-unfold 810ms var(--settle) 65ms backwards;
   }
   .kw-palette span {
     animation: kw-pop 510ms var(--settle) backwards;
@@ -1560,7 +1615,8 @@ main.ki-editor .ki-art {
   @keyframes kw-enter {
     from {
       opacity: 0;
-      transform: translateX(var(--slide));
+      transform: translateY(12px);
+      filter: blur(3px);
     }
   }
   @keyframes kw-deal {

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { copy, type Lang } from "@/lib/concierge/copy";
-import { LanguageOptions } from "./Appearance";
+import { LanguageOptions, selectionFeedback } from "./Appearance";
 import { Icon } from "./Icon";
 
 export function Welcome({
@@ -15,11 +15,27 @@ export function Welcome({
   finish: () => void;
 }) {
   const t = copy(lang);
-  const [{ index, back }, setPage] = useState({ index: 0, back: false });
-  function select(next: number) {
-    if (next !== index) setPage({ index: next, back: next < index });
+  const [index, setIndex] = useState(0);
+  const [dragged, setDragged] = useState(false);
+  const start = useRef<{
+    x: number;
+    y: number;
+    width: number;
+    time: number;
+  } | null>(null);
+  const track = useRef<HTMLDivElement>(null);
+  function resetDrag() {
+    start.current = null;
+    track.current?.removeAttribute("data-drag");
+    track.current?.style.removeProperty("--offset");
   }
-  const start = useRef<{ x: number; y: number } | null>(null);
+  function select(next: number, swipe = false) {
+    resetDrag();
+    if (next === index) return;
+    setDragged(swipe);
+    setIndex(next);
+    selectionFeedback();
+  }
   const slides = [
     {
       title: t.introTitle,
@@ -46,63 +62,99 @@ export function Welcome({
       icons: ["globe"],
     },
   ] as const;
-  const current = slides[index];
   const last = index === slides.length - 1;
   return (
-    <section
-      className={last ? "kw-welcome kw-choose" : "kw-welcome"}
-      data-back={back}
-    >
+    <section className="kw-welcome">
       <div
-        className="kw-page"
-        aria-live="polite"
-        aria-atomic="true"
+        className="kw-track"
+        ref={track}
+        style={{
+          transform:
+            "translate3d(calc(" + -100 * index + "% + var(--offset, 0px)),0,0)",
+        }}
         onTouchStart={(e) => {
-          const point = e.touches[0];
-          start.current =
-            e.touches.length === 1
-              ? { x: point.clientX, y: point.clientY }
-              : null;
+          resetDrag();
+          if (e.touches.length !== 1) return;
+          const t = e.touches[0];
+          start.current = {
+            x: t.clientX,
+            y: t.clientY,
+            time: e.timeStamp,
+            width: e.currentTarget.clientWidth,
+          };
         }}
-        onTouchCancel={() => {
-          start.current = null;
+        onTouchMove={(e) => {
+          const from = start.current;
+          if (!from) return;
+          const dx = e.touches[0].clientX - from.x,
+            dy = e.touches[0].clientY - from.y;
+          if (!e.currentTarget.hasAttribute("data-drag")) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+            if (Math.abs(dx) <= Math.abs(dy)) return resetDrag();
+            e.currentTarget.dataset.drag = "";
+          }
+          const atEdge = (index === 0 && dx > 0) || (last && dx < 0);
+          const distance = Math.max(-from.width, Math.min(dx, from.width));
+          e.currentTarget.style.setProperty(
+            "--offset",
+            (atEdge ? distance * 0.14 : distance) + "px",
+          );
         }}
+        onTouchCancel={resetDrag}
         onTouchEnd={(e) => {
           const from = start.current;
-          start.current = null;
-          if (!from || e.touches.length) return;
-          const dx = e.changedTouches[0].clientX - from.x;
-          const dy = e.changedTouches[0].clientY - from.y;
-          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5)
+          if (!from || e.touches.length) return resetDrag();
+          const dx = e.changedTouches[0].clientX - from.x,
+            dy = e.changedTouches[0].clientY - from.y;
+          const flick = e.timeStamp - from.time < 250 && Math.abs(dx) > 32;
+          if (
+            Math.abs(dx) > Math.abs(dy) * 1.3 &&
+            (flick || Math.abs(dx) > from.width * 0.22)
+          )
             select(
               Math.min(
                 slides.length - 1,
                 Math.max(0, index + (dx < 0 ? 1 : -1)),
               ),
+              true,
             );
+          else resetDrag();
         }}
       >
-        <div key={index} className="kw-art" aria-hidden="true">
-          <div className={current.art}>
-            {current.icons.map((icon) => (
-              <span key={icon}>
-                <Icon name={icon} />
-              </span>
-            ))}
+        {slides.map((slide, i) => (
+          <div
+            key={slide.art}
+            className={slide.text ? "kw-page" : "kw-page kw-choose"}
+            inert={i !== index}
+            aria-hidden={i !== index}
+            data-enter={i === index && !dragged}
+          >
+            <div className="kw-art" aria-hidden="true">
+              <div className={slide.art}>
+                {slide.icons.map((icon) => (
+                  <span key={icon}>
+                    <Icon name={icon} />
+                  </span>
+                ))}
+              </div>
+            </div>
+            <h1>{slide.title}</h1>
+            {slide.text ? (
+              <p>{slide.text}</p>
+            ) : (
+              <LanguageOptions
+                lang={lang}
+                busy={busy}
+                onSelect={changeLanguage}
+                expanded
+              />
+            )}
           </div>
-        </div>
-        <h1 key={current.art}>{current.title}</h1>
-        {last ? (
-          <LanguageOptions
-            lang={lang}
-            busy={busy}
-            onSelect={changeLanguage}
-            expanded
-          />
-        ) : (
-          <p key={current.title}>{current.text}</p>
-        )}
+        ))}
       </div>
+      <span className="sr-only" aria-live="polite">
+        {slides[index].title}
+      </span>
       <div className="kw-controls">
         <div className="kw-dots">
           {slides.map((slide, i) => (
@@ -123,7 +175,12 @@ export function Welcome({
           className="kw-next"
           disabled={last && busy}
           aria-label={last ? t.introStart : t.introNext}
-          onClick={() => (last ? finish() : select(index + 1))}
+          onClick={() => {
+            if (last) {
+              selectionFeedback();
+              finish();
+            } else select(index + 1);
+          }}
         >
           {last && t.introStart}
           <Icon name="arrow" />

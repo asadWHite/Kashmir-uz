@@ -21,15 +21,31 @@ export function Appearance({ children }: { children: React.ReactNode }) {
 }
 
 type WebView = {
+  HapticFeedback?: { selectionChanged: () => void };
   isVersionAtLeast?: (version: string) => boolean;
   setHeaderColor?: (color: string) => void;
   setBackgroundColor?: (color: string) => void;
   setBottomBarColor?: (color: string) => void;
 };
 
-export function syncChrome() {
-  const app = (window as Window & { Telegram?: { WebApp?: WebView } }).Telegram
+function webApp() {
+  return (window as Window & { Telegram?: { WebApp?: WebView } }).Telegram
     ?.WebApp;
+}
+export function selectionFeedback() {
+  const app = webApp();
+  try {
+    if (
+      app?.isVersionAtLeast?.("6.1") &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      app.HapticFeedback?.selectionChanged();
+  } catch {
+    // Embedded clients may not have a native haptic bridge.
+  }
+}
+export function syncChrome() {
+  const app = webApp();
   const shell = document.getElementById("kc-app");
   if (!shell || !app) return;
   const color = getComputedStyle(shell).getPropertyValue("--c-base").trim();

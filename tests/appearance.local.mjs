@@ -76,13 +76,13 @@ export async function checkAppearance(browser, base, auth) {
       await snap("studio");
       const exit = page.locator(".kc-settings .kc-exit");
       await exit.click();
-      await page.locator(".kw-stack").waitFor();
+      await page.locator(".kw-page:not([inert]) .kw-stack").waitFor();
       assert.equal(await page.evaluate(() => window.closedCount), undefined);
       await page.locator(".kw-next").click();
-      await page.locator(".kw-palette").waitFor();
+      await page.locator(".kw-page:not([inert]) .kw-palette").waitFor();
       await page.locator(".kc header button").click();
       await exit.click();
-      await page.locator(".kw-stack").waitFor();
+      await page.locator(".kw-page:not([inert]) .kw-stack").waitFor();
       await page.locator(".kc header button").click();
       assert.equal(
         await page.evaluate(() => localStorage.getItem("kc:appearance")),
@@ -169,7 +169,7 @@ export async function checkAppearance(browser, base, auth) {
     delete window.Telegram.WebApp.close;
   });
   await page.locator(".kc-settings .kc-exit").click();
-  await page.locator(".kw-stack").waitFor();
+  await page.locator(".kw-page:not([inert]) .kw-stack").waitFor();
   await page.locator(".kw-skip").click();
   await page.locator(".kw-next").click();
   await page.locator(".kc-hero").waitFor();

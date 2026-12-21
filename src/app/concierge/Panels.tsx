@@ -8,7 +8,7 @@ import { inviteCopy } from "@/lib/invite/copy";
 import { privilegeCopy } from "@/lib/concierge/privilege-copy";
 import { Icon } from "./Icon";
 
-import { mark } from "./Appearance";
+import { mark, selectionFeedback } from "./Appearance";
 import dynamic from "next/dynamic";
 import { CopyLink } from "./CopyLink";
 
@@ -199,6 +199,7 @@ function Membership({
   openSettings,
   initialContact,
 }: ProfileProps & { data: PassData }) {
+  const [flipped, flip] = useState(false);
   const [panel, show] = useState<Panel | null>(
     initialContact ? "connect" : null,
   );
@@ -217,6 +218,17 @@ function Membership({
       sheet.scrollTo(0, 0);
     }
   }, [panel]);
+  const qrCode = (
+    <svg
+      className="kp-qr"
+      role="img"
+      aria-label={t.qr}
+      viewBox={"0 0 " + data.qr.size + " " + data.qr.size}
+      shapeRendering="crispEdges"
+    >
+      <path d={data.qr.path} />
+    </svg>
+  );
   const share =
     "https://t.me/share/url?" +
     new URLSearchParams({ url: data.link, text: post.endorse });
@@ -238,25 +250,35 @@ function Membership({
         <button
           className="kp-front"
           aria-label={t.qr + " · " + name + " · " + data.id}
-          aria-haspopup="dialog"
-          onClick={() => show("qr")}
+          aria-pressed={flipped}
+          onClick={() => {
+            flip(!flipped);
+            selectionFeedback();
+          }}
         >
-          <span className="kp-top">PRIVILEGE</span>
-          <Image
-            className="kp-logo"
-            width={656}
-            height={328}
-            src={mark}
-            alt="Kashmir Decor"
-            loading="eager"
-            unoptimized
-          />
-          <span className="kp-bottom">
-            <span>
-              <strong dir="auto">{name}</strong>
-              <code>{data.id}</code>
+          <span className="kp-rotor">
+            <span className="kp-face" aria-hidden={flipped}>
+              <span className="kp-top">PRIVILEGE</span>
+              <Image
+                className="kp-logo"
+                width={656}
+                height={328}
+                src={mark}
+                alt="Kashmir Decor"
+                loading="eager"
+                unoptimized
+              />
+              <span className="kp-bottom">
+                <span>
+                  <strong dir="auto">{name}</strong>
+                  <code>{data.id}</code>
+                </span>
+                <Icon name="qr" />
+              </span>
             </span>
-            <Icon name="qr" />
+            <span className="kp-face kp-back" aria-hidden={!flipped}>
+              {qrCode}
+            </span>
           </span>
         </button>
       </div>
@@ -298,15 +320,7 @@ function Membership({
         )}
         {panel === "qr" && (
           <>
-            <svg
-              className="kp-qr"
-              role="img"
-              aria-label={t.qr}
-              viewBox={"0 0 " + data.qr.size + " " + data.qr.size}
-              shapeRendering="crispEdges"
-            >
-              <path d={data.qr.path} />
-            </svg>
+            {qrCode}
             <a className="kc-action kp-send" href={share}>
               <Icon name="share" />
               {t.telegram}
