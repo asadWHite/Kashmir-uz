@@ -46,12 +46,13 @@ export interface TranslationFields {
 }
 
 export interface TranslationRow extends TranslationFields {
+  extra?: Record<string, string> | null;
   entity: string;
   entityId: number;
   locale: string;
 }
 
-export type TranslationMap = Partial<Record<Locale, TranslationFields>>;
+export type TranslationMap = Partial<Record<Locale, TranslationFields & { extra?: Record<string, string> }>>;
 
 /** True when a value carries content beyond whitespace and punctuation. */
 export function hasText(value: string | null | undefined): value is string {
@@ -179,6 +180,7 @@ export function groupTranslations(rows: TranslationRow[]): TranslationMap {
   for (const row of rows) {
     if (!isLocale(row.locale)) continue;
     map[row.locale] = {
+      ...(row.extra ? { extra: row.extra } : {}),
       title: row.title ?? null,
       subtitle: row.subtitle ?? null,
       description: row.description ?? null,

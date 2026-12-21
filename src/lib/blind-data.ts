@@ -15,6 +15,7 @@ export type BlindCard = {
   description: string;
   category: string | null;
   featured: boolean;
+  room?: string; style?: string; color?: string; material?: string;
   main: Photo;
   gallery: Photo[];
 };
@@ -27,6 +28,7 @@ async function readBlinds(locale: Locale): Promise<BlindCard[]> {
     featured: blinds.isFeatured,
     name: contentTranslations.title,
     description: contentTranslations.description,
+    extra: contentTranslations.extra,
     category: categoryText.title,
     photoId: blindImages.id,
     position: blindImages.position,
@@ -44,10 +46,10 @@ async function readBlinds(locale: Locale): Promise<BlindCard[]> {
     .orderBy(desc(blinds.isFeatured), asc(blinds.sortOrder), asc(blinds.id), asc(blindImages.position));
 
   const cards = new Map<number, BlindCard>();
-  for (const { id, featured, name, description, category, photoId, position, width, height } of rows) {
+  for (const { id, featured, name, description, extra, category, photoId, position, width, height } of rows) {
     const photo = { url: publicBlindImageUrl(photoId), width, height };
     if (position === 0 && hasText(name) && hasText(description)) {
-      cards.set(id, { id, name, description, category, featured, main: photo, gallery: [] });
+      cards.set(id, { id, name, description, category, featured, room: extra?.room, style: extra?.style, color: extra?.color, material: extra?.material, main: photo, gallery: [] });
     } else if (position !== null && position > 0) {
       cards.get(id)?.gallery.push(photo);
     }

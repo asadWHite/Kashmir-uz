@@ -75,6 +75,8 @@ const CURTAIN_FIELDS = [
     multiline: true,
     rows: 2,
   },
+  { extraKey: "room", label: { uz: "Xonalar (vergul bilan)", ru: "Комнаты через запятую", en: "Rooms, comma separated" } },
+  { extraKey: "style", label: { uz: "Uslub", ru: "Стиль", en: "Style" } },
   {
     extraKey: "material",
     label: { uz: "Material (UZ)", ru: "Материал (RU)", en: "Material (EN)" },

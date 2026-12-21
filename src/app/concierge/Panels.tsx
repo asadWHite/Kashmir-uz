@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import MediaImage from "../components/MediaImage";
-import type { Model } from "@/lib/concierge/collection";
 import type { PassData } from "@/lib/concierge/pass";
 import { copy, type Lang } from "@/lib/concierge/copy";
 import { inviteCopy } from "@/lib/invite/copy";
@@ -16,10 +14,7 @@ const Poster = dynamic(() => import("./Poster"), {
   loading: () => <div className="kc-skeleton" aria-busy />,
 });
 type Common = { lang: Lang; call: (op: string) => Promise<unknown> };
-export type Filter = "curtains" | "blinds" | "saved";
-export const keyOf = (m: Model) => m.kind + ":" + m.id;
-
-function Resource<T>({
+export function Resource<T>({
   lang,
   call,
   op,
@@ -57,115 +52,6 @@ function Resource<T>({
     children(state.result)
   ) : (
     <div className="kc-skeleton" aria-busy />
-  );
-}
-
-export function Collection({
-  lang,
-  call,
-  filter,
-  change,
-  storage,
-  consult,
-}: Common & {
-  filter: Filter;
-  change: (f: Filter) => void;
-  storage: string;
-  consult: (model: Model) => void;
-}) {
-  const t = copy(lang),
-    [failed, fail] = useState(false);
-  const [saved, set] = useState<string[]>(() => {
-    try {
-      const v = JSON.parse(localStorage.getItem(storage) || "[]");
-      return Array.isArray(v) ? v : [];
-    } catch {
-      return [];
-    }
-  });
-  function toggle(key: string) {
-    const next = saved.includes(key)
-      ? saved.filter((x) => x !== key)
-      : [...saved, key];
-    try {
-      localStorage.setItem(storage, JSON.stringify(next));
-      set(next);
-      fail(false);
-    } catch {
-      fail(true);
-    }
-  }
-  return (
-    <>
-      <h1>{t.nav[1]}</h1>
-      <div className="kc-tabs">
-        {(["curtains", "blinds", "saved"] as const).map((k) => (
-          <button key={k} aria-pressed={filter === k} onClick={() => change(k)}>
-            {t[k]}
-          </button>
-        ))}
-      </div>
-      {failed && <p role="alert">{t.saveError}</p>}
-      <Resource<Model[]> op="collection" call={call} lang={lang}>
-        {(items) => {
-          const list = items.filter((m) =>
-            filter === "saved" ? saved.includes(keyOf(m)) : m.kind === filter,
-          );
-          return list.length ? (
-            <div className="kc-grid">
-              {list.map((m) => {
-                const key = keyOf(m),
-                  fav = saved.includes(key);
-                return (
-                  <article key={key}>
-                    <a
-                      href={m.href}
-                      target="_blank"
-                      rel="noopener"
-                      aria-label={t.view + " · " + m.name}
-                    >
-                      <div className="kc-shot">
-                        <MediaImage
-                          src={m.image}
-                          alt={m.name}
-                          recordId={m.id}
-                          recordType={m.kind === "blinds" ? "blind" : "curtain"}
-                          sizes="(max-width:540px) 45vw,240px"
-                        />
-                      </div>
-                      <h2>
-                        {m.name}
-                        <Icon name="external" />
-                      </h2>
-                    </a>
-                    <button
-                      className="kc-save"
-                      aria-label={(fav ? t.remove : t.save) + " · " + m.name}
-                      aria-pressed={fav}
-                      onClick={() => toggle(key)}
-                    >
-                      <Icon name="heart" />
-                    </button>
-                    <button className="kc-model-cta" onClick={() => consult(m)}>
-                      {t.consult}
-                      <Icon name="arrow" />
-                    </button>
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="kc-empty">
-              <Icon name={filter === "saved" ? "heart" : "collection"} />
-              <p>{filter === "saved" ? t.emptySaved : t.none}</p>
-              {filter === "saved" && (
-                <button onClick={() => change("curtains")}>{t.all}</button>
-              )}
-            </div>
-          );
-        }}
-      </Resource>
-    </>
   );
 }
 

@@ -33,6 +33,9 @@ export interface CurtainView {
   /** Localized material text for the requested locale (if translated). */
   material: string | null;
   /** Localized colour text for the requested locale (if translated). */
+  hasGallery?: boolean;
+  room?: string | null;
+  style?: string | null;
   color: string | null;
   isFeatured: boolean;
   likes: number;

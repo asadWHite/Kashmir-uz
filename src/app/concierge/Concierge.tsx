@@ -1,6 +1,7 @@
 "use client";
-import { Collection, Profile, keyOf, type Filter } from "./Panels";
-import type { Model } from "@/lib/concierge/collection";
+import { Profile } from "./Panels";
+import dynamic from "next/dynamic";
+import { keyOf, type Model, type Filter } from "@/lib/concierge/catalog";
 import { Welcome } from "./Welcome";
 import { Steps } from "./Steps";
 import { Icon } from "./Icon";
@@ -14,7 +15,14 @@ import {
   ThemeStudio,
   LanguageOptions,
 } from "./Appearance";
-type Product = { name: string; image: string };
+const Collection = dynamic(() => import("./Collection"), {
+  loading: () => <div className="kc-skeleton" aria-busy />,
+});
+type Product = {
+  name: string;
+  image: string;
+  second?: { name: string; image: string };
+};
 type Item = {
   id: number;
   service: number;
@@ -70,6 +78,7 @@ export default function Concierge() {
     [contact, contactOpen] = useState(false),
     [filter, change] = useState<Filter>("curtains"),
     [model, pick] = useState<Model>(),
+    [second, compareWith] = useState<Model>(),
     [service, choose] = useState(-1),
     [busy, lock] = useState(false),
     [error, fail] = useState(""),
@@ -142,11 +151,13 @@ export default function Concierge() {
     f.set("service", String(i));
     void call("select", f).catch(() => {});
   }
-  function open(i: number, m?: Model) {
+  function open(i: number, m?: Model, other?: Model) {
     fail("");
     confirm(0);
-    if (i !== service || m !== model) nonce.current = crypto.randomUUID();
+    if (i !== service || m !== model || second !== other)
+      nonce.current = crypto.randomUUID();
     pick(m);
+    compareWith(other);
     select(i);
     dialog.current?.showModal();
     dialog.current?.scrollTo(0, 0);
@@ -168,6 +179,7 @@ export default function Concierge() {
       review.set("nonce", nonce.current);
       review.set("service", String(service));
       if (model) review.set("model", keyOf(model));
+      if (second) review.set("second", keyOf(second));
       const result = await call("submit", review);
       confirm(result.id);
       choose(-1);
@@ -267,7 +279,13 @@ export default function Concierge() {
           </small>
         </div>
         <h2>{t.services[r.service]}</h2>
-        {r.product?.name && <p>{r.product.name}</p>}
+        {r.product?.name && (
+          <p>
+            {[r.product.name, r.product.second?.name]
+              .filter(Boolean)
+              .join(" + ")}
+          </p>
+        )}
         {!(sent && String(sent) === String(r.id) && r.status === 0) && (
           <span className="kc-status">{t.status[r.status]}</span>
         )}
@@ -472,7 +490,7 @@ export default function Concierge() {
                   filter={filter}
                   change={change}
                   storage={"kc:fav:" + data.savedKey}
-                  consult={(m) => open(0, m)}
+                  consult={(m, other) => open(3, m, other)}
                 />
               </div>
             )}
@@ -625,8 +643,11 @@ export default function Concierge() {
             {service >= 0 && (
               <Steps
                 selected={model || product}
+                second={second}
                 changeService={select}
-                key={(model && keyOf(model)) || "main"}
+                key={
+                  model ? keyOf(model) + (second ? keyOf(second) : "") : "main"
+                }
                 service={service}
                 lang={l}
                 name={person}

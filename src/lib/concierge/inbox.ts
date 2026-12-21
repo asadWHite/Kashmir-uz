@@ -73,7 +73,7 @@ export async function privateGroup() {
 }
 const select = `select i.*,coalesce(c.name,l.name,r.name) customer,coalesce(c.phone,l.phone,r.phone) phone,
 l.telegram,l.room,l.interest,r.service,r.details,coalesce(c.message,l.message,r.details->>'notes') notes,
-p.state gift,p.commission,p.revenue_uzs,p.payout_uzs,f.inviter,k.product->>'name' product from manager_inbox i left join contact_messages c on c.id=i.contact_id
+p.state gift,p.commission,p.revenue_uzs,p.payout_uzs,f.inviter,concat_ws(' + ',k.product->>'name',k.product->'second'->>'name') product from manager_inbox i left join contact_messages c on c.id=i.contact_id
 left join leads l on l.id=i.lead_id left join kc_requests r on r.id=i.request_id left join kc_links k on k.id=r.link left join kp_claims p on p.request=r.id left join kp_referrals f on f.uid=p.uid`;
 type Row = {
   gift?: string;

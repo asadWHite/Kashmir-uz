@@ -55,7 +55,7 @@ function translationsFor(input: unknown, category: boolean, required: boolean) {
     if ((row?.title?.length ?? 0) > 120 || (!category && (row?.description?.length ?? 0) > 600)) {
       throw new CatalogError("Название — до 120 символов, описание — до 600 символов.");
     }
-    if (row) parsed.value[locale] = { title: row.title, description: category ? null : row.description, reviewStatus: row.reviewStatus };
+    if (row) parsed.value[locale] = { title: row.title, extra: category ? null : row.extra, description: category ? null : row.description, reviewStatus: row.reviewStatus };
   }
   return parsed.value;
 }

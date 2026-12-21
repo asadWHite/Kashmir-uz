@@ -121,6 +121,9 @@ export interface CurtainRowLite {
   categoryId: number | null;
   imageUrl: string | null;
   material: string | null;
+  room: string | null;
+  style: string | null;
+  hasGallery: boolean;
   color: string | null;
   isFeatured: boolean;
   likes: number;
@@ -139,6 +142,9 @@ async function loadActiveCurtainRows(limit?: number): Promise<CurtainRowLite[]> 
       imageUrl: curtains.imageUrl,
       material: curtains.material,
       color: curtains.color,
+      room: curtains.room,
+      hasGallery: sql<boolean>`coalesce(jsonb_typeof(${curtains.gallery}) = 'array' and ${curtains.gallery} <> '[]'::jsonb, false)`,
+      style: curtains.style,
       isFeatured: curtains.isFeatured,
       likes: curtains.likes,
       sortOrder: curtains.sortOrder,
@@ -181,6 +187,9 @@ async function getLocalizedCurtains(locale: Locale, limit?: number): Promise<Cur
       // never enter the HTML/RSC payload, and images are cacheable per record.
       imageUrl: toPublicCurtainImageUrl(row.id, row.imageUrl, undefined, row.updatedAt),
       material: localized(translations, extras, row.id, locale, "material", row.material),
+      hasGallery: row.hasGallery,
+      room: localized(translations, extras, row.id, locale, "room", row.room),
+      style: localized(translations, extras, row.id, locale, "style", row.style),
       color: localized(translations, extras, row.id, locale, "color", row.color),
       isFeatured: row.isFeatured,
       likes: row.likes,
@@ -206,6 +215,13 @@ export async function getTopCurtains(locale: Locale, limit = 6): Promise<Curtain
     console.error("getTopCurtains failed:", error);
     return [];
   }
+}
+
+/** Load the original gallery only for the opened model. No data URLs leave the server. */
+export async function getPublishedCurtainGallery(id: number) {
+  const [row] = await db.select({ imageUrl: curtains.imageUrl, gallery: curtains.gallery, updatedAt: curtains.updatedAt })
+    .from(curtains).where(and(eq(curtains.id, id), eq(curtains.isActive, true))).limit(1);
+  return row ? toPublicCurtainGallery(id, row.imageUrl, row.gallery, row.updatedAt) : null;
 }
 
 export async function getCurtainBySlug(

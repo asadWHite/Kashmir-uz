@@ -63,8 +63,11 @@ export async function render(from: Date, until: Date) {
     group by v.uid,v.site,v.direct,c.first_seen
   ), categories as (
     select coalesce(service::text,'web') k,count(*) n from tickets group by 1
+  ), choices as (
+    select product from tickets union all
+    select product->'second' from tickets where product->'second' is not null
   ), models as (
-    select left(max(product->>'name'),60) title,count(*) n from tickets
+    select left(max(product->>'name'),60) title,count(*) n from choices
     where product->>'id' is not null group by product->>'kind',product->>'id'
     order by n desc,title limit 3
   )
@@ -74,7 +77,7 @@ export async function render(from: Date, until: Date) {
    (select json_object_agg(k,n) from categories) services,
    (select json_object_agg(k,n) from (select source k,count(*) n from tickets group by 1)s) sources,
    (select json_object_agg(k,n) from (select status k,count(*) n from tickets group by 1)s) states,
-   (select json_object_agg(k,n) from (select product->>'kind' k,count(*) n from tickets where product->>'kind' is not null group by 1)s) kinds,
+   (select json_object_agg(k,n) from (select product->>'kind' k,count(*) n from choices where product->>'kind' is not null group by 1)s) kinds,
    (select json_agg(models order by n desc,title) from models) models,
    (select to_char(local_day,'DD.MM')||' · '||count(*) from tickets group by local_day order by count(*) desc,local_day limit 1) peak,
    (select count(*)::int from people) users,

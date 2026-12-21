@@ -17,6 +17,10 @@ for(const [i,title] of ["Atlas","Voile","Noir","Lino"].entries()){
   const row=await db.query("insert into curtains(name,slug,image_url,sort_order) values ($1,$2,$3,$4) returning id",[title,"test-"+i,"/assets/curtain-0"+(i+1)+".jpg",i]);
   await db.query("insert into content_translations(entity,entity_id,locale,title,description) values('curtain',$1,'uz',$2,'Test')",[row.rows[0].id,title]);
 }
+await db.query(`update curtains set gallery='["/assets/curtain-01.jpg","/assets/interior-01.jpg"]' where id=1;
+ update content_translations set extra='{"room":"Mehmonxona, Yotoqxona","style":"Klassik","color":"Bej","material":"Atlas"}' where entity='curtain' and entity_id=1;
+ insert into interiors(title,slug,image_url) values('Salon','salon','/assets/interior-01.jpg');
+ insert into content_translations(entity,entity_id,locale,title,description,extra) values('interior',1,'uz','Salon','Test',jsonb_build_object('catalogPins','[{"key":"curtains:1","x":25,"y":40},{"key":"blinds:99999","x":3,"y":50}]'))`);
 await db.query(
   "insert into blinds(is_published) values(true);insert into content_translations(entity,entity_id,locale,title,description) values('blind',1,'uz','Linen','Test')",
 );
@@ -313,7 +317,10 @@ try {
   await page.locator(".kc-save").click();
   await page.waitForTimeout(300);
   await page.screenshot({path:"/tmp/services.png"});
+  await blind.click();
+  await page.locator(".ca-detail").waitFor();
   await page.locator(".kc-model-cta").click();
+  assert.equal(await page.locator(".kc-flow select[name=service]").inputValue(),"3");
   await page.locator(".kf-product").getByText("Linen").waitFor();
   await page.locator(".kc-flow .kc-action").click();
   await page.locator(".kc-confirm").waitFor();
@@ -557,6 +564,9 @@ try {
   await p.locator(".kc-confirm").waitFor();
   assert.equal((await db.query("select count(*)::int n from kc_requests where uid=45")).rows[0].n,1);
   console.log("PASS missing Telegram name asks once before sending");
+  const {checkCatalog,checkPins}=await import("./catalog.local.mjs");
+  await checkCatalog({browser,base,auth,db,api});
+  await checkPins({browser,base,auth,api});
 
 } finally {
   await browser.close();

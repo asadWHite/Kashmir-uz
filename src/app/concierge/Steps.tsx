@@ -15,6 +15,7 @@ const validPhone = (value: string) =>
 
 export function Steps({
   selected,
+  second,
   changeService,
   lang,
   service,
@@ -27,6 +28,7 @@ export function Steps({
   lang: Lang;
   changeService: (i: number) => void;
   selected?: { name: string; image?: string };
+  second?: { name: string; image?: string };
   service: number;
   name: string;
   phone: string;
@@ -276,22 +278,25 @@ export function Steps({
         <h2 id="kc-service" aria-live="polite">
           {questions[step]}
         </h2>
-        {selected && (
-          <div className="kf-product">
-            {selected.image && (
-              <Image
-                width={48}
-                height={54}
-                unoptimized
-                alt=""
-                src={selected.image}
-              />
-            )}
-            <div>
-              <small>{t.chosen}</small>
-              {selected.name}
-            </div>
-          </div>
+        {[selected, second].map(
+          (item, i) =>
+            item && (
+              <div key={i} className="kf-product">
+                {item.image && (
+                  <Image
+                    width={48}
+                    height={54}
+                    unoptimized
+                    alt=""
+                    src={item.image}
+                  />
+                )}
+                <div>
+                  <small>{t.chosen}</small>
+                  {item.name}
+                </div>
+              </div>
+            ),
         )}
         {step === "name" && field("name", t.name)}
         {step === "phone" &&

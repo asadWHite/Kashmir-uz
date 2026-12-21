@@ -12,6 +12,10 @@ const ROOT = "/api/admin/blinds";
 const CATEGORY_FIELDS: FieldConfig[] = [{ key: "title", label: { uz: "Kategoriya nomi", ru: "Название категории", en: "Category name" } }];
 const PRODUCT_FIELDS: FieldConfig[] = [
   { key: "title", label: { uz: "Mahsulot nomi", ru: "Название товара", en: "Product name" } },
+  { extraKey: "room", label: { uz: "Xonalar (vergul bilan)", ru: "Комнаты через запятую", en: "Rooms, comma separated" } },
+  { extraKey: "style", label: { uz: "Uslub", ru: "Стиль", en: "Style" } },
+  { extraKey: "color", label: { uz: "Ranglar", ru: "Цвета", en: "Colours" } },
+  { extraKey: "material", label: { uz: "Material", ru: "Материал", en: "Material" } },
   { key: "description", label: { uz: "Qisqa tavsif", ru: "Краткое описание", en: "Short description" }, multiline: true, rows: 3 },
 ];
 

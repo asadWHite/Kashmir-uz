@@ -1,4 +1,8 @@
 const paths = {
+  compare: "M3 5h7v14H3zM14 5h7v14h-7z",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 1 0 0 18Zm0-14v5l3 2",
+  expand: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+  prev: "m15 5-7 7 7 7",
   more: "M5 12a.8.8 0 1 0 0 .01M12 12a.8.8 0 1 0 0 .01M19 12a.8.8 0 1 0 0 .01",
   download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
   collection: "M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z",
