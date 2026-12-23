@@ -15,7 +15,14 @@ export type Model = {
 };
 export type Filter = Model["kind"] | "saved" | "rooms" | "recent";
 export type Pin = { key: string; x: number; y: number };
-export type Scene = { id: number; title: string; image: string; pins: Pin[] };
+export type Scene = {
+  id: number;
+  title: string;
+  image: string;
+  width?: number;
+  height?: number;
+  pins: Pin[];
+};
 export const keyOf = (m: Model) => m.kind + ":" + m.id;
 export const pinLimit = 8;
 export function readPins(raw?: string): Pin[] {
