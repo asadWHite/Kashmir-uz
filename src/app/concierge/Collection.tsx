@@ -236,7 +236,7 @@ function Browser({
       {failed && <p role="alert">{t.saveError}</p>}
       {filter === "rooms" ? (
         <Resource<Scene[]> lang={lang} call={call} op="interiors">
-          {(rooms) => <Scenes {...{ t, rooms, lookup, inspect, items }} />}
+          {(rooms) => <Scenes {...{ t, rooms, lookup, inspect }} />}
         </Resource>
       ) : list.length ? (
         <div className="kc-grid" key={filter}>
@@ -345,6 +345,9 @@ function Filters({
           onChange={(e) => set({ ...q, text: e.target.value })}
         />
         {facets.map((k) => {
+          // A style-based collection already has all these choices under Style.
+          if (k === "category" && source.every((m) => !m.category || m.category === m.style))
+            return null;
           const values = [...new Set(source.flatMap((m) => tags(m, k)))],
             checked = q[k] || [];
           return (
@@ -392,77 +395,49 @@ function Scenes({
   rooms,
   lookup,
   inspect,
-  items,
 }: {
   t: Text;
   rooms: Scene[];
   lookup: Map<string, Model>;
   inspect: (m: Model, el?: HTMLElement) => void;
-  items: Model[];
 }) {
-  const tagged = rooms.map((r) => ({
-    ...r,
-    pins: r.pins.filter((p) => lookup.has(p.key)),
-  }));
-  // A catalogue photo always links to its own product. Portfolio shots only use staff-confirmed matches.
-  const examples = items.map((m) => ({
-    id: keyOf(m),
-    title: m.name,
-    image: m.image,
-    pins: [{ key: keyOf(m), x: m.kind === "blinds" ? 50 : 26, y: 46 }],
-  }));
-  function frame(r: Scene | (typeof examples)[number]) {
-    return (
-      <figure key={r.id}>
-        <div className="ca-scene">
-          {/* Preserve intrinsic geometry for the pin coordinates. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            loading="lazy"
-            decoding="async"
-            alt={r.title}
-            src={
-              r.image.startsWith("/api/media/")
-                ? r.image + (r.image.includes("?") ? "&" : "?") + "w=1080&q=80"
-                : r.image
-            }
-          />
-          {r.pins.map(({ key, x, y }, i) => {
-            const m = lookup.get(key)!;
-            return (
-              <button
-                key={i}
-                style={{ left: x + "%", top: y + "%" }}
-                aria-label={t.view + " · " + m.name}
-                onClick={(e) => inspect(m, e.currentTarget.parentElement!)}
-              >
-                <Icon name="plus" />
-              </button>
-            );
-          })}
-        </div>
-        <figcaption>{r.title}</figcaption>
-      </figure>
-    );
-  }
-  const linked = tagged.filter((r) => r.pins.length),
-    plain = tagged.filter((r) => !r.pins.length);
+  // Keep the website's portfolio order. A model only belongs here via a
+  // confirmed pin, never as an extra photo mixed into the portfolio.
   return (
     <div className="ca-scenes">
-      {linked.map(frame)}
-      {examples.length > 0 && (
-        <>
-          <small>{t.installed}</small>
-          {examples.map(frame)}
-        </>
-      )}
-      {plain.length > 0 && (
-        <>
-          <small>{t.rooms}</small>
-          {plain.map(frame)}
-        </>
-      )}
-      {!rooms.length && !items.length && <p>{t.none}</p>}
+      {rooms.map((room, index) => (
+        <figure key={room.id}>
+          <div className="ca-scene">
+            <MediaImage
+              recordType="interior"
+              recordId={room.id}
+              src={room.image}
+              alt={room.title}
+              fill={false}
+              width={room.width}
+              height={room.height}
+              sizes="100vw"
+              eager={index === 0}
+            />
+            {room.pins.map(({ key, x, y }, i) => {
+              const model = lookup.get(key);
+              if (!model) return null;
+              return (
+                <button
+                  key={i}
+                  style={{ left: x + "%", top: y + "%" }}
+                  aria-label={t.view + " · " + model.name}
+                  onClick={(e) => inspect(model, e.currentTarget.parentElement!)}
+                >
+                  <Icon name="plus" />
+                </button>
+              );
+            })}
+          </div>
+          <figcaption>{room.title}</figcaption>
+        </figure>
+      ))}
+      {!rooms.length && <p>{t.none}</p>}
     </div>
   );
 }
@@ -551,7 +526,7 @@ function Comparison({
         </div>
         {specs.map(
           (k) =>
-            pair.some((m) => m[k]) && (
+            pair.some((m) => m[k] && (k !== "category" || m.category !== m.style)) && (
               <section key={k}>
                 <small>{describe(t, k)}</small>
                 <div className="ca-duo">
@@ -726,7 +701,7 @@ function Detail({
               </button>
             )}
             {failed && <p role="alert">{t.saveError}</p>}
-            {m.category && <small>{m.category}</small>}
+            {m.category && m.category !== m.style && <small>{m.category}</small>}
             <h2>{m.name}</h2>
             {m.description && <p>{m.description}</p>}
             {specs.slice(1).map(

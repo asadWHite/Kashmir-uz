@@ -95,6 +95,8 @@ export async function scenes(lang: Lang): Promise<Scene[]> {
     id: r.id,
     title: r.title,
     image: r.imageUrl!,
+    width: r.imageWidth ?? undefined,
+    height: r.imageHeight ?? undefined,
     pins: readPins(extras.get(r.id)?.uz?.catalogPins),
   }));
 }

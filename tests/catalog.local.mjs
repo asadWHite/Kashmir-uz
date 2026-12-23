@@ -20,6 +20,11 @@ export async function checkCatalog({ browser, base, auth, db, api }) {
   await db.query(
     "update kc_customers set name='Test',phone='+998900000001' where uid=7701",
   );
+  // Exercise the same versioned media endpoint used by admin uploads.
+  await db.query("update interiors set image_url=$1, updated_at=now() where id=1", [
+    "data:image/jpeg;base64," +
+      readFileSync("public/assets/interior-01.jpg").toString("base64"),
+  ]);
   const p = await browser.newPage({
     isMobile: true,
     hasTouch: true,
@@ -83,6 +88,14 @@ export async function checkCatalog({ browser, base, auth, db, api }) {
   await l(".ca-detail").waitFor({ state: "detached" });
   await tap(".ca-stick .kc-tabs button:nth-child(3)");
   await l(".ca-scenes").waitFor();
+  assert.equal(await l(".ca-scenes figure").count(), 1);
+  const scene = l(".ca-scenes figure img");
+  await scene.evaluate((img) => img.decode());
+  assert.ok(await scene.evaluate((img) => img.naturalWidth > 0));
+  assert.equal(
+    await scene.evaluate((img) => new URL(img.currentSrc).pathname),
+    "/api/media/interiors/1",
+  );
   const pins = l(".ca-scenes figure").first().locator("button");
   assert.equal(await pins.count(), 1);
   await pins.first().tap();
