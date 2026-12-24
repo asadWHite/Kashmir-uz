@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { selectionFeedback } from "./Appearance";
 import dynamic from "next/dynamic";
 import { copy, languages, type Lang } from "@/lib/concierge/copy";
 import type { Point } from "./LocationMap";
@@ -48,6 +49,10 @@ export function Steps({
     [error, fail] = useState(""),
     [waiting, wait] = useState(false);
   const generation = useRef(0);
+  const [picker, setPicker] = useState(false);
+  const pickerId = useId();
+  const pickerButton = useRef<HTMLButtonElement>(null);
+  const serviceIcons = ["advice", "window", "swatches", "estimate", "studio"] as const;
   const villa = tr("Hovli|Частный дом|House"),
     flat = tr("Ko‘p qavatli uy|Многоквартирный дом|Apartment building");
   const labels = {
@@ -238,34 +243,33 @@ export function Steps({
         if (!busy && !waiting) advance();
       }}
     >
-      <div className="kf-head">
-        <label className="kf-service">
-          <Icon
-            name={
-              (["advice", "window", "swatches", "estimate", "studio"] as const)[
-                service
-              ]
-            }
-          />
-          {t.services[service]} <Icon name="down" />
-          <select
-            name="service"
-            aria-label={t.service}
-            disabled={busy}
-            value={service}
-            onChange={(e) => {
-              const id = Number(e.target.value);
-              move(first(id));
-              changeService(id);
-            }}
-          >
-            {t.services.map((item, i) => (
-              <option key={item} value={i}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="kf-head" onKeyDown={(e) => {
+        if (e.key === "Escape" && picker) { e.preventDefault(); e.stopPropagation(); setPicker(false); pickerButton.current?.focus(); }
+      }}>
+        <button type="button" ref={pickerButton} className="kf-service" disabled={busy}
+          aria-label={t.service + " · " + t.services[service]}
+          aria-expanded={picker && !busy} aria-controls={pickerId}
+          onClick={() => { setPicker(!picker); selectionFeedback(); }}>
+          <Icon name={serviceIcons[service]} />
+          <span>{t.services[service]}</span><Icon name="down" />
+        </button>
+        <input type="hidden" name="service" value={service} />
+        <div id={pickerId} className="kf-picker" data-open={picker && !busy} aria-hidden={!picker || busy}>
+          <div className="kf-picker-inner">
+            <div className="kf-picker-options" role="group" aria-label={t.service}>
+              {t.services.map((item,i) => <button key={i} type="button" data-service={i}
+                aria-pressed={i === service} disabled={!picker || busy}
+                onClick={() => {
+                  setPicker(false); selectionFeedback(); pickerButton.current?.focus({preventScroll:true});
+                  if (i !== service) { move(first(i)); changeService(i); }
+                }}>
+                <span className="kf-picker-icon"><Icon name={serviceIcons[i]} /></span>
+                <span>{item}</span>
+                {i === service && <Icon name="check" />}
+              </button>)}
+            </div>
+          </div>
+        </div>
       </div>
       {!editing && count > 1 && (
         <div className="kf-progress" aria-hidden>

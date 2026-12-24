@@ -15,5 +15,6 @@ export const migrations = [
   { id: "0010_referral_commission", checksum: "e074015f67d314853c98ee4f2938aea4272985b5137360aed7074c5fe1f9dc73" },
   { id: "0011_recurring_referral", checksum: "f606451d21865847e72dd4d73987bdb57657540ce48fc3b6d7b50bc1476d7fa4" },
   { id: "0012_invite_posters", checksum: "3b1650b2162660a3e52fcc1d1bed1ee3678fdd8e41ba86a763031babbf55af42" },
+  { id: "0013_kashmir_orders", checksum: "bafade1a856c0c3842e30c28b79fb121bf34d6d40617b7505efaae35764ac713" },
 ];
 export const MIGRATION_LOCK = 741903261;

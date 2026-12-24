@@ -3,6 +3,7 @@ import { keyOf, type Model } from "@/lib/concierge/catalog";
 import { getPublishedCurtainGallery } from "@/lib/data";
 import { collection, scenes } from "@/lib/concierge/collection";
 import { pass } from "@/lib/concierge/pass";
+import { customerOrders } from "@/lib/concierge/orders";
 import { dispatch } from "@/lib/concierge/inbox";
 import { pool } from "@/db";
 import { getSettings } from "@/lib/data";
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
     )
   ).rows[0];
   const privateHeaders = { "Cache-Control": "private,no-store" };
+  if (op === "orders") return Response.json(await customerOrders(String(uid)), { headers: privateHeaders });
   if (op === "pass")
     return Response.json(await pass(uid, customer.lang), {
       headers: privateHeaders,

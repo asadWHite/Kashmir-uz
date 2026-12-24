@@ -180,7 +180,7 @@ try {
   await page.locator(".kc header button").click();
   await page.getByRole("button", { name: "English", exact: true }).click();
   await page.getByText("Request", { exact: true }).click();
-  assert.equal(await page.locator(".kc-flow select[name=service]").inputValue(),"0");
+  assert.equal(await page.locator(".kc-flow input[name=service]").inputValue(),"0");
   assert.ok((await page.locator('.kf-review').innerText()).includes('+998'));
   assert.equal(await page.locator('.kc-flow [name=notes]').isVisible(),false);
   await page.getByText("Submit request", { exact: true }).click();
@@ -273,10 +273,11 @@ try {
   const shortcuts = page.locator(".kc-quick button");
   assert.equal(await shortcuts.count(), 3);
   await shortcuts.last().click();
-  const service=page.locator(".kc-flow select[name=service]");
+  const service=page.locator(".kc-flow input[name=service]");
   assert.equal(await service.inputValue(),"1");
   for(const key of ["0","1","2","3","4"]){
-    await service.selectOption(key);
+    await page.locator(".kf-service").click();
+    await page.locator(`.kf-picker button[data-service="${key}"]`).click();
     assert.equal(await service.inputValue(),key);
     assert.equal(await page.locator(".kc-flow [name=phone]").isVisible(),true);
   }
@@ -320,7 +321,7 @@ try {
   await blind.click();
   await page.locator(".ca-detail").waitFor();
   await page.locator(".kc-model-cta").click();
-  assert.equal(await page.locator(".kc-flow select[name=service]").inputValue(),"3");
+  assert.equal(await page.locator(".kc-flow input[name=service]").inputValue(),"3");
   await page.locator(".kf-product").getByText("Linen").waitFor();
   await page.locator(".kc-flow .kc-action").click();
   await page.locator(".kc-confirm").waitFor();
@@ -450,7 +451,8 @@ try {
   const form = page
     .locator("form")
     .filter({ has: page.locator('[name=id][value="1"]') });
-  await form.locator("select").selectOption("3");
+  await form.locator(".kf-service").click();
+  await form.locator('.kf-picker button[data-service="3"]').click();
   await form.locator("[name=appointment]").fill("2030-01-23T12:00");
   await form.locator("[name=note]").fill("PRIVATE");
   await form.locator("[name=reply]").fill("Confirmed");
@@ -567,6 +569,23 @@ try {
   const {checkCatalog,checkPins}=await import("./catalog.local.mjs");
   await checkCatalog({browser,base,auth,db,api});
   await checkPins({browser,base,auth,api});
+  // Signed order reads never expose another customer's order.
+  const orderRequest=(await db.query("select id from kc_requests where uid=44 order by id desc limit 1")).rows[0].id;
+  const actor=(await db.query("select id from admin_users order by id limit 1")).rows[0].id;
+  await db.query("insert into kc_orders(request,stage,total,paid) values($1,0,8500000,4250000)",[orderRequest]);
+  await db.query("insert into kc_order_events(request,actor,stage,snapshot,delivery) values($1,$2,0,$3,'internal')",[orderRequest,actor,{paid:"4250000"}]);
+  const own=await api(auth(44),{op:"orders"});
+  assert.equal(own.status,200);
+  assert.match(own.headers.get("cache-control"),/no-store/);
+  const ownOrders=await own.json();
+  assert.equal(ownOrders.length,1);
+  assert.equal(ownOrders[0].request,orderRequest);
+  assert.equal(ownOrders[0].paid,"4250000");
+  assert.equal(ownOrders[0].events[0].paid,"4250000");
+  assert.deepEqual(await (await api(auth(45),{op:"orders"})).json(),[]);
+  assert.equal((await api("fake",{op:"orders"})).status,401);
+  console.log("PASS signed customer order ownership and payment snapshot");
+
 
 } finally {
   await browser.close();
