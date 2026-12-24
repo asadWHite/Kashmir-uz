@@ -7,6 +7,7 @@ import {
   origin,
 } from "@/lib/concierge/server";
 import { dispatch } from "@/lib/concierge/inbox";
+import { notifyOrder, ordersReady } from "@/lib/concierge/orders";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 async function staff() {
@@ -115,4 +116,43 @@ export async function connectBot() {
       state = (await telegram("getWebhookInfo")).url === url ? "connected" : "failed";
   } catch {}
   redirect("/admin/concierge?bot=" + state);
+}
+
+export async function updateOrder(f:FormData) {
+  const actor=await staff();
+  if(!(await ordersReady()))redirect("/admin/concierge?error=order");
+  const v=(k:string)=>String(f.get(k)??"").trim();
+  const id=Number(v("request")),version=Number(v("orderVersion")),stage=Number(v("stage"));
+  const total=v("total")===""?null:Number(v("total")),paid=Number(v("paid")),installation=v("installation"),note=v("publicNote");
+  const validMoney=(n:number)=>Number.isSafeInteger(n)&&n>=0&&n<=1e12;
+  if(!v("orderVersion")||!v("stage")||!v("paid")||!Number.isSafeInteger(id)||id<=0||!Number.isSafeInteger(version)||version< -1||!Number.isInteger(stage)||stage<0||stage>6||
+    (total!==null&&!validMoney(total))||!validMoney(paid)||(total===null?paid!==0:paid>total)||note.length>800||
+    (installation!==""&&(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(installation)||!Number.isFinite(Date.parse(installation+"+05:00")))))
+    redirect("/admin/concierge?error=order");
+  const result=await transaction(async c=>{
+    const request=(await c.query("select id,status from kc_requests where id=$1 for update",[id])).rows[0];
+    if(!request)return null;
+    const old=(await c.query("select * from kc_orders where request=$1 for update",[id])).rows[0];
+    if(old?old.version!==version:version!==-1)return null;
+    if(!old&&(stage!==0||request.status===5))return null;
+    if(old&&stage!==old.stage&&(old.stage>=5||(stage!==6&&stage!==old.stage+1)))return null;
+    const snapshot={stage,total:total===null?null:String(total),paid:String(paid),installation,public_note:note};
+    if(old&&old.stage===stage&&String(old.total)===String(snapshot.total)&&String(old.paid)===snapshot.paid&&old.installation===installation&&old.public_note===note)return 0;
+    await c.query(`insert into kc_orders(request,stage,total,paid,installation,public_note) values($1,$2,$3,$4,$5,$6)
+      on conflict(request) do update set stage=excluded.stage,total=excluded.total,paid=excluded.paid,installation=excluded.installation,public_note=excluded.public_note,version=kc_orders.version+1,updated=now()`,
+      [id,stage,total,paid,installation,note]);
+    const h=(await c.query("insert into kc_order_events(request,actor,stage,snapshot,delivery) values($1,$2,$3,$4,$5) returning id",
+      [id,actor,stage,snapshot,!old||old.stage!==stage?"pending":"internal"])).rows[0].id;
+    return !old||old.stage!==stage?h:0;
+  });
+  if(result===null)redirect("/admin/concierge?error=order");
+  if(result)await notifyOrder(result).catch(()=>false);
+  revalidatePath("/admin/concierge");
+}
+export async function retryOrder(f:FormData){
+  await staff();
+  if(!(await ordersReady()))return;
+  const id=Number(f.get("event"));
+  if(Number.isSafeInteger(id)&&id>0)await notifyOrder(id);
+  revalidatePath("/admin/concierge");
 }

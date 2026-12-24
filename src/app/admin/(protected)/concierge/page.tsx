@@ -1,7 +1,9 @@
 import { pool } from "@/db";
 import { admin } from "@/lib/concierge/server";
 import { copy } from "@/lib/concierge/copy";
-import { retry, update, connectBot } from "./actions";
+import { retry, update, connectBot, updateOrder, retryOrder } from "./actions";
+import { ordersReady } from "@/lib/concierge/orders";
+import { orderCopy } from "@/lib/concierge/order-copy";
 const t = copy("ru");
 function options(list: string[]) {
   return list.map((v, i) => (
@@ -40,6 +42,10 @@ order by r.id desc limit 31 offset $4`,
       ],
     )
   ).rows;
+  const orderReady = await ordersReady();
+  const orderRows = orderReady && rows.length ? (await pool.query("select o.*, coalesce((select json_agg(e order by e.id desc) from kc_order_events e where e.request=o.request), '[]'::json) events from kc_orders o where o.request=any($1::int[])",[rows.map(r=>r.id)])).rows : [];
+  const orderByRequest = new Map(orderRows.map(o=>[o.request,o]));
+  const ot = orderCopy("ru");
   const m = (
     await pool.query(`select (select count(*) from kc_events where kind='click') clicks,
 (select count(*) from kc_events where kind='start') starts,
@@ -73,7 +79,7 @@ from (select r.*, (select min(h.created) from kc_history h where request=r.id an
       )}
       {p.error && (
         <p role="alert">
-          {p.error === "date"
+          {p.error === "order" ? "Проверьте сумму, этап и актуальную версию заказа" : p.error === "date"
             ? "Укажите дату и время встречи"
             : "Заявка изменена. Проверьте последнюю версию."}
         </p>
@@ -176,6 +182,7 @@ from (select r.*, (select min(h.created) from kc_history h where request=r.id an
             />
             <button>Сохранить и уведомить о публичных изменениях</button>
           </form>
+          {orderReady && (r.status !== 5 || orderByRequest.has(r.id)) && <OrderEditor request={r.id} order={orderByRequest.get(r.id)} stages={ot.stages}/>}
           {r.history.map(
             (h: {
               id: number;
@@ -211,4 +218,25 @@ from (select r.*, (select min(h.created) from kc_history h where request=r.id an
       ))}
     </main>
   );
+}
+
+function OrderEditor({request,order,stages}:{request:number;order?:{version:number;stage:number;total:string|null;paid:string;installation:string;public_note:string;events:{id:number;stage:number;created:string;delivery:string}[]};stages:string[]}) {
+  const allowed=order?(order.stage<5?[order.stage,order.stage+1,6]:[order.stage]):[0];
+  return <section className="my-5 rounded-xl border p-4">
+    <h2 className="text-xl font-display">Kashmir Order · KD-{String(request).padStart(5,"0")}</h2>
+    <form action={updateOrder} className="grid gap-3 mt-3">
+      <input type="hidden" name="request" value={request}/><input type="hidden" name="orderVersion" value={order?.version??-1}/>
+      <label>Этап <select name="stage" defaultValue={order?.stage??0}>{allowed.map(i=><option key={i} value={i}>{stages[i]}</option>)}</select></label>
+      <label>Стоимость UZS <input name="total" type="number" min="0" max="1000000000000" step="1" defaultValue={order?.total??""}/></label>
+      <label>Всего оплачено UZS <input name="paid" type="number" required min="0" max="1000000000000" step="1" defaultValue={order?.paid??"0"}/></label>
+      <label>Монтаж (Ташкент) <input name="installation" type="datetime-local" defaultValue={order?.installation??""}/></label>
+      <label>Комментарий клиенту <textarea name="publicNote" maxLength={800} defaultValue={order?.public_note??""}/></label>
+      <button>{order?"Сохранить заказ":"Подтвердить и создать заказ"}</button>
+      <p className="text-sm">Не меняет статус заявки и не подтверждает выплату комиссии.</p>
+    </form>
+    {order?.events.map(e=><div key={e.id} className="border-t py-2 text-sm">
+      {stages[e.stage]} · {new Date(e.created).toLocaleString("ru",{timeZone:"Asia/Tashkent"})} · {e.delivery}
+      {["pending","failed"].includes(e.delivery)&&<form action={retryOrder}><button name="event" value={e.id}>Повторить уведомление</button></form>}
+    </div>)}
+  </section>;
 }
