@@ -1788,3 +1788,35 @@ main.ki-editor .ki-art {
   background: var(--button-bg);
   color: var(--button-text);
 }
+
+/* Kashmir Order: existing themes, only the order hero uses the brand navy. */
+.ko-orders { display:grid; gap:12px; margin:18px 0; }
+.ko-card { background:var(--c-surface); border:1px solid var(--rule); border-radius:24px; padding:12px; min-width:0; }
+.ko-hero { display:grid; gap:12px; padding:19px; border-radius:20px; background:#17293e; color:#f9f5eb; }
+.kc .ko-hero h3 { font-size:27px; margin:0; color:inherit; font-variant-numeric:tabular-nums; }
+.kc .ko-hero small { color:#c5cbd2; }
+.ko-overline { display:flex; align-items:center; justify-content:space-between; font-size:10px; letter-spacing:2px; color:#d9c6aa; }
+.ko-status { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.ko-status strong { display:block; font-size:18px; }
+.ko-ring { width:58px; height:58px; border-radius:50%; display:grid; place-items:center; background:conic-gradient(#d9c6aa var(--ko-pct),#3d4c60 0); flex:none; }
+.ko-ring>span { width:52px; height:52px; display:grid; place-items:center; border-radius:50%; background:#17293e; }
+.ko-progress { display:flex; gap:4px; }
+.ko-progress span { flex:1; height:3px; background:#415064; border-radius:5px; }
+.ko-progress [data-done="true"] { background:#d9c6aa; }
+.ko-tabs { margin:12px 0; }
+.ko-timeline { list-style:none; padding:4px; margin:0; display:grid; }
+.ko-timeline li { display:flex; gap:12px; min-height:64px; position:relative; }
+.ko-timeline li:not(:last-child)::before { content:""; position:absolute; top:35px; bottom:0; left:17px; border-left:1px solid var(--c-line); }
+.ko-dot { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:var(--wash); color:var(--icon); flex:none; z-index:1; }
+.ko-timeline [data-state="active"] .ko-dot { background:var(--button-bg); color:var(--button-text); }
+.ko-timeline [data-state="done"] .ko-dot { color:var(--c-accent); }
+.ko-timeline li[data-state="pending"] { opacity:.65; }
+.ko-timeline li small { display:block; margin:5px 0; }
+.ko-details { padding:4px; }
+.ko-details dl>div { display:flex; gap:10px; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--rule); }
+.ko-details dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+.ko-payment { font-size:12px; }
+.ko-note { overflow-wrap:anywhere; padding:12px; background:var(--wash); border-radius:15px; }
+.kc .ko-contact { display:flex; align-items:center; gap:10px; width:100%; padding:12px; border-radius:15px; background:var(--wash); text-align:left; }
+.ko-contact span { flex:1; }
+@media(prefers-reduced-motion:no-preference){.ko-body { animation:ko-enter 340ms cubic-bezier(.19,1,.22,1); } .ko-progress span{transition:background-color 300ms;} @keyframes ko-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}}

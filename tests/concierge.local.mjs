@@ -569,6 +569,23 @@ try {
   const {checkCatalog,checkPins}=await import("./catalog.local.mjs");
   await checkCatalog({browser,base,auth,db,api});
   await checkPins({browser,base,auth,api});
+  // Signed order reads never expose another customer's order.
+  const orderRequest=(await db.query("select id from kc_requests where uid=44 order by id desc limit 1")).rows[0].id;
+  const actor=(await db.query("select id from admin_users order by id limit 1")).rows[0].id;
+  await db.query("insert into kc_orders(request,stage,total,paid) values($1,0,8500000,4250000)",[orderRequest]);
+  await db.query("insert into kc_order_events(request,actor,stage,snapshot,delivery) values($1,$2,0,$3,'internal')",[orderRequest,actor,{paid:"4250000"}]);
+  const own=await api(auth(44),{op:"orders"});
+  assert.equal(own.status,200);
+  assert.match(own.headers.get("cache-control"),/no-store/);
+  const ownOrders=await own.json();
+  assert.equal(ownOrders.length,1);
+  assert.equal(ownOrders[0].request,orderRequest);
+  assert.equal(ownOrders[0].paid,"4250000");
+  assert.equal(ownOrders[0].events[0].paid,"4250000");
+  assert.deepEqual(await (await api(auth(45),{op:"orders"})).json(),[]);
+  assert.equal((await api("fake",{op:"orders"})).status,401);
+  console.log("PASS signed customer order ownership and payment snapshot");
+
 
 } finally {
   await browser.close();

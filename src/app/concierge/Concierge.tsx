@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { keyOf, type Model, type Filter } from "@/lib/concierge/catalog";
 import { Welcome } from "./Welcome";
 import { Steps } from "./Steps";
+import { Orders } from "./Orders";
 import { Icon } from "./Icon";
 import Image from "next/image";
 import Script from "next/script";
@@ -527,6 +528,7 @@ export default function Concierge() {
                     <Icon name="plus" />
                   </button>
                 )}
+                <Orders lang={l} call={call} contact={()=>{navigate(3);contactOpen(true);}} />
                 {data.requests.length ? (
                   data.requests.map((r) => card(r))
                 ) : (
