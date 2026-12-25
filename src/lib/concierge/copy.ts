@@ -109,7 +109,7 @@ export function copy(l: Lang) {
       ),
     ],
     status: t(
-      "Ariza qabul qilindi,Ko‘rib chiqilmoqda,Bog‘landik,Uchrashuv tasdiqlandi,Yakunlandi,Bekor qilindi|Заявка принята,На рассмотрении,Связались с вами,Встреча подтверждена,Завершена,Отменена|Request received,Under review,Contacted,Appointment confirmed,Completed,Cancelled",
+      "Yuborildi,Menejer qabul qildi,Bog‘landik,Uchrashuv tasdiqlandi,Yakunlandi,Bekor qilindi|Отправлена,Принята менеджером,Связались с вами,Встреча подтверждена,Завершена,Отменена|Sent,Accepted by manager,Contacted,Appointment confirmed,Completed,Cancelled",
     ).split(","),
     hello: t("Xush kelibsiz|Добро пожаловать|Welcome"),
     introTitle: t("Parda yoki jalyuzi?|Шторы или жалюзи?|Curtains or blinds?"),
@@ -195,7 +195,7 @@ export function copy(l: Lang) {
     retry: t("Qayta urinish|Повторить|Try again"),
     map: t("Yo‘lni ko‘rish|Построить маршрут|Get directions"),
     sent: t(
-      "Arizangiz qabul qilindi.|Ваша заявка принята.|Your request has been received.",
+      "Arizangiz yuborildi.|Ваша заявка отправлена.|Your request has been received.",
     ),
     invalid: t(
       "9 xonali raqamni yoki + bilan xalqaro raqamni kiriting.|Введите 9 цифр или международный номер с +.|Enter 9 local digits or an international number starting with +.",

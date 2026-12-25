@@ -10,7 +10,7 @@ import {
   show,
 } from "@/lib/concierge/privilege";
 import { reportCommand } from "@/lib/concierge/reports";
-import { callback, dispatch, privilegeAmount } from "@/lib/concierge/inbox";
+import { callback, dispatch, privilegeAmount, orderRefresh } from "@/lib/concierge/inbox";
 import { pool } from "@/db";
 import { equal, uuid } from "@/lib/concierge/security";
 import { copy, language, languages } from "@/lib/concierge/copy";
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     Number.isSafeInteger(update)
   ) {
     try {
-      if ((await privilegeAmount(m)) || (await reportCommand(m, update)))
+      if ((await orderRefresh(m)) || (await privilegeAmount(m)) || (await reportCommand(m, update)))
         return ok();
     } catch {
       console.warn("Report command deferred");

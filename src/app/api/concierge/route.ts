@@ -3,7 +3,7 @@ import { keyOf, type Model } from "@/lib/concierge/catalog";
 import { getPublishedCurtainGallery } from "@/lib/data";
 import { collection, scenes } from "@/lib/concierge/collection";
 import { pass } from "@/lib/concierge/pass";
-import { customerOrders } from "@/lib/concierge/orders";
+import { customerOrders, ordersReady } from "@/lib/concierge/orders";
 import { dispatch } from "@/lib/concierge/inbox";
 import { pool } from "@/db";
 import { getSettings } from "@/lib/data";
@@ -24,14 +24,33 @@ export async function POST(req: Request) {
     value = (k: string) => String(f.get(k) || "").trim(),
     op = value("op");
   const lang = value("lang") ? language(value("lang")) : null;
+  const privateHeaders = { "Cache-Control": "private,no-store" };
+  async function requestList() {
+    const ready = await ordersReady();
+    return (await pool.query(
+      `select r.id,r.service,r.created,r.status,r.reply,r.appointment,l.product,
+        ${ready ? "o.stage" : "null::int"} as order_stage
+       from kc_requests r left join kc_links l on l.id=r.link
+       ${ready ? "left join kc_orders o on o.request=r.id" : ""}
+       where r.uid=$1 order by r.id desc`, [uid],
+    )).rows;
+  }
+  // Passive refreshes never change customer data or log new sessions.
+  if (op === "requests")
+    return Response.json(await requestList(), { headers: privateHeaders });
+  if (op === "orders") {
+    try {
+      return Response.json(await customerOrders(String(uid)), { headers: privateHeaders });
+    } catch {
+      return fail(503);
+    }
+  }
   const customer = (
     await pool.query(
       "insert into kc_customers(uid,lang) values($1,coalesce($2,'uz')) on conflict(uid) do update set lang=coalesce($2,kc_customers.lang) returning lang,name,phone",
       [uid, lang],
     )
   ).rows[0];
-  const privateHeaders = { "Cache-Control": "private,no-store" };
-  if (op === "orders") return Response.json(await customerOrders(String(uid)), { headers: privateHeaders });
   if (op === "pass")
     return Response.json(await pass(uid, customer.lang), {
       headers: privateHeaders,
@@ -185,12 +204,7 @@ export async function POST(req: Request) {
     if (result.history) await notify(result.history).catch(() => false);
     return Response.json({ id: result.id });
   }
-  const requests = (
-    await pool.query(
-      "select r.id,r.service,r.created,r.status,r.reply,r.appointment,l.product from kc_requests r left join kc_links l on l.id=r.link where r.uid=$1 order by r.id desc",
-      [uid],
-    )
-  ).rows;
+  const requests = await requestList();
   const { phone, phoneHref, address, workingHours, mapsHref, telegramUrl } =
     await getSettings(customer.lang);
   return Response.json(

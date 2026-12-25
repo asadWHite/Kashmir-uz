@@ -46,6 +46,10 @@ export async function update(f: FormData) {
       )
     ).rows[0];
     if (!old) return null;
+    if ((status === 5 || status === 4) && old.status !== status && await ordersReady(c)) {
+      const order = (await c.query("select stage from kc_orders where request=$1", [id])).rows[0];
+      if (order && (order.stage < 5 || (order.stage === 5 && status === 5))) return null;
+    }
     const visible =
       old.status !== status ||
       !!reply ||
@@ -143,9 +147,11 @@ export async function updateOrder(f:FormData) {
       [id,stage,total,paid,installation,note]);
     const h=(await c.query("insert into kc_order_events(request,actor,stage,snapshot,delivery) values($1,$2,$3,$4,$5) returning id",
       [id,actor,stage,snapshot,!old||old.stage!==stage?"pending":"internal"])).rows[0].id;
+    await c.query("update manager_inbox set version=version+1,delivery='pending',due=now(),attempts=0 where request_id=$1",[id]);
     return !old||old.stage!==stage?h:0;
   });
   if(result===null)redirect("/admin/concierge?error=order");
+  dispatch("request",id);
   if(result)await notifyOrder(result).catch(()=>false);
   revalidatePath("/admin/concierge");
 }
