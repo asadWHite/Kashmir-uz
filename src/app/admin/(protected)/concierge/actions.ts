@@ -46,6 +46,10 @@ export async function update(f: FormData) {
       )
     ).rows[0];
     if (!old) return null;
+    if ((status === 5 || status === 4) && old.status !== status && await ordersReady(c)) {
+      const order = (await c.query("select stage from kc_orders where request=$1", [id])).rows[0];
+      if (order && (order.stage < 5 || (order.stage === 5 && status === 5))) return null;
+    }
     const visible =
       old.status !== status ||
       !!reply ||

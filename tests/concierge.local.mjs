@@ -179,7 +179,8 @@ try {
   await page.screenshot({ path: "/tmp/home.png" });
   await page.locator(".kc header button").click();
   await page.getByRole("button", { name: "English", exact: true }).click();
-  await page.getByText("Request", { exact: true }).click();
+  await page.locator(".kc nav button").nth(2).click();
+  await page.locator(".kc-wrap > .kc-action").click();
   assert.equal(await page.locator(".kc-flow input[name=service]").inputValue(),"0");
   assert.ok((await page.locator('.kf-review').innerText()).includes('+998'));
   assert.equal(await page.locator('.kc-flow [name=notes]').isVisible(),false);
@@ -412,7 +413,10 @@ try {
   for (const n of [0, 1, 2, 3]) {
     await page.locator(".kc nav button").nth(n).click();
     await page.waitForTimeout(300);
-    if(n===2)await page.locator("dialog[open] .kc-close").click();
+    if(n===2){
+      await page.locator(".ko-switch").waitFor();
+      assert.equal(await page.locator("dialog[open]").count(),0);
+    }
     if(n===3){await page.locator(".kp-front").click();await page.waitForTimeout(350);await page.screenshot({path:"/tmp/small.png"})}
     assert.ok(
       await page.evaluate(() => document.body.scrollWidth <= innerWidth),
@@ -574,10 +578,14 @@ try {
   const actor=(await db.query("select id from admin_users order by id limit 1")).rows[0].id;
   await db.query("insert into kc_orders(request,stage,total,paid) values($1,0,8500000,4250000)",[orderRequest]);
   await db.query("insert into kc_order_events(request,actor,stage,snapshot,delivery) values($1,$2,0,$3,'internal')",[orderRequest,actor,{paid:"4250000"}]);
-  const own=await api(auth(44),{op:"orders"});
-  assert.equal(own.status,200);
-  assert.match(own.headers.get("cache-control"),/no-store/);
-  const ownOrders=await own.json();
+  const list=await api(auth(44),{op:"requests"});
+  assert.match(list.headers.get("cache-control"),/no-store/);
+  assert.equal((await list.json()).find(r=>r.id===orderRequest).order_stage,0);
+  assert.ok(!(await (await api(auth(45),{op:"requests"})).json()).some(r=>r.id===orderRequest));
+  const ownOrderResponse=await api(auth(44),{op:"orders"});
+  assert.equal(ownOrderResponse.status,200);
+  assert.match(ownOrderResponse.headers.get("cache-control"),/no-store/);
+  const ownOrders=await ownOrderResponse.json();
   assert.equal(ownOrders.length,1);
   assert.equal(ownOrders[0].request,orderRequest);
   assert.equal(ownOrders[0].paid,"4250000");

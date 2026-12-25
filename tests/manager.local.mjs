@@ -16,7 +16,7 @@ const trace = () =>
 const lastKeyboard = (r) =>
   trace().findLast((x) =>
     String(x.payload.chat_id) === "-12345" &&
-    x.payload.text?.includes("#" + String(r.id).padStart(4, "0")) &&
+    x.payload.text?.includes("#" + String(r.request_id ?? r.id).padStart(4, "0")) &&
     x.payload.reply_markup?.inline_keyboard
   ).payload.reply_markup.inline_keyboard.flat();
 const post = async (path, body) => {
@@ -149,18 +149,33 @@ try {
   await cb(direct, 88, "accept");
   const assigned=await wait("source='bot' and status='IN_PROGRESS' and delivery='sent'");
   assert.ok(lastKeyboard(assigned).some(b=>b.callback_data?.endsWith(":ordercreate")));
+  const acceptedCard = trace().findLast(x => x.method === "editMessageText" &&
+    Number(x.payload.message_id) === Number(assigned.message_id)).payload;
+  assert.ok(acceptedCard.text.includes("#" + String(assigned.request_id).padStart(4, "0")));
+  assert.doesNotMatch(acceptedCard.text, /\n{3,}|\nfalse\n/);
   await cb(assigned,77,"ordercreate");
   assert.equal((await query("select count(*)::int n from kc_orders where request="+assigned.request_id))[0].n,0);
   await Promise.all([cb(assigned,88,"ordercreate"),cb(assigned,88,"ordercreate")]);
   const created=await wait("id="+assigned.id+" and version>"+assigned.version+" and delivery='sent'");
   assert.equal((await query("select stage from kc_orders where request="+assigned.request_id))[0].stage,0);
+  assert.ok(lastKeyboard(created).some(b => b.text.includes("O‘lchov olindi")));
+  assert.ok(!lastKeyboard(created).some(b => /:(cancel|finish)$/.test(b.callback_data)));
+  await cb(created,88,"cancel");
+  await cb(created,88,"finish");
   await cb(assigned,88,"ordernext");
   assert.equal((await query("select stage from kc_orders where request="+assigned.request_id))[0].stage,0);
   await cb(created,88,"ordernext");
   await wait("id="+assigned.id+" and version>"+created.version+" and delivery='sent'");
   assert.equal((await query("select stage from kc_orders where request="+assigned.request_id))[0].stage,1);
   assert.equal((await query("select count(*)::int n from kc_order_events where request="+assigned.request_id+" and manager_uid=88"))[0].n,2);
-  console.log("PASS group order creation, assigned manager, duplicate/stale callback and stage progression");
+  await bot({update_id: 304, message: {
+    chat: {id: -12345, type:"supergroup"}, from:{id:88},
+    text:"/order", reply_to_message:{message_id:Number(created.message_id)}
+  }});
+  const refreshed=await wait("id="+assigned.id+" and version="+(created.version+2)+" and delivery='sent'");
+  assert.equal(refreshed.message_id,assigned.message_id);
+  assert.ok(lastKeyboard(refreshed).some(b => b.text.includes("Material tayyor")));
+  console.log("PASS group order creation, assigned manager, duplicate/stale callback, refresh and stage progression");
   assert.equal(
     (await query("select status from kc_requests where uid=333"))[0].status,
     1,

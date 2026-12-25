@@ -160,14 +160,12 @@ function payload(r: Row) {
     r.gift
       ? "<b>KASHMIR PRIVILEGE</b> · KASHMIR DECOR"
       : "🔔 <b>KASHMIR DECOR</b>",
-    "",
-    "<b>" +
+    "\n<b>" +
       (r.status === "NEW" ? "Yangi ariza" : "Ariza") +
-      " #" +
-      String(r.id).padStart(4, "0") +
+      (r.request_id ? " #" : " · WEB #") +
+      String(r.request_id ?? r.id).padStart(4, "0") +
       "</b>",
-    "",
-    "👤 Mijoz: " + esc(r.customer),
+    "\n👤 Mijoz: " + esc(r.customer),
     r.phone && "📞 Telefon: " + esc(r.phone),
     r.telegram && "Telegram: " + esc(r.telegram),
     "🪟 Xizmat: " + (copy("uz").services[r.service] || "Maslahat"),
@@ -179,8 +177,7 @@ function payload(r: Row) {
     r.details?.day &&
       "Qulay vaqt: " +
         esc(r.details.day) +
-        " · " +
-        esc(r.details.time?.slice(0, 80)),
+        (r.details.time ? " · " + esc(r.details.time.slice(0, 80)) : ""),
     r.details?.size && "O‘lcham: " + esc(r.details.size.slice(0, 80)),
     r.product && "Model: " + esc(r.product),
     r.interest && "Uslub: " + esc(r.interest),
@@ -216,15 +213,14 @@ function payload(r: Row) {
     "🌐 Til: " +
       (r.lang === "uz" ? "O‘zbekcha" : r.lang === "ru" ? "Русский" : "English"),
     "🕐 Vaqt: " + time(r.created_at),
-    "",
-    "Holati: " + status[r.status],
+    "\nAriza holati: " + status[r.status],
     r.order && "KASHMIR ORDER · KD-" + String(r.request_id).padStart(5,"0"),
     r.order && "Buyurtma bosqichi: " + orderLabels[r.order.stage],
     r.manager_name && "Mas’ul: " + esc(r.manager_name),
     r.accepted_at && "Qabul qilindi: " + time(r.accepted_at),
     r.completed_at && "Yopildi: " + time(r.completed_at),
   ]
-    .filter((x) => x != null)
+    .filter(Boolean)
     .join("\n");
   const btn = (text: string, action: string) => ({
     text,
@@ -239,26 +235,34 @@ function payload(r: Row) {
   const rows = [];
   const contacts = contactButtons(r);
   if (contacts.length) rows.push(contacts);
-  if (r.status === "NEW")
-    rows.push([
-      btn("✅ Qabul qilish", "accept"),
-      btn("❌ Bekor qilish", "cancel"),
-    ]);
-  if (r.status === "IN_PROGRESS")
-    rows.push([
-      btn("✔️ Yakunlash", "finish"),
-      btn("❌ Bekor qilish", "cancel"),
-    ]);
+  if (r.status === "NEW") {
+    const controls = [btn("✅ Qabul qilish", "accept")];
+    if (!r.order || r.order.stage === 6)
+      controls.push(btn("❌ Bekor qilish", "cancel"));
+    rows.push(controls);
+  }
+  // Keep the order action above the separate request/commission controls.
+  if (r.orderEnabled && r.request_id &&
+      (r.status === "IN_PROGRESS" || r.status === "COMPLETED")) {
+    if (!r.order) rows.push([btn("Buyurtmani tasdiqlash", "ordercreate")]);
+    else if (r.order.stage < 5)
+      rows.push([btn("✓ " + orderLabels[r.order.stage + 1], "ordernext")]);
+  }
+  if (r.status === "IN_PROGRESS") {
+    if (!r.order || r.order.stage === 6)
+      rows.push([
+        btn(r.request_id ? "Arizani yopish" : "✔️ Yakunlash", "finish"),
+        btn("❌ Bekor qilish", "cancel"),
+      ]);
+    else if (r.order.stage === 5)
+      rows.push([btn("Arizani yopish", "finish")]);
+  }
   if (
     r.gift === "pending" &&
     r.status === "COMPLETED" &&
     (!r.commission || r.revenue_uzs)
   )
     rows.push([btn("To‘langan buyurtmani tasdiqlash", "sale")]);
-  if (r.orderEnabled && r.request_id && ["IN_PROGRESS","COMPLETED"].includes(r.status)) {
-    if (!r.order) rows.push([btn("Buyurtmani tasdiqlash", "ordercreate")]);
-    else if (r.order.stage < 5) rows.push([btn("✓ " + orderLabels[r.order.stage + 1], "ordernext")]);
-  }
   if (r.gift === "approved")
     rows.push([
       btn(r.commission ? "Mukofot to‘landi" : "Sovg‘a topshirildi", "gift"),
@@ -310,7 +314,7 @@ export async function deliver(kind: Kind = "inbox", id?: number) {
       r.orderEnabled=true;
       r.order=(await pool.query("select stage,version from kc_orders where request=$1",[r.request_id])).rows[0];
     }
-    if (r.chat_id && r.chat_id !== group()) throw Error("Group mismatch");
+    if (r.chat_id && String(r.chat_id) !== group()) throw Error("Group mismatch");
     await privateGroup();
     const result = await telegram(
       r.message_id ? "editMessageText" : "sendMessage",
@@ -405,7 +409,10 @@ export async function callback(q: Callback) {
     return answer("Yangilandi. Aloqa tugmasini qayta bosing.", false);
   }
   const orderAction = action === "ordercreate" || action === "ordernext";
-  if (orderAction && !(await managerOrdersReady())) return answer("Buyurtma tizimi hozircha mavjud emas.");
+  const closing = action === "finish" || action === "cancel";
+  const checkOrder = row.request_id && (orderAction || closing) && await managerOrdersReady();
+  if (orderAction && !checkOrder)
+    return answer("Buyurtma tizimi hozircha mavjud emas.");
   const result = await transaction(async (c):Promise<{history:number;orderEvent?:number}|null> => {
     const table = row.request_id
       ? "kc_requests"
@@ -420,6 +427,11 @@ export async function callback(q: Callback) {
         [key, version, msg.message_id, group()],
       )
     ).rows[0];
+    if (checkOrder && closing) {
+      const order = (await c.query("select stage from kc_orders where request=$1 for update", [id])).rows[0];
+      if (order && (order.stage < 5 || (order.stage === 5 && action === "cancel")))
+        return null;
+    }
     if (orderAction) {
       if (!current || !current.request_id || !["IN_PROGRESS","COMPLETED"].includes(current.status) ||
           (current.manager_id && String(current.manager_id)!==uid)) return null;
@@ -472,7 +484,7 @@ export async function callback(q: Callback) {
     if (
       !current ||
       !["NEW", "IN_PROGRESS"].includes(current.status) ||
-      (current.manager_id && current.manager_id !== uid) ||
+      (current.manager_id && String(current.manager_id) !== uid) ||
       (action === "accept" && current.status !== "NEW") ||
       (action === "finish" && current.status !== "IN_PROGRESS")
     )
@@ -515,8 +527,9 @@ export async function callback(q: Callback) {
       after(async () => {
         await deliverGift().catch(() => console.warn("Gift notice deferred"));
       });
-    if (result.orderEvent)
-      after(async () => { await notifyOrder(result.orderEvent!).catch(() => false); });
+    const event = result.orderEvent;
+    if (event)
+      after(async () => { await notifyOrder(event).catch(() => false); });
     if (result.history)
       after(async () => {
         await notify(result.history).catch(() => false);

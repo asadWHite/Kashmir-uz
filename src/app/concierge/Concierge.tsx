@@ -29,6 +29,7 @@ type Item = {
   id: number;
   service: number;
   status: number;
+  order_stage: number | null;
   created: string;
   product?: Product;
   appointment?: string;
@@ -65,7 +66,7 @@ async function call(op: string, f = new FormData()) {
     headers: { "x-telegram-init": telegram()?.initData || "" },
     body: f,
     signal:
-      op === "launch" && typeof AbortSignal.timeout === "function"
+      ["launch", "orders", "requests"].includes(op) && typeof AbortSignal.timeout === "function"
         ? AbortSignal.timeout(15000)
         : undefined,
   });
@@ -78,6 +79,7 @@ export default function Concierge() {
     [intro, showIntro] = useState(false),
     [tab, go] = useState(0),
     [orderView, setOrderView] = useState(false),
+    [focusOrder, setFocusOrder] = useState(0),
     [orderRefresh, refreshOrders] = useState(0),
     [contact, contactOpen] = useState(false),
     [filter, change] = useState<Filter>("curtains"),
@@ -99,6 +101,30 @@ export default function Concierge() {
     if (service >= 0 && dialog.current && !dialog.current.open)
       dialog.current.showModal();
   }, [service]);
+  const watching = !!data && tab === 2 && !orderView && !busy && service < 0;
+  useEffect(() => {
+    if (!watching) return;
+    let gone = false, pending = false;
+    async function refresh() {
+      if (gone || pending || document.hidden) return;
+      pending = true;
+      try {
+        const requests: Item[] = await call("requests");
+        if (!gone) set(prev => prev ? { ...prev, requests } : prev);
+      } catch {
+        // Keep the last successful list until a retry or manual refresh.
+      } finally {
+        pending = false;
+      }
+    }
+    const timer = window.setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      gone = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [watching]);
   function problem(e: unknown, sending = false) {
     fail(
       String(e).match(/401|403/) ? t.login : sending ? t.sendError : t.error,
@@ -127,7 +153,11 @@ export default function Concierge() {
         if (target === "pass" || target === "contact") {
           contactOpen(target === "contact");
           go(3);
-        } else if (target === "requests") { setOrderView(params.get("view") === "orders"); go(2); }
+        } else if (target === "requests") {
+          setOrderView(params.get("view") === "orders");
+          setFocusOrder(Number(params.get("request")) || 0);
+          go(2);
+        }
         else if (params.get("compose") === "1") open(d.context?.service ?? 0);
         else if (!d.context && !d.requests.length && !params.has("link")) {
           // Only a direct home visit counts. Never interrupt a deep link.
@@ -170,6 +200,11 @@ export default function Concierge() {
     change(f);
     navigate(1);
   }
+  function viewOrders(id = 0) {
+    setFocusOrder(id);
+    setOrderView(true);
+    document.querySelector(".kc-screen")?.scrollTo(0, 0);
+  }
   function history() {
     setOrderView(false);
     navigate(2);
@@ -205,6 +240,7 @@ export default function Concierge() {
     s = data?.salon;
   const selected = product?.name;
   const active = data?.requests.find((r) => r.status < 4);
+  const justSent = sent > 0 && data?.requests.some(r => r.id === sent && r.status === 0 && r.order_stage == null);
   const person = data?.customer.name || data?.first || "";
   const navIcons = ["home", "collection", "requests", "person"] as const;
   function navigate(i: number) {
@@ -292,7 +328,13 @@ export default function Concierge() {
               .join(" + ")}
           </p>
         )}
-        {!(sent && String(sent) === String(r.id) && r.status === 0) && (
+        {r.order_stage != null ? (
+          <button type="button" className="ko-link" onClick={() => viewOrders(r.id)}>
+            <Icon name="folds" />
+            <span>{ot.stages[r.order_stage]} · KD-{String(r.id).padStart(5, "0")}</span>
+            <Icon name="next" />
+          </button>
+        ) : !(justSent && sent === r.id) && (
           <span className="kc-status">{t.status[r.status]}</span>
         )}
         {r.appointment && (
@@ -461,7 +503,7 @@ export default function Concierge() {
                 {active && (
                   <button className="kc-live" onClick={history}>
                     <Icon name="requests" />№ {active.id} ·{" "}
-                    {t.status[active.status]}
+                    {active.order_stage == null ? t.status[active.status] : ot.stages[active.order_stage]}
                     <Icon name="next" />
                   </button>
                 )}
@@ -513,11 +555,11 @@ export default function Concierge() {
                   </button>
                 </div>
                 <div className="ko-switch" role="group" aria-label={ot.sections}>
-                  <button type="button" aria-pressed={!orderView} onClick={()=>setOrderView(false)}><Icon name="requests"/>{ot.requestsTab}</button>
-                  <button type="button" aria-pressed={orderView} onClick={()=>setOrderView(true)}><Icon name="folds"/>{ot.ordersTab}</button>
+                  <button type="button" aria-pressed={!orderView} onClick={() => { if (orderView) history(); }}><Icon name="requests"/>{ot.requestsTab}</button>
+                  <button type="button" aria-pressed={orderView} onClick={() => { if (!orderView) viewOrders(); }}><Icon name="folds"/>{ot.ordersTab}</button>
                 </div>
-                {orderView ? <Orders key={orderRefresh} lang={l} call={call} contact={()=>{navigate(3);contactOpen(true);}} showRequests={()=>setOrderView(false)} /> : <>
-                {sent > 0 && (
+                {orderView ? <Orders key={orderRefresh} focusOrder={focusOrder} lang={l} call={call} contact={()=>{navigate(3);contactOpen(true);}} showRequests={history} /> : <>
+                {justSent && (
                   <div role="status" className="kc-confirm">
                     <Icon name="check" />
                     <div>
@@ -532,7 +574,7 @@ export default function Concierge() {
                     </div>
                   </div>
                 )}
-                {data.requests.length > 0 && !sent && (
+                {data.requests.length > 0 && !justSent && (
                   <button className="kc-action" onClick={() => open(0)}>
                     {t.newRequest}
                     <Icon name="plus" />
@@ -589,13 +631,19 @@ export default function Concierge() {
                   onClick={() => {
                     if (i === 1) browse("curtains");
                     else if (i === 2) {
-                      navigate(2);
-                      open(0);
+                      if (tab === 2 && orderView) refreshOrders(n => n + 1);
+                      else if (data.requests.length || tab === 2) history();
+                      else {
+                        navigate(2);
+                        open(0);
+                      }
                     } else navigate(i);
                   }}
                 >
                   <Icon name={navIcons[i]} />
-                  {label}
+                  {i === 2 && (data.requests.length || tab === 2)
+                    ? (tab === 2 && orderView ? ot.ordersTab : ot.requestsTab)
+                    : label}
                 </button>
               ))}
             </nav>

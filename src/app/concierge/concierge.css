@@ -1832,3 +1832,20 @@ main.ki-editor .ki-art {
 .ko-empty h2,.ko-empty p { margin:0; }
 .ko-empty .kc-action { width:100%; margin-top:8px; }
 @media(prefers-reduced-motion:no-preference){.ko-empty,.ko-orders .ko-card { animation:ko-enter 340ms cubic-bezier(.19,1,.22,1); }.ko-switch button { transition:background-color 220ms,color 220ms; }}
+
+.kc .ko-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  min-height: 44px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: var(--wash);
+  font-size: 13px;
+  text-align: left;
+}
+.ko-link span { flex: 1; }
+.ko-link svg { flex: none; width: 18px; }
+.ko-status > div, .ko-details dd, .ko-contact span { min-width: 0; overflow-wrap: anywhere; }
