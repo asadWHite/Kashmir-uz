@@ -3,7 +3,7 @@ import type { Lang } from "@/lib/concierge/copy";
 import { orderCopy, type Order } from "@/lib/concierge/order-copy";
 import { Icon } from "./Icon";
 import { selectionFeedback } from "./Appearance";
-export function Orders({lang,call,contact}:{lang:Lang;call:(op:string)=>Promise<unknown>;contact:()=>void}) {
+export function Orders({lang,call,contact,showRequests}:{lang:Lang;call:(op:string)=>Promise<unknown>;contact:()=>void;showRequests:()=>void}) {
   const [orders,setOrders]=useState<Order[]>();
   const [error,setError]=useState(false);
   const t=orderCopy(lang);
@@ -21,9 +21,10 @@ export function Orders({lang,call,contact}:{lang:Lang;call:(op:string)=>Promise<
     document.addEventListener("visibilitychange",refresh);
     return()=>{gone=true;window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
   },[call,lang]);
-  if(!orders?.length&&!error)return null;
-  return <section className="ko-orders"><h2>{t.title}</h2>
+  return <section className="ko-orders" aria-label={t.title}>
     {error&&<p role="status">{t.stale}</p>}
+    {!orders&&!error&&<div className="kc-skeleton" aria-busy="true" role="status" aria-label={t.loading}/>}
+    {orders?.length===0&&!error&&<div className="ko-empty"><span className="ko-empty-icon"><Icon name="folds"/></span><small>KASHMIR / ORDER</small><h2>{t.emptyTitle}</h2><p>{t.emptyText}</p><button type="button" className="kc-action" onClick={showRequests}>{t.requestsTab}<Icon name="arrow"/></button></div>}
     {orders?.map(order=><OrderCard key={order.request} order={order} lang={lang} contact={contact}/>)}
   </section>;
 }

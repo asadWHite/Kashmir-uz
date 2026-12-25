@@ -585,6 +585,14 @@ try {
   assert.deepEqual(await (await api(auth(45),{op:"orders"})).json(),[]);
   assert.equal((await api("fake",{op:"orders"})).status,401);
   console.log("PASS signed customer order ownership and payment snapshot");
+  await p.goto(base + "/concierge?tab=requests&view=orders");
+  await p.locator(".ko-empty").waitFor();
+  assert.equal(await p.locator(".ko-switch button").nth(1).getAttribute("aria-pressed"),"true");
+  await p.locator(".ko-empty button").click();
+  await p.locator(".kc-card").first().waitFor();
+  await p.locator(".ko-switch button").nth(1).click();
+  await p.locator(".ko-empty").waitFor();
+  console.log("PASS persistent orders switch and empty state");
 
 
 } finally {
