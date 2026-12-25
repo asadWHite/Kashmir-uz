@@ -5,6 +5,7 @@ import { keyOf, type Model, type Filter } from "@/lib/concierge/catalog";
 import { Welcome } from "./Welcome";
 import { Steps } from "./Steps";
 import { Orders } from "./Orders";
+import { orderCopy } from "@/lib/concierge/order-copy";
 import { Icon } from "./Icon";
 import Image from "next/image";
 import Script from "next/script";
@@ -76,6 +77,8 @@ export default function Concierge() {
     [introRun, restart] = useState(0),
     [intro, showIntro] = useState(false),
     [tab, go] = useState(0),
+    [orderView, setOrderView] = useState(false),
+    [orderRefresh, refreshOrders] = useState(0),
     [contact, contactOpen] = useState(false),
     [filter, change] = useState<Filter>("curtains"),
     [model, pick] = useState<Model>(),
@@ -91,7 +94,7 @@ export default function Concierge() {
     settingsSheet = useRef<HTMLDialogElement>(null);
 
   const l = data?.customer.lang || "uz",
-    t = copy(l);
+    t = copy(l), ot = orderCopy(l);
   useEffect(() => {
     if (service >= 0 && dialog.current && !dialog.current.open)
       dialog.current.showModal();
@@ -124,7 +127,7 @@ export default function Concierge() {
         if (target === "pass" || target === "contact") {
           contactOpen(target === "contact");
           go(3);
-        } else if (target === "requests") go(2);
+        } else if (target === "requests") { setOrderView(params.get("view") === "orders"); go(2); }
         else if (params.get("compose") === "1") open(d.context?.service ?? 0);
         else if (!d.context && !d.requests.length && !params.has("link")) {
           // Only a direct home visit counts. Never interrupt a deep link.
@@ -168,6 +171,7 @@ export default function Concierge() {
     navigate(1);
   }
   function history() {
+    setOrderView(false);
     navigate(2);
     void load();
   }
@@ -186,6 +190,7 @@ export default function Concierge() {
       choose(-1);
 
       dialog.current?.close();
+      setOrderView(false);
       navigate(2);
       await load();
     } catch (e) {
@@ -498,15 +503,20 @@ export default function Concierge() {
             {tab === 2 && (
               <div className="kc-wrap">
                 <div className="kc-between">
-                  <h1>{t.history}</h1>
+                  <h1>{orderView ? ot.title : t.history}</h1>
                   <button
                     disabled={busy}
                     aria-label={t.refresh}
-                    onClick={() => load()}
+                    onClick={() => orderView ? refreshOrders(n=>n+1) : load()}
                   >
                     <Icon name="refresh" />
                   </button>
                 </div>
+                <div className="ko-switch" role="group" aria-label={ot.sections}>
+                  <button type="button" aria-pressed={!orderView} onClick={()=>setOrderView(false)}><Icon name="requests"/>{ot.requestsTab}</button>
+                  <button type="button" aria-pressed={orderView} onClick={()=>setOrderView(true)}><Icon name="folds"/>{ot.ordersTab}</button>
+                </div>
+                {orderView ? <Orders key={orderRefresh} lang={l} call={call} contact={()=>{navigate(3);contactOpen(true);}} showRequests={()=>setOrderView(false)} /> : <>
                 {sent > 0 && (
                   <div role="status" className="kc-confirm">
                     <Icon name="check" />
@@ -528,7 +538,6 @@ export default function Concierge() {
                     <Icon name="plus" />
                   </button>
                 )}
-                <Orders lang={l} call={call} contact={()=>{navigate(3);contactOpen(true);}} />
                 {data.requests.length ? (
                   data.requests.map((r) => card(r))
                 ) : (
@@ -542,6 +551,7 @@ export default function Concierge() {
                     </button>
                   </div>
                 )}
+                </>}
               </div>
             )}
             {tab === 3 && (

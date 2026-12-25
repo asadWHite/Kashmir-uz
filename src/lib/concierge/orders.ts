@@ -23,7 +23,7 @@ export async function notifyOrder(id:number) {
   let ok:boolean;
   try {
     ok=await send(String(h.uid),t.notice+" · KD-"+String(h.request).padStart(5,"0")+"\n\n"+t.stages[h.stage],
-      link?{inline_keyboard:[[{text:t.follow,web_app:{url:link+"/concierge?tab=requests"}}]]}:undefined);
+      link?{inline_keyboard:[[{text:t.follow,web_app:{url:link+"/concierge?tab=requests&view=orders"}}]]}:undefined);
   } catch { return false; }
   await pool.query("update kc_order_events set delivery=$2 where id=$1",[id,ok?"sent":"failed"]);
   return ok;

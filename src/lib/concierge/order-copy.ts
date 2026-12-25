@@ -3,6 +3,12 @@ export function orderCopy(lang: Lang) {
   const t=(uz:string,ru:string,en:string)=>lang==="ru"?ru:lang==="en"?en:uz;
   return {
     title:t("Buyurtmalarim","Мои заказы","My orders"),
+    sections:t("Arizalar va buyurtmalar","Заявки и заказы","Requests and orders"),
+    requestsTab:t("Arizalar","Заявки","Requests"),
+    ordersTab:t("Buyurtmalar","Заказы","Orders"),
+    loading:t("Buyurtmalar yuklanmoqda","Загрузка заказов","Loading orders"),
+    emptyTitle:t("Hozircha buyurtmalar yo‘q","Пока нет заказов","No orders yet"),
+    emptyText:t("Menejer buyurtmangizni tasdiqlagach, bu yerda tayyorlanish bosqichlari, to‘lovlar va o‘rnatish vaqti ko‘rinadi.","После подтверждения заказа менеджером здесь появятся этапы изготовления, оплата и дата монтажа.","Once your specialist confirms an order, its production stages, payment and installation date will appear here."),
     tracking:t("Jarayon","Этапы","Tracking"),
     details:t("Tafsilotlar","Детали","Details"),
     current:t("Joriy bosqich","Текущий этап","Current stage"),
