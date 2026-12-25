@@ -602,6 +602,28 @@ try {
   await p.locator(".ko-empty").waitFor();
   console.log("PASS persistent orders switch and empty state");
 
+  await p.unroute("https://telegram.org/**");
+  await p.route("https://telegram.org/**", r => r.fulfill({
+    contentType:"application/javascript",
+    body:"window.Telegram={WebApp:{initData:"+JSON.stringify(auth(44))+",ready(){},expand(){}}}"
+  }));
+  await p.setViewportSize({width:390,height:716});
+  await p.goto(base + "/concierge?tab=requests&view=orders");
+  await p.locator(".ko-card").waitFor();
+  assert.equal(await p.locator(".ko-timeline li").count(),6);
+  assert.equal(await p.locator(".ko-next").count(),1);
+  const swatches = new Set();
+  for (const theme of ["porcelain","cashmere","espresso","obsidian"]) {
+    await p.locator(".kc header button").click();
+    await p.locator('.ka-grid [data-kc="'+theme+'"]').click();
+    await p.locator(".kc-settings .kc-close").click();
+    swatches.add(await p.locator(".ko-hero").evaluate(el=>getComputedStyle(el,"::before").backgroundPosition));
+  }
+  assert.equal(swatches.size,4);
+  await p.locator(".ko-toggle").click();
+  assert.match(await p.locator(".ko-details").innerText(),/UZS/);
+  console.log("PASS themed order summary, next step and payment details");
+
 
 } finally {
   await browser.close();

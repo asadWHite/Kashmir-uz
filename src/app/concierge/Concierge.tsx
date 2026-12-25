@@ -543,7 +543,7 @@ export default function Concierge() {
               </div>
             )}
             {tab === 2 && (
-              <div className="kc-wrap">
+              <div className={orderView ? "kc-wrap ko-view" : "kc-wrap"}>
                 <div className="kc-between">
                   <h1>{orderView ? ot.title : t.history}</h1>
                   <button

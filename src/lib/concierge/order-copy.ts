@@ -10,7 +10,27 @@ export function orderCopy(lang: Lang) {
     emptyTitle:t("Hozircha buyurtmalar yo‘q","Пока нет заказов","No orders yet"),
     emptyText:t("Menejer buyurtmangizni tasdiqlagach, bu yerda tayyorlanish bosqichlari, to‘lovlar va o‘rnatish vaqti ko‘rinadi.","После подтверждения заказа менеджером здесь появятся этапы изготовления, оплата и дата монтажа.","Once your specialist confirms an order, its production stages, payment and installation date will appear here."),
     tracking:t("Jarayon","Этапы","Tracking"),
-    details:t("Tafsilotlar","Детали","Details"),
+    details:t("Buyurtma tafsilotlari","Детали заказа","Order details"),
+    order:t("Buyurtma","Заказ","Order"),
+    next:t("Keyingi bosqich","Следующий этап","Next step"),
+    headlines:[
+      t("Buyurtma tasdiqlandi","Заказ подтверждён","Order confirmed"),
+      t("O‘lchov olindi","Замеры выполнены","Measurements taken"),
+      t("Mato tayyor","Материалы готовы","Materials ready"),
+      t("Tikilmoqda","Заказ в пошиве","In production"),
+      t("O‘rnatishga tayyor","Готов к монтажу","Ready to install"),
+      t("Buyurtma yakunlandi","Заказ завершён","Order completed"),
+      t("Buyurtma bekor qilindi","Заказ отменён","Order cancelled")
+    ],
+    steps:[
+      t("Buyurtmani tasdiqlash","Подтверждение заказа","Order confirmation"),
+      t("O‘lchov","Замер","Measurement"),
+      t("Material tayyorlash","Подготовка материалов","Material preparation"),
+      t("Tikish","Пошив","Production"),
+      t("O‘rnatishga tayyorlik","Готовность к монтажу","Ready for installation"),
+      t("Buyurtmani yakunlash","Завершение заказа","Order completion"),
+      t("Bekor qilindi","Отмена заказа","Cancellation")
+    ],
     current:t("Joriy bosqich","Текущий этап","Current stage"),
     done:t("Yakunlandi","Выполнено","Completed"),
     waiting:t("Kutilmoqda","Ожидается","Pending"),
