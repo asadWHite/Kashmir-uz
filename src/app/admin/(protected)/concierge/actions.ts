@@ -143,9 +143,11 @@ export async function updateOrder(f:FormData) {
       [id,stage,total,paid,installation,note]);
     const h=(await c.query("insert into kc_order_events(request,actor,stage,snapshot,delivery) values($1,$2,$3,$4,$5) returning id",
       [id,actor,stage,snapshot,!old||old.stage!==stage?"pending":"internal"])).rows[0].id;
+    await c.query("update manager_inbox set version=version+1,delivery='pending',due=now(),attempts=0 where request_id=$1",[id]);
     return !old||old.stage!==stage?h:0;
   });
   if(result===null)redirect("/admin/concierge?error=order");
+  dispatch("request",id);
   if(result)await notifyOrder(result).catch(()=>false);
   revalidatePath("/admin/concierge");
 }

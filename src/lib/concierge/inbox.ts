@@ -3,6 +3,8 @@ import { pool } from "@/db";
 import { copy } from "./copy";
 import { transaction, notify, limit, origin } from "./server";
 import { after } from "next/server";
+import { managerOrdersReady, notifyOrder } from "./orders";
+import { orderCopy } from "./order-copy";
 
 export const group = () => process.env.TELEGRAM_MANAGER_CHAT_ID || "";
 export const managers = () =>
@@ -76,6 +78,9 @@ l.telegram,l.room,l.interest,r.service,r.details,coalesce(c.message,l.message,r.
 p.state gift,p.commission,p.revenue_uzs,p.payout_uzs,f.inviter,concat_ws(' + ',k.product->>'name',k.product->'second'->>'name') product from manager_inbox i left join contact_messages c on c.id=i.contact_id
 left join leads l on l.id=i.lead_id left join kc_requests r on r.id=i.request_id left join kc_links k on k.id=r.link left join kp_claims p on p.request=r.id left join kp_referrals f on f.uid=p.uid`;
 type Row = {
+  request_id?: number;
+  order?: {stage:number; version:number};
+  orderEnabled?: boolean;
   gift?: string;
   commission: boolean;
   revenue_uzs: string | null;
@@ -137,6 +142,7 @@ function contactButtons(r: Pick<Row, "phone" | "telegram">) {
     });
   return buttons;
 }
+const orderLabels = orderCopy("uz").stages;
 function payload(r: Row) {
   const status: Record<string, string> = {
     NEW: "🟡 Yangi",
@@ -212,6 +218,8 @@ function payload(r: Row) {
     "🕐 Vaqt: " + time(r.created_at),
     "",
     "Holati: " + status[r.status],
+    r.order && "KASHMIR ORDER · KD-" + String(r.request_id).padStart(5,"0"),
+    r.order && "Buyurtma bosqichi: " + orderLabels[r.order.stage],
     r.manager_name && "Mas’ul: " + esc(r.manager_name),
     r.accepted_at && "Qabul qilindi: " + time(r.accepted_at),
     r.completed_at && "Yopildi: " + time(r.completed_at),
@@ -247,6 +255,10 @@ function payload(r: Row) {
     (!r.commission || r.revenue_uzs)
   )
     rows.push([btn("To‘langan buyurtmani tasdiqlash", "sale")]);
+  if (r.orderEnabled && r.request_id && ["IN_PROGRESS","COMPLETED"].includes(r.status)) {
+    if (!r.order) rows.push([btn("Buyurtmani tasdiqlash", "ordercreate")]);
+    else if (r.order.stage < 5) rows.push([btn("✓ " + orderLabels[r.order.stage + 1], "ordernext")]);
+  }
   if (r.gift === "approved")
     rows.push([
       btn(r.commission ? "Mukofot to‘landi" : "Sovg‘a topshirildi", "gift"),
@@ -294,6 +306,10 @@ export async function deliver(kind: Kind = "inbox", id?: number) {
   try {
     const r: Row = (await pool.query(select + " where i.id=$1", [job.id]))
       .rows[0];
+    if (r.request_id && await managerOrdersReady()) {
+      r.orderEnabled=true;
+      r.order=(await pool.query("select stage,version from kc_orders where request=$1",[r.request_id])).rows[0];
+    }
     if (r.chat_id && r.chat_id !== group()) throw Error("Group mismatch");
     await privateGroup();
     const result = await telegram(
@@ -335,7 +351,7 @@ type Callback = {
 };
 export async function callback(q: Callback) {
   const m =
-    /^ki:(\d{1,9}):(\d{1,9}):(accept|finish|cancel|contact|sale|gift|void)$/.exec(
+    /^ki:(\d{1,9}):(\d{1,9}):(accept|finish|cancel|contact|sale|gift|void|ordercreate|ordernext)$/.exec(
       q.data || "",
     );
   const uid = String(q.from?.id),
@@ -388,7 +404,9 @@ export async function callback(q: Callback) {
     dispatch("inbox", Number(key));
     return answer("Yangilandi. Aloqa tugmasini qayta bosing.", false);
   }
-  const result = await transaction(async (c) => {
+  const orderAction = action === "ordercreate" || action === "ordernext";
+  if (orderAction && !(await managerOrdersReady())) return answer("Buyurtma tizimi hozircha mavjud emas.");
+  const result = await transaction(async (c):Promise<{history:number;orderEvent?:number}|null> => {
     const table = row.request_id
       ? "kc_requests"
       : row.lead_id
@@ -402,6 +420,22 @@ export async function callback(q: Callback) {
         [key, version, msg.message_id, group()],
       )
     ).rows[0];
+    if (orderAction) {
+      if (!current || !current.request_id || !["IN_PROGRESS","COMPLETED"].includes(current.status) ||
+          (current.manager_id && String(current.manager_id)!==uid)) return null;
+      const request=(await c.query("select status from kc_requests where id=$1",[id])).rows[0];
+      if(!request||request.status===5)return null;
+      const old=(await c.query("select * from kc_orders where request=$1 for update",[id])).rows[0];
+      if(action==="ordercreate"?Boolean(old):(!old||old.stage>=5))return null;
+      const stage=old?old.stage+1:0;
+      if(old)await c.query("update kc_orders set stage=$2,version=version+1,updated=now() where request=$1",[id,stage]);
+      else await c.query("insert into kc_orders(request,stage) values($1,0)",[id]);
+      const snapshot={stage,total:old?.total==null?null:String(old.total),paid:String(old?.paid??0),installation:old?.installation??"",public_note:old?.public_note??""};
+      const event=(await c.query("insert into kc_order_events(request,manager_uid,stage,snapshot) values($1,$2,$3,$4) returning id",[id,uid,stage,snapshot])).rows[0].id;
+      await c.query("insert into manager_actions(inbox_id,manager_id,action) values($1,$2,$3)",[key,uid,"order_stage="+stage]);
+      await c.query("update manager_inbox set version=version+1,delivery='pending',due=now(),attempts=0 where id=$1",[key]);
+      return {history:0,orderEvent:event};
+    }
     if (
       current &&
       row.request_id &&
@@ -481,6 +515,8 @@ export async function callback(q: Callback) {
       after(async () => {
         await deliverGift().catch(() => console.warn("Gift notice deferred"));
       });
+    if (result.orderEvent)
+      after(async () => { await notifyOrder(result.orderEvent!).catch(() => false); });
     if (result.history)
       after(async () => {
         await notify(result.history).catch(() => false);
@@ -488,7 +524,7 @@ export async function callback(q: Callback) {
   }
   return answer(
     result
-      ? action === "accept"
+      ? orderAction ? "Buyurtma bosqichi yangilandi." : action === "accept"
         ? "Ariza qabul qilindi."
         : "Ariza yangilandi."
       : "Bu arizani o‘zgartirib bo‘lmaydi.",
@@ -577,4 +613,21 @@ export async function privilegeAmount(m: {
   });
   if (inboxId) dispatch("inbox", inboxId);
   return true;
+}
+
+/** Refresh an older delivered card without creating an order or sending a new group message. */
+export async function orderRefresh(m:{
+ chat:{id:number;type:string;username?:string};from?:{id:number;is_bot?:boolean};sender_chat?:unknown;text?:string;reply_to_message?:{message_id:number}
+}) {
+ const match=/^\/order(?:@(\w+))?$/i.exec(m.text?.trim()||"");
+ if(!match)return false;
+ if(match[1]&&match[1].toLowerCase()!==process.env.NEXT_PUBLIC_CONCIERGE_BOT?.toLowerCase())return true;
+ const uid=m.from?.id;
+ if(!uid||m.from?.is_bot||m.sender_chat||m.chat.username||String(m.chat.id)!==group()||!m.reply_to_message||!managers().includes(String(uid))||!(await limit("manager-order-refresh"+uid,15)))return true;
+ await privateGroup();
+ const member=await telegram("getChatMember",{chat_id:group(),user_id:uid});
+ if(String(member.user?.id)!==String(uid)||!["member","administrator","creator"].includes(member.status))return true;
+ const r=(await pool.query("update manager_inbox set version=version+1,delivery='pending',due=now(),attempts=0 where chat_id=$1 and message_id=$2 and request_id is not null returning id",[group(),m.reply_to_message.message_id])).rows[0];
+ if(r)dispatch("inbox",r.id);
+ return true;
 }

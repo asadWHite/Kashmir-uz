@@ -147,7 +147,20 @@ try {
     1,
   );
   await cb(direct, 88, "accept");
-  await wait("source='bot' and status='IN_PROGRESS' and delivery='sent'");
+  const assigned=await wait("source='bot' and status='IN_PROGRESS' and delivery='sent'");
+  assert.ok(lastKeyboard(assigned).some(b=>b.callback_data?.endsWith(":ordercreate")));
+  await cb(assigned,77,"ordercreate");
+  assert.equal((await query("select count(*)::int n from kc_orders where request="+assigned.request_id))[0].n,0);
+  await Promise.all([cb(assigned,88,"ordercreate"),cb(assigned,88,"ordercreate")]);
+  const created=await wait("id="+assigned.id+" and version>"+assigned.version+" and delivery='sent'");
+  assert.equal((await query("select stage from kc_orders where request="+assigned.request_id))[0].stage,0);
+  await cb(assigned,88,"ordernext");
+  assert.equal((await query("select stage from kc_orders where request="+assigned.request_id))[0].stage,0);
+  await cb(created,88,"ordernext");
+  await wait("id="+assigned.id+" and version>"+created.version+" and delivery='sent'");
+  assert.equal((await query("select stage from kc_orders where request="+assigned.request_id))[0].stage,1);
+  assert.equal((await query("select count(*)::int n from kc_order_events where request="+assigned.request_id+" and manager_uid=88"))[0].n,2);
+  console.log("PASS group order creation, assigned manager, duplicate/stale callback and stage progression");
   assert.equal(
     (await query("select status from kc_requests where uid=333"))[0].status,
     1,

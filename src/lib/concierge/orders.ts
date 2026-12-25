@@ -5,6 +5,9 @@ import { origin, send } from "./server";
 export async function ordersReady() {
   return Boolean((await pool.query("select to_regclass('public.kc_orders') is not null and to_regclass('public.kc_order_events') is not null as ready")).rows[0].ready);
 }
+export async function managerOrdersReady() {
+  return Boolean((await pool.query("select exists(select 1 from pg_attribute where attrelid=to_regclass('public.kc_order_events') and attname='manager_uid' and not attisdropped) as ready")).rows[0].ready);
+}
 export async function customerOrders(uid:string) {
   if (!(await ordersReady())) return [];
   return (await pool.query(`select o.request,o.stage,o.total::text,o.paid::text,o.installation,o.public_note,o.updated,r.specialist,l.product,
