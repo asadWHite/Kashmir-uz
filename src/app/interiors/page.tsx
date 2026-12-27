@@ -5,6 +5,7 @@ import { getRequestLocale } from "@/lib/locale/server";
 import Navbar from "@/app/components/Navbar";
 import Footer from "@/app/components/Footer";
 import BackToTop from "@/app/components/BackToTop";
+import { portfolioOrder } from "./featured";
 import InteriorsListClient from "./InteriorsListClient";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export default async function InteriorsPage() {
     <>
       <Navbar />
       <main className="pt-16 md:pt-20">
-        <InteriorsListClient interiors={interiors} />
+        <InteriorsListClient interiors={portfolioOrder(interiors)} />
       </main>
       <Footer />
       <BackToTop />

@@ -15,19 +15,26 @@ body:has(.q-header) {
   --c-faint: #695c50;
   --c-accent: #785636;
   --font-body: "Manrope Variable", sans-serif;
-  --serif: "Cormorant Garamond", Georgia, serif;
+  --serif: "Cinzel Variable", "Prata", Georgia, serif;
+  --font-display: var(--serif);
   --edge: max(5.55vw, env(safe-area-inset-left), env(safe-area-inset-right));
-  --bar: clamp(72px, 5.6vw, 96px);
+  --bar: clamp(82px, 6.25vw, 100px);
+  --brand-size: clamp(18.5px, 1.4vw, 22px);
+  --brand-x: var(--edge);
   --ease: cubic-bezier(0.22, 0.8, 0.26, 1);
   font-family: var(--font-body);
   color-scheme: light;
   transition: none;
   color: var(--carbon);
 }
+html:lang(ru) body:has(.q-header) {
+  --serif: "Prata", Georgia, serif;
+}
 body:has(.q-header) :is(h1, h2, h3, em) {
   font-family: var(--serif);
-  font-weight: 500;
-  letter-spacing: -0.032em;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 body:has(.q-header) :is(button, a, summary) {
@@ -62,111 +69,244 @@ body:has(.q-header) .eyebrow,
   display: inline-flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.22em;
-  font: 600 clamp(20px, 1.73vw, 32px)/1 var(--serif);
+  gap: 0.21em;
+  font:
+    550 var(--brand-size)/1 "Cinzel Variable",
+    Georgia,
+    serif;
   color: var(--carbon);
-  letter-spacing: 0.315em;
+  letter-spacing: 0.26em;
+  white-space: nowrap;
 }
-.q-brand > span {
-  margin-right: -0.315em;
+.q-mark {
+  position: relative;
+  width: 3.55em;
+  margin-inline: auto;
+  aspect-ratio: 1200 / 564;
+}
+.q-mark img {
+  width: 100%;
+  height: auto;
+}
+.q-name {
+  margin-right: -0.26em;
 }
 .q-brand small {
-  font: 600 0.41em/1 var(--font-body);
+  font: 600 0.44em/1 var(--font-body);
   letter-spacing: 0.36em;
-  display: flex;
-  gap: 0.72em;
-  align-items: center;
+  text-align: center;
+  padding-inline-start: 0.36em;
 }
-.q-brand small:before,
-.q-brand small:after {
-  content: "";
-  height: 1px;
-  background: currentColor;
-  opacity: 0.55;
-  flex: 1;
+.q-header[data-small="true"] .q-brand {
+  font-size: 15px;
 }
-.q-brand img {
-  width: 6.5em;
-  height: auto;
-  margin: 0 auto 0.5em;
+.q-menu .q-brand {
+  font-size: 18px;
 }
 .ks-intro {
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  html[data-curtain] {
+    --intro-hold: 700ms;
+    --intro-open: 500ms;
+  }
   html[data-curtain] .ks-intro {
-    display: grid;
     position: fixed;
+    display: block;
     inset: 0;
     z-index: 120;
     pointer-events: none;
-    place-items: center;
-    animation: q-exit var(--open) var(--hold) both;
+    overflow: hidden;
+    visibility: hidden;
+    animation: q-exit var(--intro-open) var(--intro-hold) both;
+    --anchor-y: calc(env(safe-area-inset-top) + var(--bar) / 2);
+    --intro-size: 2;
+    --rest-scale: 0.5;
+    --flight: cubic-bezier(0.58, 0, 0.21, 1);
   }
-  .ks-intro:before,
-  .ks-intro:after {
+  .ks-intro::before {
     content: "";
     position: absolute;
-    inset: 0 49.9% 0 0;
-    background: linear-gradient(
-      110deg,
-      #eee8df,
-      #f5f3ee 48%,
-      #fff 85%,
-      #f5f3ee
-    );
-    animation: q-pull var(--open) var(--ease) var(--hold) both;
-    transform-origin: top left;
+    inset: 0;
+    right: -28%;
+    background: linear-gradient(100deg, var(--porcelain) 78%, transparent);
+    animation: q-unveil var(--intro-open) cubic-bezier(0.6, 0, 0.45, 1)
+      var(--intro-hold) both;
   }
-  .ks-intro:after {
-    inset: 0 0 0 49.9%;
-    background: linear-gradient(
-      -110deg,
-      #eee8df,
-      #f5f3ee 48%,
-      #fff 85%,
-      #f5f3ee
-    );
-    transform-origin: top right;
-    animation-name: q-right;
+  .ks-intro::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url(/assets/quiet/linen.webp) 70% center/cover;
+    mask-image: linear-gradient(110deg, transparent 35%, #000);
+    animation: q-silk calc(var(--intro-hold) + var(--intro-open)) var(--ease)
+      both;
   }
   .ks-intro .q-brand {
-    position: relative;
+    position: absolute;
     z-index: 1;
-    font-size: clamp(26px, 3vw, 44px);
-    animation: q-logo 560ms 300ms both;
+    top: var(--anchor-y);
+    left: var(--brand-x);
+    font-size: calc(var(--brand-size) * var(--intro-size));
+    transform-origin: top left;
+    animation: q-dock var(--intro-open) var(--flight) var(--intro-hold) both;
   }
-  @keyframes q-logo {
-    0% {
+  .ks-intro .q-mark {
+    transform-origin: center bottom;
+    animation: q-set-mark var(--intro-open) var(--flight) var(--intro-hold) both;
+  }
+  /* The six masks follow the transparent gaps in the original artwork. */
+  .q-folds,
+  .q-folds i {
+    position: absolute;
+    inset: 0;
+  }
+  .q-folds {
+    overflow: hidden;
+    animation: q-hide 1ms 560ms forwards;
+  }
+  .q-folds i {
+    background: url(/assets/intro-curtain-mark-transparent.webp) center/100%
+      100% no-repeat;
+    animation: q-weave 320ms var(--ease) both;
+  }
+  .q-folds i:nth-child(1) {
+    clip-path: polygon(0 0, 7% 0, 7% 100%, 0 100%);
+  }
+  .q-folds i:nth-child(2) {
+    animation-delay: 43ms;
+    clip-path: polygon(7% 0, 24% 0, 30% 100%, 7% 100%);
+  }
+  .q-folds i:nth-child(3) {
+    animation-delay: 86ms;
+    clip-path: polygon(24% 0, 46% 0, 54% 100%, 30% 100%);
+  }
+  .q-folds i:nth-child(4) {
+    animation-delay: 129ms;
+    clip-path: polygon(46% 0, 66% 0, 66% 100%, 54% 100%);
+  }
+  .q-folds i:nth-child(5) {
+    animation-delay: 172ms;
+    clip-path: polygon(66% 0, 87% 0, 87% 100%, 66% 100%);
+  }
+  .q-folds i:nth-child(6) {
+    animation-delay: 215ms;
+    clip-path: polygon(87% 0, 100% 0, 100% 100%, 87% 100%);
+  }
+  .ks-intro .q-mark img {
+    animation: q-hide 1ms 559ms reverse both;
+  }
+  .ks-intro .q-name,
+  .ks-intro small {
+    animation: q-inscribe 370ms var(--ease) 140ms both;
+  }
+  .ks-intro small {
+    animation-delay: 215ms;
+  }
+  html[data-curtain] .ks-intro ~ main .q-hero-copy {
+    animation: q-copy-in 210ms ease-out
+      calc(var(--intro-hold) + var(--intro-open) - 210ms) backwards;
+  }
+  html[data-curtain] .ks-intro ~ .q-header .q-brand {
+    animation: q-hide 1ms calc(var(--intro-hold) + var(--intro-open) - 1ms)
+      reverse both;
+  }
+  @keyframes q-weave {
+    from {
+      opacity: 0;
+      transform: translateY(-72%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes q-inscribe {
+    from {
+      opacity: 0;
+      transform: translateY(0.38em);
+      clip-path: inset(0 0 100%);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      clip-path: inset(0);
+    }
+  }
+  @keyframes q-hide {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes q-set-mark {
+    from {
+      transform: scale(1.6);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  @keyframes q-dock {
+    from {
+      transform: translate(
+          calc(50vw - var(--brand-x) - 50%),
+          calc(50svh - var(--anchor-y) - 50% + 0.5em)
+        )
+        scale(1);
+    }
+    to {
+      transform: translate(var(--dock-x, 0%), calc(-50% * var(--rest-scale)))
+        scale(var(--rest-scale));
+    }
+  }
+  @keyframes q-copy-in {
+    from {
       opacity: 0;
       transform: translateY(6px);
     }
-    65%,
-    74% {
+    to {
       opacity: 1;
       transform: none;
     }
-    100% {
+  }
+  @keyframes q-unveil {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes q-silk {
+    from {
+      opacity: 0.54;
+      transform: scale(1.17);
+    }
+    56% {
+      opacity: 0.36;
+    }
+    to {
       opacity: 0;
-    }
-  }
-  @keyframes q-pull {
-    to {
-      transform: translateX(-101%) skewX(-4deg);
-    }
-  }
-  @keyframes q-right {
-    to {
-      transform: translateX(101%) skewX(4deg);
+      transform: scale(1);
     }
   }
   @keyframes q-exit {
     0%,
-    99% {
+    99.99% {
       visibility: visible;
     }
     100% {
       visibility: hidden;
+    }
+  }
+  @media (min-width: 1024px) {
+    html[data-curtain] .ks-intro {
+      --intro-size: 2.5;
+      --rest-scale: 0.4;
     }
   }
 }
@@ -276,6 +416,18 @@ body:has(.q-header) .eyebrow,
   min-width: 44px;
   min-height: 44px;
 }
+.q-saved {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  gap: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.q-saved span {
+  line-height: 1;
+}
 .q-actions > div > button {
   font-size: inherit;
   letter-spacing: 0.035em;
@@ -368,7 +520,9 @@ body:has(dialog[open].q-menu, dialog[open].q-dialog, dialog[open].q-lightbox) {
 }
 .q-menu nav a {
   display: block;
-  font: 500 clamp(33px, 5.6svh, 62px)/1.36 var(--serif);
+  font: 400 clamp(24px, min(7vw, 4.75svh), 50px)/1.55 var(--serif);
+  min-height: 44px;
+  overflow-wrap: anywhere;
 }
 .q-menu .q-cta {
   min-height: 54px;
@@ -485,15 +639,15 @@ body:has(dialog[open].q-menu, dialog[open].q-dialog, dialog[open].q-lightbox) {
   width: 45%;
 }
 .q-hero h1 {
-  font-size: clamp(64px, 5.9vw, 150px);
-  line-height: 0.86;
+  font-size: clamp(44px, 4.15vw, 108px);
+  line-height: 1.1;
   margin: 1.45vw 0 1.75vw -0.035em;
   color: var(--carbon);
 }
 .q-hero em,
 .q-panel em {
   color: #705746;
-  font-style: italic;
+  font-style: normal;
 }
 .q-hero em {
   display: block;
@@ -631,8 +785,8 @@ body:has(dialog[open].q-menu, dialog[open].q-dialog, dialog[open].q-lightbox) {
 }
 .q-categories h2,
 .q-panel h2 {
-  font-size: clamp(38px, 3.6vw, 90px);
-  line-height: 0.98;
+  font-size: clamp(31px, 3vw, 74px);
+  line-height: 1.12;
   margin: 0.32em 0 0.23em;
 }
 .q-categories p {
@@ -658,14 +812,12 @@ body:has(dialog[open].q-menu, dialog[open].q-dialog, dialog[open].q-lightbox) {
   align-items: stretch;
 }
 .q-work .reveal {
-  flex: 1.45;
-}
-.q-work .reveal + .reveal {
+  min-width: 0;
   flex: 1;
 }
 .q-work .reveal a,
 .q-work-placeholder {
-  height: 36vw;
+  aspect-ratio: 4/3;
   border-radius: 8px;
 }
 .q-work-placeholder {
@@ -719,7 +871,7 @@ body:has(.q-header) .q-work h2 {
   margin-top: 1.2vw;
 }
 .q-panel h2 {
-  font-size: clamp(42px, 4.3vw, 100px);
+  font-size: clamp(33px, 3.3vw, 80px);
 }
 .q-craft {
   justify-content: flex-end;
@@ -838,7 +990,10 @@ body:has(.q-header) .q-work h2 {
   flex: none;
 }
 .q-foot-contact .q-foot-call {
-  font: 500 clamp(28px, 3vw, 60px)/1.2 var(--serif);
+  font:
+    500 clamp(28px, 3vw, 60px)/1.2 "Cormorant Garamond",
+    Georgia,
+    serif;
   font-variant-numeric: lining-nums;
   justify-content: space-between;
   margin: 0 0 14px;
@@ -938,29 +1093,56 @@ body:has(.q-header) .q-work h2 {
   .q-actions {
     gap: 0.5vw;
   }
+  body:has(.q-header) {
+    --brand-x: 4vw;
+  }
   .q-header {
-    padding-inline: 4vw;
+    padding-inline: var(--brand-x);
   }
 }
 @media (max-width: 1023px) {
   body:has(.q-header) {
-    --bar: 68px;
+    --bar: 76px;
+    --brand-size: 16px;
+    --brand-x: 50vw;
+    --dock-x: -25%;
   }
   .q-nav,
   .q-actions .q-cta {
     display: none;
   }
   .q-menu-btn {
-    display: flex;
-    margin-right: -10px;
+    display: inline-flex;
+    justify-self: start;
+    margin-left: -10px;
   }
-  .q-header {
-    padding-inline: var(--edge);
-  }
+  .q-header,
   .q-header[data-overlay="true"] {
-    background: linear-gradient(#f5f3eef5, #f5f3eed6, transparent);
-    padding-bottom: 15px;
-    height: calc(83px + env(safe-area-inset-top));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    background: var(--porcelain);
+    padding-inline: var(--edge);
+    border-bottom: 1px solid #362b251a;
+  }
+  .q-actions {
+    justify-self: end;
+    gap: 0;
+    margin-right: -6px;
+  }
+  .q-actions > div > button {
+    font-size: 12px;
+    gap: 4px;
+    color: var(--espresso);
+  }
+  .q-actions > div > div {
+    right: -32px;
+  }
+  .q-saved {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .q-saved svg {
+    width: 20px;
   }
   .q-hero {
     min-height: 460px;
@@ -972,7 +1154,7 @@ body:has(.q-header) .q-work h2 {
     max-width: 18em;
   }
   .q-hero h1 {
-    font-size: 7vw;
+    font-size: 5.4vw;
     margin: 24px 0;
   }
   .q-hero:after {
@@ -1004,7 +1186,7 @@ body:has(.q-header) .q-work h2 {
     width: 45%;
   }
   .q-panel h2 {
-    font-size: 4.9vw;
+    font-size: 4.1vw;
   }
   .q-consult .q-cta {
     margin-top: 18px;
@@ -1029,7 +1211,7 @@ body:has(.q-header) .q-work h2 {
     width: 16px;
   }
   .q-categories h2 {
-    font-size: clamp(27px, 6.8vw, 45px);
+    font-size: clamp(23px, 6.4vw, 40px);
   }
   .q-categories p {
     font-size: clamp(12px, 2.85vw, 17px);
@@ -1044,14 +1226,6 @@ body:has(.q-header) .q-work h2 {
   .q-work > div:first-child {
     margin-bottom: 9px;
   }
-  .q-work .reveal,
-  .q-work .reveal + .reveal {
-    flex: 1;
-  }
-  .q-work .reveal a,
-  .q-work-placeholder {
-    height: 53vw;
-  }
   .q-work > div > a {
     font-size: 12px;
     gap: 4px;
@@ -1061,17 +1235,19 @@ body:has(.q-header) .q-work h2 {
   }
 }
 @media (max-width: 700px) {
-  .q-header .q-brand {
-    font-size: clamp(17px, 4.6vw, 25px);
+  .q-work > div + div {
+    flex-direction: column;
+    gap: 16px;
   }
-  .q-actions {
-    gap: 2.7vw;
+  .q-work .reveal {
+    flex: none;
+    width: 100%;
   }
-  .q-header .q-actions > div > button {
-    font-size: 13px;
+  .q-work > div:first-child {
+    margin-bottom: 16px;
   }
   .q-hero {
-    padding: calc(25vw + env(safe-area-inset-top)) var(--edge) 22vw;
+    padding: calc(max(98px, 25vw) + env(safe-area-inset-top)) var(--edge) 22vw;
     min-height: calc(max(425px, 115vw) + env(safe-area-inset-top));
     align-items: flex-start;
   }
@@ -1079,12 +1255,12 @@ body:has(.q-header) .q-work h2 {
     width: 72%;
   }
   .q-hero h1 {
-    font-size: 10.3vw;
+    font-size: 8.5vw;
     margin: 0 0 5vw;
-    line-height: 0.9;
+    line-height: 1.1;
   }
-  html:lang(uz) .q-hero h1 {
-    font-size: 9vw;
+  html:not(:lang(ru)) .q-hero h1 {
+    font-size: 6.7vw;
   }
   .q-hero-copy .q-kicker {
     font-size: clamp(9px, 2.2vw, 13px);
@@ -1164,7 +1340,7 @@ body:has(.q-header) .q-work h2 {
     width: 54%;
   }
   .q-panel h2 {
-    font-size: 8.1vw;
+    font-size: 6.15vw;
     margin: 4vw 0 2.7vw;
   }
   .q-panel p {
@@ -1196,7 +1372,7 @@ body:has(.q-header) .q-work h2 {
     width: 42%;
   }
   .q-craft h2 {
-    font-size: 6.4vw;
+    font-size: 5.5vw;
   }
   .q-craft > img {
     object-position: 39% 62%;
@@ -1226,21 +1402,32 @@ body:has(.q-header) .q-work h2 {
     padding: 0 16px;
   }
   .q-consult h2 {
-    font-size: 7.7vw;
+    font-size: 6vw;
   }
   .q-consult p {
     width: 90%;
   }
 }
 @media (max-width: 370px) {
-  .q-hero {
-    padding-top: calc(87px + env(safe-area-inset-top));
+  .q-benefits {
+    padding-inline: 1vw;
+  }
+  .q-benefits li {
+    padding-inline: 1px;
+    font-size: 10.5px;
+    letter-spacing: -0.012em;
+  }
+  .q-benefits span {
+    max-width: none;
   }
   .q-hero-copy div p {
     width: 84%;
   }
   .q-actions {
-    gap: 1vw;
+    margin-right: -10px;
+  }
+  body:has(.q-header) {
+    --brand-size: 15px;
   }
   .q-consult .q-cta {
     padding: 0 10px;
@@ -1304,7 +1491,7 @@ body:has(.q-header) .q-work h2 {
   z-index: -1;
 }
 .q-catalog-intro h1 {
-  font-size: clamp(42px, 5.2vw, 90px);
+  font-size: clamp(27px, 5vw, 80px);
   line-height: 1.05;
   margin: 0.18em 0;
 }
@@ -1330,14 +1517,16 @@ body:has(.q-header) .q-work h2 {
   letter-spacing: 0.01em;
   text-transform: none;
 }
-.q-products h2,
-.q-portfolio h2 {
+.q-products h2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: clamp(19px, 1.8vw, 32px);
-  line-height: 1.1;
+}
+.q-products h2,
+.q-portfolio h2 {
+  font-size: clamp(16px, 1.42vw, 28px);
+  line-height: 1.32;
   overflow-wrap: anywhere;
 }
 .q-products .zoom-frame,

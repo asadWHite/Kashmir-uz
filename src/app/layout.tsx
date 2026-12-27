@@ -14,6 +14,8 @@ import { getSettings } from "@/lib/data";
 import ServiceWorkerRegister from "@/app/components/ServiceWorkerRegister";
 import { introScript } from "@/lib/intro";
 import "@fontsource-variable/manrope";
+import "@fontsource-variable/cinzel";
+import "@fontsource/prata/400.css";
 import "@fontsource/cormorant-garamond/500-italic.css";
 import CompareWidget from "@/app/components/CompareWidget";
 import PublicTracker from "@/app/components/PublicTracker";

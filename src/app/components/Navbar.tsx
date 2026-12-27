@@ -70,6 +70,24 @@ export default function Navbar({ home = false }: { home?: boolean }) {
         data-overlay={home && !small}
         data-small={small}
       >
+        <button
+          className="q-menu-btn"
+          type="button"
+          onClick={() => menu.current?.showModal()}
+          aria-label={c.menu}
+          aria-haspopup="dialog"
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            aria-hidden
+          >
+            <path d="M1 8h22M1 16h22" />
+          </svg>
+        </button>
         <Link href="/">
           <Brand />
         </Link>
@@ -84,30 +102,12 @@ export default function Navbar({ home = false }: { home?: boolean }) {
           {links(nav)}
         </nav>
         <div className="q-actions">
-          <FavoritesIndicator />
           <LanguageSwitcher />
+          <FavoritesIndicator />
           <Consult>
             {c.project}
             <Icon />
           </Consult>
-          <button
-            className="q-menu-btn"
-            type="button"
-            onClick={() => menu.current?.showModal()}
-            aria-label={c.menu}
-            aria-haspopup="dialog"
-          >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              aria-hidden
-            >
-              <path d="M1 5h22M1 12h22M1 19h22" />
-            </svg>
-          </button>
         </div>
       </header>
       <dialog ref={menu} className="q-menu" aria-label={c.menu}>

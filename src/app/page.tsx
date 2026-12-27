@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { portfolioOrder } from "./interiors/featured";
 import Image from "next/image";
 import { Suspense } from "react";
 import {
@@ -61,7 +62,7 @@ async function Services({ locale }: { locale: Locale }) {
   );
 }
 async function Portfolio({ locale }: { locale: Locale }) {
-  const items = (await getCachedInteriors(locale))
+  const items = portfolioOrder(await getCachedInteriors(locale))
     .filter((it) => it.imageUrl)
     .slice(0, 2);
   if (!items.length) return null;
@@ -86,7 +87,7 @@ async function Portfolio({ locale }: { locale: Locale }) {
                 alt={item.title}
                 recordType="interior"
                 recordId={item.id}
-                sizes="50vw"
+                sizes="(max-width: 700px) 90vw, 44vw"
                 className="object-cover"
               />
             </Link>
