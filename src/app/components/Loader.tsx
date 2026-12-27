@@ -22,16 +22,10 @@ export default function Loader() {
       if (e.target === el && e.animationName === "q-exit") land();
     };
     el?.addEventListener("animationend", end);
-    window.addEventListener("keydown", finish);
-    window.addEventListener("pointerdown", finish);
-    window.addEventListener("scroll", finish);
     return () => {
       finish();
       clearTimeout(timer);
       el?.removeEventListener("animationend", end);
-      window.removeEventListener("keydown", finish);
-      window.removeEventListener("pointerdown", finish);
-      window.removeEventListener("scroll", finish);
     };
   }, []);
   return (

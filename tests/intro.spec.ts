@@ -198,6 +198,18 @@ test("disabled animations cannot keep the intro open", async ({ page }) => {
   await expect(intro(page)).toBeHidden({ timeout: INTRO_DURATION_MS + 2000 });
 });
 
+test("an early skip cancels the intro and glow before hydration", async ({
+  page,
+}) => {
+  await page.route("**/_next/static/**/*.js", (route) => route.abort());
+  await openHome(page);
+  await expect(intro(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("html")).not.toHaveAttribute("data-curtain", "opening");
+  await expect(intro(page)).toBeHidden();
+  await expect(intro(page)).not.toHaveAttribute("data-landed", "");
+});
+
 test("failed JavaScript bundles leave only a bounded, CSS-dismissed intro", async ({
   page,
 }) => {

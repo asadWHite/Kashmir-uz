@@ -8,4 +8,10 @@ export const introScript = `(function(){try{
  sessionStorage.setItem("kd:intro:signature","1");
  if(matchMedia("(prefers-reduced-motion: reduce)").matches||navigator.connection?.saveData||navigator.hardwareConcurrency<=2)return;
  document.documentElement.dataset.curtain="opening";
+ // Accept a skip even before React is ready.
+ var events=["keydown","pointerdown","scroll"];
+ function stop(){events.forEach(function(name){window.removeEventListener(name,skip)})}
+ function skip(){delete document.documentElement.dataset.curtain;stop()}
+ events.forEach(function(name){window.addEventListener(name,skip,{passive:true})});
+ setTimeout(stop,${INTRO_DURATION_MS + 1500});
  }catch{}})()`;
