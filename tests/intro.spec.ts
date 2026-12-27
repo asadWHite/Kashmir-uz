@@ -262,7 +262,7 @@ for (const viewport of [
     );
     await expect(page.locator("[data-intro] .q-brand")).toHaveCSS(
       "font-family",
-      /Cormorant Garamond/,
+      /Cinzel Variable/,
     );
     const markWidth = (await mark.boundingBox())!.width;
     expect(markWidth).toBeGreaterThanOrEqual(

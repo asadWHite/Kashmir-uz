@@ -42,7 +42,7 @@ export function copy(locale: Locale) {
       "Precise control of daylight.",
     ),
     benefits: [
-      l("Tajribali ustalar", "Опытные мастера", "Skilled makers"),
+      l("17 yil tajriba", "17 лет опыта", "17 years of experience"),
       l("Premium matolar", "Премиальные ткани", "Premium fabrics"),
       l("Aniq o‘lchov", "Точный замер", "Made to measure"),
       l("Tikuv va montaj", "Пошив и монтаж", "Tailoring and fitting"),
