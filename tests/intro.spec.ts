@@ -76,6 +76,19 @@ test("the signature settles in the header after 1200ms, once per session", async
   await expect(intro(page)).toBeHidden();
   await expect(page.locator("header .q-brand img")).toBeVisible();
   await expect(page.locator("footer .q-brand img")).toBeVisible();
+  const labels = page.locator(".q-brand small");
+  for (const label of await labels.all()) {
+    expect(
+      await label.evaluate((el) =>
+        ["::before", "::after"].map((side) => getComputedStyle(el, side).content),
+      ),
+    ).toEqual(["none", "none"]);
+  }
+  await expect.poll(() =>
+    page.locator("header .q-mark").evaluate((mark) =>
+      getComputedStyle(mark, "::after").animationName,
+    ),
+  ).toBe("q-glint");
   const glowCount = () =>
     page.evaluate(() => sessionStorage.getItem("test-glow-count"));
   await expect.poll(glowCount).toBe("1");
