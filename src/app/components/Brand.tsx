@@ -1,10 +1,10 @@
 import Image from "next/image";
 import { BRAND } from "@/lib/constants";
 
-export function Brand({ emblem = false }: { emblem?: boolean }) {
+export function Brand({ animated = false }: { animated?: boolean }) {
   return (
     <span className="q-brand" aria-label={BRAND.full} role="img">
-      {emblem && (
+      <span className="q-mark">
         <Image
           width={1200}
           height={564}
@@ -13,8 +13,15 @@ export function Brand({ emblem = false }: { emblem?: boolean }) {
           unoptimized
           loading="eager"
         />
-      )}
-      <span>{BRAND.name}</span> <small>DECOR</small>
+        {animated && (
+          <span className="q-folds" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, index) => (
+              <i key={index} />
+            ))}
+          </span>
+        )}
+      </span>
+      <span className="q-name">{BRAND.name}</span> <small>DECOR</small>
     </span>
   );
 }

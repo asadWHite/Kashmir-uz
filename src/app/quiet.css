@@ -17,7 +17,9 @@ body:has(.q-header) {
   --font-body: "Manrope Variable", sans-serif;
   --serif: "Cormorant Garamond", Georgia, serif;
   --edge: max(5.55vw, env(safe-area-inset-left), env(safe-area-inset-right));
-  --bar: clamp(72px, 5.6vw, 96px);
+  --bar: clamp(82px, 6.25vw, 100px);
+  --brand-size: clamp(18.5px, 1.4vw, 22px);
+  --brand-x: var(--edge);
   --ease: cubic-bezier(0.22, 0.8, 0.26, 1);
   font-family: var(--font-body);
   color-scheme: light;
@@ -62,16 +64,27 @@ body:has(.q-header) .eyebrow,
   display: inline-flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.22em;
-  font: 600 clamp(20px, 1.73vw, 32px)/1 var(--serif);
+  gap: 0.21em;
+  font: 600 var(--brand-size)/1 var(--serif);
   color: var(--carbon);
   letter-spacing: 0.315em;
+  white-space: nowrap;
 }
-.q-brand > span {
+.q-mark {
+  position: relative;
+  width: 3.55em;
+  margin-inline: auto;
+  aspect-ratio: 1200 / 564;
+}
+.q-mark img {
+  width: 100%;
+  height: auto;
+}
+.q-name {
   margin-right: -0.315em;
 }
 .q-brand small {
-  font: 600 0.41em/1 var(--font-body);
+  font: 600 0.44em/1 var(--font-body);
   letter-spacing: 0.36em;
   display: flex;
   gap: 0.72em;
@@ -85,88 +98,216 @@ body:has(.q-header) .eyebrow,
   opacity: 0.55;
   flex: 1;
 }
-.q-brand img {
-  width: 6.5em;
-  height: auto;
-  margin: 0 auto 0.5em;
+.q-header[data-small="true"] .q-brand {
+  font-size: 15px;
+}
+.q-menu .q-brand {
+  font-size: 18px;
 }
 .ks-intro {
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  html[data-curtain] {
+    --intro-hold: 700ms;
+    --intro-open: 500ms;
+  }
   html[data-curtain] .ks-intro {
-    display: grid;
     position: fixed;
+    display: block;
     inset: 0;
     z-index: 120;
     pointer-events: none;
-    place-items: center;
-    animation: q-exit var(--open) var(--hold) both;
+    overflow: hidden;
+    visibility: hidden;
+    animation: q-exit var(--intro-open) var(--intro-hold) both;
+    --anchor-y: calc(env(safe-area-inset-top) + var(--bar) / 2);
+    --intro-size: 2;
+    --rest-scale: 0.5;
+    --flight: cubic-bezier(0.58, 0, 0.21, 1);
   }
-  .ks-intro:before,
-  .ks-intro:after {
+  .ks-intro::before {
     content: "";
     position: absolute;
-    inset: 0 49.9% 0 0;
-    background: linear-gradient(
-      110deg,
-      #eee8df,
-      #f5f3ee 48%,
-      #fff 85%,
-      #f5f3ee
-    );
-    animation: q-pull var(--open) var(--ease) var(--hold) both;
-    transform-origin: top left;
+    inset: 0;
+    right: -28%;
+    background: linear-gradient(100deg, var(--porcelain) 78%, transparent);
+    animation: q-unveil var(--intro-open) cubic-bezier(0.6, 0, 0.45, 1)
+      var(--intro-hold) both;
   }
-  .ks-intro:after {
-    inset: 0 0 0 49.9%;
-    background: linear-gradient(
-      -110deg,
-      #eee8df,
-      #f5f3ee 48%,
-      #fff 85%,
-      #f5f3ee
-    );
-    transform-origin: top right;
-    animation-name: q-right;
+  .ks-intro::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url(/assets/quiet/linen.webp) 70% center/cover;
+    mask-image: linear-gradient(110deg, transparent 35%, #000);
+    animation: q-silk calc(var(--intro-hold) + var(--intro-open)) var(--ease)
+      both;
   }
   .ks-intro .q-brand {
-    position: relative;
+    position: absolute;
     z-index: 1;
-    font-size: clamp(26px, 3vw, 44px);
-    animation: q-logo 560ms 300ms both;
+    top: var(--anchor-y);
+    left: var(--brand-x);
+    font-size: calc(var(--brand-size) * var(--intro-size));
+    transform-origin: top left;
+    animation: q-dock var(--intro-open) var(--flight) var(--intro-hold) both;
   }
-  @keyframes q-logo {
-    0% {
+  .ks-intro .q-mark {
+    transform-origin: center bottom;
+    animation: q-set-mark var(--intro-open) var(--flight) var(--intro-hold) both;
+  }
+  /* The six masks follow the transparent gaps in the original artwork. */
+  .q-folds,
+  .q-folds i {
+    position: absolute;
+    inset: 0;
+  }
+  .q-folds {
+    overflow: hidden;
+    animation: q-hide 1ms 560ms forwards;
+  }
+  .q-folds i {
+    background: url(/assets/intro-curtain-mark-transparent.webp) center/100%
+      100% no-repeat;
+    animation: q-weave 320ms var(--ease) both;
+  }
+  .q-folds i:nth-child(1) {
+    clip-path: polygon(0 0, 7% 0, 7% 100%, 0 100%);
+  }
+  .q-folds i:nth-child(2) {
+    animation-delay: 43ms;
+    clip-path: polygon(7% 0, 24% 0, 30% 100%, 7% 100%);
+  }
+  .q-folds i:nth-child(3) {
+    animation-delay: 86ms;
+    clip-path: polygon(24% 0, 46% 0, 54% 100%, 30% 100%);
+  }
+  .q-folds i:nth-child(4) {
+    animation-delay: 129ms;
+    clip-path: polygon(46% 0, 66% 0, 66% 100%, 54% 100%);
+  }
+  .q-folds i:nth-child(5) {
+    animation-delay: 172ms;
+    clip-path: polygon(66% 0, 87% 0, 87% 100%, 66% 100%);
+  }
+  .q-folds i:nth-child(6) {
+    animation-delay: 215ms;
+    clip-path: polygon(87% 0, 100% 0, 100% 100%, 87% 100%);
+  }
+  .ks-intro .q-mark img {
+    animation: q-hide 1ms 559ms reverse both;
+  }
+  .ks-intro .q-name,
+  .ks-intro small {
+    animation: q-inscribe 370ms var(--ease) 140ms both;
+  }
+  .ks-intro small {
+    animation-delay: 215ms;
+  }
+  html[data-curtain] .ks-intro ~ main .q-hero-copy {
+    animation: q-copy-in 210ms ease-out
+      calc(var(--intro-hold) + var(--intro-open) - 210ms) backwards;
+  }
+  html[data-curtain] .ks-intro ~ .q-header .q-brand {
+    animation: q-hide 1ms calc(var(--intro-hold) + var(--intro-open) - 1ms)
+      reverse both;
+  }
+  @keyframes q-weave {
+    from {
+      opacity: 0;
+      transform: translateY(-72%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes q-inscribe {
+    from {
+      opacity: 0;
+      transform: translateY(0.38em);
+      clip-path: inset(0 0 100%);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      clip-path: inset(0);
+    }
+  }
+  @keyframes q-hide {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes q-set-mark {
+    from {
+      transform: scale(1.6);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  @keyframes q-dock {
+    from {
+      transform: translate(
+          calc(50vw - var(--brand-x) - 50%),
+          calc(50svh - var(--anchor-y) - 50% + 0.5em)
+        )
+        scale(1);
+    }
+    to {
+      transform: translate(0, calc(-50% * var(--rest-scale)))
+        scale(var(--rest-scale));
+    }
+  }
+  @keyframes q-copy-in {
+    from {
       opacity: 0;
       transform: translateY(6px);
     }
-    65%,
-    74% {
+    to {
       opacity: 1;
       transform: none;
     }
-    100% {
+  }
+  @keyframes q-unveil {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes q-silk {
+    from {
+      opacity: 0.54;
+      transform: scale(1.17);
+    }
+    56% {
+      opacity: 0.36;
+    }
+    to {
       opacity: 0;
-    }
-  }
-  @keyframes q-pull {
-    to {
-      transform: translateX(-101%) skewX(-4deg);
-    }
-  }
-  @keyframes q-right {
-    to {
-      transform: translateX(101%) skewX(4deg);
+      transform: scale(1);
     }
   }
   @keyframes q-exit {
     0%,
-    99% {
+    99.99% {
       visibility: visible;
     }
     100% {
       visibility: hidden;
+    }
+  }
+  @media (min-width: 1024px) {
+    html[data-curtain] .ks-intro {
+      --intro-size: 2.5;
+      --rest-scale: 0.4;
     }
   }
 }
@@ -938,13 +1079,18 @@ body:has(.q-header) .q-work h2 {
   .q-actions {
     gap: 0.5vw;
   }
+  body:has(.q-header) {
+    --brand-x: 4vw;
+  }
   .q-header {
-    padding-inline: 4vw;
+    padding-inline: var(--brand-x);
   }
 }
 @media (max-width: 1023px) {
   body:has(.q-header) {
-    --bar: 68px;
+    --bar: 76px;
+    --brand-size: 16.5px;
+    --brand-x: var(--edge);
   }
   .q-nav,
   .q-actions .q-cta {
@@ -960,7 +1106,7 @@ body:has(.q-header) .q-work h2 {
   .q-header[data-overlay="true"] {
     background: linear-gradient(#f5f3eef5, #f5f3eed6, transparent);
     padding-bottom: 15px;
-    height: calc(83px + env(safe-area-inset-top));
+    height: calc(91px + env(safe-area-inset-top));
   }
   .q-hero {
     min-height: 460px;
@@ -1061,9 +1207,6 @@ body:has(.q-header) .q-work h2 {
   }
 }
 @media (max-width: 700px) {
-  .q-header .q-brand {
-    font-size: clamp(17px, 4.6vw, 25px);
-  }
   .q-actions {
     gap: 2.7vw;
   }
