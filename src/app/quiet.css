@@ -211,7 +211,54 @@ body:has(.q-header) .eyebrow,
     animation: q-inscribe 370ms var(--ease) 140ms both;
   }
   .ks-intro small {
+    justify-content: center;
+    padding-left: 0.36em;
     animation-delay: 215ms;
+  }
+  .ks-intro small::before,
+  .ks-intro small::after {
+    content: none;
+  }
+  .ks-intro[data-landed] ~ .q-header .q-brand {
+    position: relative;
+    isolation: isolate;
+  }
+  .ks-intro[data-landed] ~ .q-header .q-brand::before {
+    content: "";
+    position: absolute;
+    inset: -12% -24% -8%;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse closest-side at 50% 46%,
+      #fffef6 10%,
+      #ffdfa47a 58%,
+      transparent
+    );
+    opacity: 0;
+    animation: q-glow 440ms ease-in-out;
+  }
+  .ks-intro[data-landed] ~ .q-header small::before,
+  .ks-intro[data-landed] ~ .q-header small::after {
+    animation: q-lines 260ms ease-out;
+  }
+  @keyframes q-glow {
+    from {
+      opacity: 0;
+      transform: scale(0.76);
+    }
+    32% {
+      opacity: 0.56;
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.12);
+    }
+  }
+  @keyframes q-lines {
+    from {
+      opacity: 0;
+    }
   }
   html[data-curtain] .ks-intro ~ main .q-hero-copy {
     animation: q-copy-in 210ms ease-out

@@ -44,6 +44,14 @@ test("intro completes automatically without errors or a scroll lock", async ({
 test("the signature settles in the header after 1200ms, once per session", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    window.addEventListener("animationstart", (e) => {
+      if (e.animationName === "q-glow") {
+        const count = Number(sessionStorage.getItem("test-glow-count"));
+        sessionStorage.setItem("test-glow-count", String(count + 1));
+      }
+    });
+  });
   await openHome(page);
   await expect(intro(page)).toBeVisible();
   expect(
@@ -58,13 +66,22 @@ test("the signature settles in the header after 1200ms, once per session", async
     }),
   ).toEqual(["q-unveil", "0.7s", "0.5s", "none"]);
   await expect(intro(page).locator(".q-folds i")).toHaveCount(6);
+  expect(
+    await intro(page).locator("small").evaluate((label) =>
+      ["::before", "::after"].map((side) => getComputedStyle(label, side).content),
+    ),
+  ).toEqual(["none", "none"]);
   expect(INTRO_HOLD_MS).toBe(700);
   expect(INTRO_DURATION_MS).toBe(1200);
   await expect(intro(page)).toBeHidden();
   await expect(page.locator("header .q-brand img")).toBeVisible();
   await expect(page.locator("footer .q-brand img")).toBeVisible();
+  const glowCount = () =>
+    page.evaluate(() => sessionStorage.getItem("test-glow-count"));
+  await expect.poll(glowCount).toBe("1");
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(intro(page)).toBeHidden();
+  expect(await glowCount()).toBe("1");
   await expect(page.locator("html")).not.toHaveAttribute(
     "data-curtain",
     "opening",
@@ -110,6 +127,7 @@ test("motion never blocks a consultation", async ({ page }) => {
   await page.locator(".q-hero .q-cta").click();
   await expect(page.locator("#consultation")).toBeVisible();
   await expect(intro(page)).toBeHidden();
+  await expect(intro(page)).not.toHaveAttribute("data-landed", "");
 });
 
 test("site navigation works after the intro completes", async ({

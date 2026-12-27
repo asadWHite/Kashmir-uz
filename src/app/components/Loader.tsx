@@ -12,9 +12,14 @@ export default function Loader() {
       delete root.dataset.curtain;
     };
     const el = overlay.current;
-    const timer = setTimeout(finish, INTRO_DURATION_MS);
+    const land = () => {
+      if (!root.dataset.curtain) return;
+      finish();
+      el?.setAttribute("data-landed", "");
+    };
+    const timer = setTimeout(land, INTRO_DURATION_MS);
     const end = (e: AnimationEvent) => {
-      if (e.target === el && e.animationName === "q-exit") finish();
+      if (e.target === el && e.animationName === "q-exit") land();
     };
     el?.addEventListener("animationend", end);
     window.addEventListener("keydown", finish);
