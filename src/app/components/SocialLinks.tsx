@@ -1,4 +1,4 @@
-import ConciergeLink from "./ConciergeLink";
+import ConciergeLink, { BotIcon } from "./ConciergeLink";
 import type { SettingsView } from "@/lib/types";
 
 export default function SocialLinks({
@@ -67,7 +67,13 @@ export default function SocialLinks({
       {process.env.NEXT_PUBLIC_CONCIERGE_BOT ? (
         <ConciergeLink kind="contact" compact />
       ) : (
-        <a href="https://t.me/KashmirDecor_bot">@KashmirDecor_bot</a>
+        <a
+          className="inline-flex min-h-11 items-center"
+          aria-label="@KashmirDecor_bot"
+          href="https://t.me/KashmirDecor_bot"
+        >
+          <BotIcon />
+        </a>
       )}
     </div>
   );

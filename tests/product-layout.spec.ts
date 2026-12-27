@@ -13,50 +13,73 @@
  * no positioned ancestor the image is positioned against the page and covers
  * everything after it.
  *
- * No browser is available in this environment, so this test reads the JSX and
- * asserts the invariant directly (the same approach as admin-fields.spec.ts).
+ * Check real JSX ancestors, including multiline tags and custom CSS parents.
  */
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { execSync } from "node:child_process";
+import { readFileSync, readdirSync } from "node:fs";
+import ts from "typescript";
 
-const POSITIONED = /(^|["'\s`])(relative|absolute|fixed|sticky)(["'\s`]|$)/;
+const css = ["concierge", "collection"]
+  .map((name) => readFileSync("src/app/concierge/" + name + ".css", "utf8"))
+  .join("\n");
+const positionedRules = [
+  ...css.matchAll(
+    /([^{}]+)\{[^{}]*?\bposition:\s*(relative|absolute|fixed|sticky)\b/g,
+  ),
+].flatMap((match) => match[1].split(",").map((s) => s.trim()));
 
-/** Every file that renders the shared image primitive. */
-const FILES = execSync("grep -rl 'MediaImage' --include=*.tsx src/", { encoding: "utf8" })
-  .trim()
-  .split("\n")
-  .filter((f) => !f.endsWith("MediaImage.tsx"));
-
-for (const file of FILES) {
-  test(`${file}: every MediaImage fill has a positioned ancestor`, () => {
-    const lines = readFileSync(file, "utf8").split("\n");
-
-    lines.forEach((line, index) => {
-      if (!/<MediaImage/.test(line)) return;
-      // Non-fill images set their own intrinsic size and need no container.
-      if (/fill=\{false\}/.test(line)) return;
-
-      // Collect enclosing elements by walking back up the JSX.
-      const ancestors: string[] = [];
-      for (let i = index; i >= 0 && i > index - 40; i -= 1) {
-        const current = lines[i];
-        if (
-          /className=\{?[`"][^`"]*[`"]\}?/.test(current) &&
-          /<(div|span|figure|section|article|li|a)\b/.test(current)
-        ) {
-          const match = /className=(?:\{`([^`]*)`\}|"([^"]*)"|\{[^}]*"([^"]*)"[^}]*\})/.exec(current);
-          ancestors.push(match ? (match[1] ?? match[2] ?? match[3] ?? "") : "");
-        }
-        if (i < index && /^\s*<\/(div|span|figure|section|article|li|a)>/.test(current)) break;
+function hasContainer(node: ts.Node) {
+  let childTag = "";
+  for (let p: ts.Node | undefined = node.parent; p; p = p.parent) {
+    if (!ts.isJsxElement(p)) continue;
+    const tag = p.openingElement;
+    const classes =
+      tag.attributes.properties
+        .find((a) => ts.isJsxAttribute(a) && a.name.getText() === "className")
+        ?.getText() ?? "";
+    if (/\b(relative|absolute|fixed|sticky)\b/.test(classes)) return true;
+    for (const name of classes.match(/\b(?:kc|ca)-[a-z-]+/g) ?? []) {
+      const selector = "." + name;
+      if (
+        positionedRules.includes(selector) ||
+        (childTag &&
+          [selector + " > " + childTag, selector + " " + childTag].some(
+            (rule) => positionedRules.includes(rule),
+          ))
+      )
+        return true;
+    }
+    childTag = tag.tagName.getText();
+  }
+  return false;
+}
+for (const path of readdirSync("src", { recursive: true, encoding: "utf8" })) {
+  if (!path.endsWith(".tsx")) continue;
+  const file = "src/" + path,
+    source = readFileSync(file, "utf8");
+  if (!source.includes("<MediaImage")) continue;
+  test(file + ": every MediaImage fill has a positioned ancestor", () => {
+    const tree = ts.createSourceFile(
+      file,
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TSX,
+    );
+    function inspect(node: ts.Node) {
+      if (
+        (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) &&
+        node.tagName.getText() === "MediaImage" &&
+        !/fill=\{false\}/.test(node.getText())
+      ) {
+        const where = tree.getLineAndCharacterOfPosition(node.getStart());
+        expect(
+          hasContainer(node),
+          file + ":" + (where.line + 1) + " needs a positioned image container",
+        ).toBe(true);
       }
-
-      expect(
-        ancestors.some((className) => POSITIONED.test(` ${className} `)),
-        `MediaImage (fill) at ${file}:${index + 1} has no positioned ancestor — ` +
-          `add \`relative\` to the wrapping element, otherwise the absolutely ` +
-          `positioned image is laid out against the page and covers the content.`,
-      ).toBe(true);
-    });
+      ts.forEachChild(node, inspect);
+    }
+    inspect(tree);
   });
 }

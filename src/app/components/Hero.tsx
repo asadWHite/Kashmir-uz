@@ -37,7 +37,6 @@ export default function Hero() {
           />
         )}
         {/* Next generates both responsive sets. The browser picks one before downloading. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img {...photo(image)} alt="" />
       </picture>
       <div className="q-hero-copy">

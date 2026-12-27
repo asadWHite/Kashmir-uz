@@ -90,7 +90,11 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
     await home.goto("/", { waitUntil: "domcontentloaded" });
     await expect(home.locator("#collection a")).toHaveCount(2);
     await expect(home.locator("#blinds")).toHaveAttribute("href","/blinds");
-    await expect(home.locator("#interiors img[alt='Legacy ru check']")).toBeAttached();
+    // An existing public session can receive stale HTML once during revalidation.
+    await expect(async () => {
+      await home.reload({ waitUntil: "domcontentloaded" });
+      await expect(home.locator("#interiors img[alt='Legacy ru check']")).toBeAttached({timeout: 900});
+    }).toPass({timeout: 12000});
     await expect(home.locator("header a[href='/blinds']")).toHaveCount(1);
     expect(publicPhotoRequests).toEqual([]);
     await home.goto("/collections");

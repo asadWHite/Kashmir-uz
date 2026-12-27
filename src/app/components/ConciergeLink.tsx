@@ -40,19 +40,7 @@ export default function ConciergeLink({
           }
           className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-3 text-sm text-ink transition-colors hover:border-ink hover:bg-ink hover:text-base"
         >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <rect x="3.5" y="6.5" width="17" height="14" rx="5" />
-            <path d="M12 6V3m-1.5 0h3M1 12v3m22-3v3M9 12v1.5m6-1.5v1.5M10 17h4" />
-          </svg>
+          <BotIcon />
           {locale === "ru" ? "Бот" : "Bot"}
         </button>
       ) : (
@@ -68,5 +56,23 @@ export default function ConciergeLink({
         </button>
       )}
     </form>
+  );
+}
+
+export function BotIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <rect x="3.5" y="6.5" width="17" height="14" rx="5" />
+      <path d="M12 6V3m-1.5 0h3M1 12v3m22-3v3M9 12v1.5m6-1.5v1.5M10 17h4" />
+    </svg>
   );
 }
