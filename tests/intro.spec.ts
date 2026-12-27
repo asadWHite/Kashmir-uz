@@ -96,9 +96,11 @@ test("only one logo is visible while the animated mark moves into place", async 
         b = lockup.getBoundingClientRect();
       return {
         opacity: getComputedStyle(logo).opacity,
+        centerError: Math.abs(b.left + b.width / 2 - innerWidth / 2),
         offset: Math.hypot(a.left - b.left, a.top - b.top),
       };
     }, ms);
+  expect((await seek(INTRO_HOLD_MS - 1)).centerError).toBeLessThan(1);
   expect((await seek(900)).opacity).toBe("0");
   expect((await seek(INTRO_DURATION_MS - 2)).offset).toBeLessThan(2);
   expect((await seek(INTRO_DURATION_MS + 1)).opacity).toBe("1");

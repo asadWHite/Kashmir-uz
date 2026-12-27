@@ -1113,7 +1113,7 @@ body:has(.q-header) .q-work h2 {
   body:has(.q-header) {
     --bar: 76px;
     --brand-size: 16px;
-    --brand-x: 50%;
+    --brand-x: 50vw;
     --dock-x: -25%;
   }
   .q-nav,
