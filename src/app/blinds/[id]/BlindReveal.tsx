@@ -49,9 +49,14 @@ export default function BlindReveal({
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(box);
+    const visibility = new IntersectionObserver(([entry]) => {
+      el.dataset.offscreen = String(!entry.isIntersecting);
+    });
+    visibility.observe(box);
     return () => {
       clearTimeout(intro.current);
       observer.disconnect();
+      visibility.disconnect();
     };
   }, []);
 
@@ -60,7 +65,7 @@ export default function BlindReveal({
     if (!el || !panes || el.childElementCount) return;
     try {
       layers.current = prepareRollers(image, panes);
-      el.replaceChildren(...layers.current.map(layer => layer.mount));
+      el.replaceChildren(...layers.current.map((layer) => layer.mount));
       setColour("original");
     } catch {
       return;
@@ -111,49 +116,63 @@ export default function BlindReveal({
       </div>
       {ready && (
         <div>
-        <button
-          type="button"
-          className={styles.control}
-          onClick={() => {
-            clearTimeout(intro.current);
-            setClosed((value) => !value);
-          }}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.4"
+          <button
+            type="button"
+            className={styles.control}
+            onClick={() => {
+              clearTimeout(intro.current);
+              setClosed((value) => !value);
+            }}
           >
-            <path d="M4 4h16M5 7h14M5 10h14M5 13h14" />
-            <path
-              d={closed ? "m9 20 3-3 3 3" : "m9 17 3 3 3-3"}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          {t(closed ? "blinds.raise" : "blinds.lower")}
-        </button>
-        <details className={styles.palette}>
-          <summary>{t("blinds.colour")} <span>{t("blinds." + colour)}</span></summary>
-          <fieldset>
-            <legend>{t("blinds.samples")}</legend>
-            {(Object.keys(colours) as Colour[]).map(key => (
-              <label key={key}>
-                <input type="radio" name={`blind-colour-${id}`} checked={colour === key}
-                  onChange={() => {
-                    for (const layer of layers.current) layer.setColour(colours[key]);
-                    setColour(key);
-                  }} />
-                <i aria-hidden="true" style={{ background: colours[key] ? `rgb(${colours[key]?.join(",")})` : "linear-gradient(135deg,#b9b4ac 48%,#eee8de 50%)" }} />
-                {t("blinds." + key)}
-              </label>
-            ))}
-          </fieldset>
-        </details>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+            >
+              <path d="M4 4h16M5 7h14M5 10h14M5 13h14" />
+              <path
+                d={closed ? "m9 20 3-3 3 3" : "m9 17 3 3 3-3"}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {t(closed ? "blinds.raise" : "blinds.lower")}
+          </button>
+          <details className={styles.palette}>
+            <summary>
+              {t("blinds.colour")} <span>{t("blinds." + colour)}</span>
+            </summary>
+            <fieldset>
+              <legend>{t("blinds.samples")}</legend>
+              {(Object.keys(colours) as Colour[]).map((key) => (
+                <label key={key}>
+                  <input
+                    type="radio"
+                    name={`blind-colour-${id}`}
+                    checked={colour === key}
+                    onChange={() => {
+                      for (const layer of layers.current)
+                        layer.setColour(colours[key]);
+                      setColour(key);
+                    }}
+                  />
+                  <i
+                    aria-hidden="true"
+                    style={{
+                      background: colours[key]
+                        ? `rgb(${colours[key]?.join(",")})`
+                        : "linear-gradient(135deg,#b9b4ac 48%,#eee8de 50%)",
+                    }}
+                  />
+                  {t("blinds." + key)}
+                </label>
+              ))}
+            </fieldset>
+          </details>
         </div>
       )}
     </div>

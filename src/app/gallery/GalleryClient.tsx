@@ -1,5 +1,6 @@
 "use client";
 
+import Zoom from "../components/Zoom";
 import MediaImage from "@/app/components/MediaImage";
 import { IMAGE_SIZES } from "@/lib/media";
 
@@ -28,7 +29,8 @@ export default function GalleryClient({ items }: { items: GalleryItem[] }) {
     { key: "project", label: t("gallery.projects") },
   ];
   const filtered = useMemo(
-    () => (filter === "all" ? items : items.filter((i) => i.category === filter)),
+    () =>
+      filter === "all" ? items : items.filter((i) => i.category === filter),
     [items, filter],
   );
 
@@ -54,9 +56,12 @@ export default function GalleryClient({ items }: { items: GalleryItem[] }) {
           <button
             key={f.key}
             type="button"
+            aria-pressed={filter === f.key}
             onClick={() => setFilter(f.key)}
-            className={`rounded-full border px-4 py-1.5 text-xs uppercase tracking-[0.15em] transition-colors ${
-              filter === f.key ? "border-ink text-ink" : "border-line text-faint hover:text-muted"
+            className={`rounded-sm min-h-11 border px-4 py-1.5 text-sm transition-colors ${
+              filter === f.key
+                ? "border-ink text-ink"
+                : "border-line text-faint hover:text-muted"
             }`}
           >
             {f.label}
@@ -65,7 +70,9 @@ export default function GalleryClient({ items }: { items: GalleryItem[] }) {
       </div>
 
       {filtered.length === 0 ? (
-        <p className="mt-20 text-center font-display text-2xl text-faint">{t("gallery.empty")}</p>
+        <p className="mt-20 text-center font-display text-2xl text-faint">
+          {t("gallery.empty")}
+        </p>
       ) : (
         <div className="mt-10 grid auto-rows-[14rem] grid-cols-2 gap-3 md:auto-rows-[18rem] md:grid-cols-4 md:gap-4">
           {filtered.map((item, i) => (
@@ -81,11 +88,10 @@ export default function GalleryClient({ items }: { items: GalleryItem[] }) {
                   eager={i < 6}
                   className="object-cover transition-transform duration-700 group-hover:scale-105"
                 />
-                {item.title && (
-                  <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/40 to-transparent p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                    <span className="text-sm text-white">{item.title}</span>
-                  </div>
-                )}
+                <Zoom
+                  src={item.imageUrl}
+                  alt={item.title || t("gallery.title")}
+                />
               </div>
             </Reveal>
           ))}

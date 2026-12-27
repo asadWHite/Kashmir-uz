@@ -12,11 +12,14 @@ import { SITE_URL, HOME_SEO } from "@/lib/seo";
 import { getRequestLocale } from "@/lib/locale/server";
 import { getSettings } from "@/lib/data";
 import ServiceWorkerRegister from "@/app/components/ServiceWorkerRegister";
-import MobileContactCTA from "@/app/components/MobileContactCTA";
+import { introScript } from "@/lib/intro";
+import "@fontsource-variable/manrope";
+import "@fontsource/cormorant-garamond/500-italic.css";
 import CompareWidget from "@/app/components/CompareWidget";
 import PublicTracker from "@/app/components/PublicTracker";
 
 import "./globals.css";
+import "./quiet.css";
 
 const siteUrl = SITE_URL;
 
@@ -44,7 +47,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   // The site opens in light mode regardless of the visitor's OS appearance.
-  themeColor: "#f5f0eb",
+  themeColor: "#F5F3EE",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -52,7 +55,11 @@ export const viewport: Viewport = {
 
 const themeScript = `(function(){var root=document.documentElement;try{var t=localStorage.getItem('kashmir-theme');if(!t){t=localStorage.getItem('kashemir-theme');if(t)localStorage.setItem('kashmir-theme',t);}root.dataset.theme=t==='dark'?'dark':'light';}catch(e){root.dataset.theme='light';}})();`;
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const locale = await getRequestLocale();
   const settings = await getSettings(locale);
   const phone = settings.phoneHref.slice(4);
@@ -66,7 +73,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     url: siteUrl,
     image: `${siteUrl}/assets/hero.jpg`,
     logo: `${siteUrl}/icon-512.png`,
-    sameAs: [settings.instagramUrl, settings.telegramUrl].map((url) => url.split(/[?#]/)[0]),
+    sameAs: [settings.instagramUrl, settings.telegramUrl].map(
+      (url) => url.split(/[?#]/)[0],
+    ),
     ...(/^\+998\d{9}$/.test(phone) ? { telephone: phone } : {}),
     areaServed: { "@type": "City", name: "Tashkent" },
   };
@@ -74,12 +83,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script
+          dangerouslySetInnerHTML={{ __html: themeScript + introScript }}
+        />
       </head>
       <body>
         <I18nProvider initialLocale={locale} settings={settings}>
           {children}
-          <MobileContactCTA />
+
           <CompareWidget />
           <ServiceWorkerRegister />
           {/* First-party visitor analytics. Skips /admin and /api routes;
@@ -87,7 +98,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <PublicTracker />
           <script
             type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+            }}
           />
           <Analytics />
           <SpeedInsights />

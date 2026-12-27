@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "./Brand";
 import { websiteCampaign } from "@/lib/concierge/privilege-campaign";
 import { useT } from "./I18nProvider";
 export default function ConciergeLink({
@@ -35,7 +36,7 @@ export default function ConciergeLink({
         <button
           type="submit"
           aria-label={
-            locale === "ru" ? "Бот Kashmir Concierge" : "Bot Kashmir Concierge"
+            locale === "ru" ? "Бот @KashmirDecor_bot" : "Bot @KashmirDecor_bot"
           }
           className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-3 text-sm text-ink transition-colors hover:border-ink hover:bg-ink hover:text-base"
         >
@@ -63,7 +64,7 @@ export default function ConciergeLink({
               en: "Consult via Telegram",
             }[locale]
           }{" "}
-          ↗
+          <Icon />
         </button>
       )}
     </form>

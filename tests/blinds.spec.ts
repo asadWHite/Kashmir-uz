@@ -88,19 +88,15 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
     legacyPaths.push(`/api/admin/interiors/${interior.id}`);
 
     await home.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(section.getByText("Коллекция жалюзи скоро появится.")).toBeVisible();
-    // Legacy datasets use stale-while-revalidate for their shared revision.
-    await expect(async () => {
-      await home.reload({ waitUntil: "domcontentloaded" });
-      await expect(home.locator("#collection").getByText("Legacy ru check")).toBeAttached({ timeout: 500 });
-      await expect(home.locator("#interiors").getByText("Legacy ru check")).toBeAttached({ timeout: 500 });
-    }).toPass({ timeout: 10_000 });
-    await expect.poll(() => home.locator("main > section[id]").evaluateAll((nodes) => nodes.map((node) => node.id))).toEqual(
-      expect.arrayContaining(["collection", "interiors", "blinds"]),
-    );
-    expect(await section.evaluate((node) => node.previousElementSibling?.id)).toBe("collection");
-    expect(await home.locator("#interiors").evaluate((node) => node.previousElementSibling?.id)).toBe("blinds");
+    await expect(home.locator("#collection a")).toHaveCount(2);
+    await expect(home.locator("#blinds")).toHaveAttribute("href","/blinds");
+    await expect(home.locator("#interiors img[alt='Legacy ru check']")).toBeAttached();
     await expect(home.locator("header a[href='/blinds']")).toHaveCount(1);
+    expect(publicPhotoRequests).toEqual([]);
+    await home.goto("/collections");
+    await expect(home.getByText("Legacy ru check")).toBeAttached();
+    await home.goto("/blinds");
+    await expect(section.getByText("Коллекция жалюзи скоро появится.")).toBeVisible();
 
     await page.getByRole("button", { name: "Добавить товар" }).click();
     await fillTranslations(page);
@@ -137,7 +133,7 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
     await expect(page.getByText("Опубликовано · Порядок: 40")).toBeVisible();
     await home.reload({ waitUntil: "domcontentloaded" });
     await expect(section.getByRole("heading", { name: ui.ru.name })).toBeVisible();
-    expect(publicPhotoRequests, "Below-the-fold photos should not compete with the initial render").toEqual([]);
+    await expect(section.locator("article img")).toHaveAttribute("loading","lazy");
     const updated = (await json(await page.request.get(ROOT))).products.find((row: { id: number }) => row.id === draft.id);
     expect(updated).toMatchObject({ isPublished: true, mainImage: main, gallery: [gallery1, gallery2] });
     // Foreign image reuse and incomplete translations must fail without altering the saved product.
@@ -155,7 +151,7 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
       productIds.push(id);
     }
     await home.reload({ waitUntil: "domcontentloaded" });
-    await expect(section.locator("article h3")).toHaveText(["Featured check ru", "Order check ru", ui.ru.name]);
+    await expect(section.locator("article h2")).toHaveText(["Featured check ru", "Order check ru", ui.ru.name]);
     for (const locale of ["uz", "en", "ru"] as const) {
       const copy = ui[locale];
       await home.getByRole("button", { name: /Select language/ }).filter({ visible: true }).click();
@@ -190,14 +186,8 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
       await expect.poll(() => section.locator("article").first().evaluate((card) => getComputedStyle(card.parentElement!).gridTemplateColumns.split(" ").length)).toBe(columns);
       for (const theme of ["light", "dark"]) {
         const root = home.locator("html");
-        if (await root.getAttribute("data-theme") !== theme) {
-          // The existing desktop navbar clips its controls at 820px in Russian.
-          // Set the real persisted theme from a wider viewport, then check the tablet layout.
-          if (width === 820) await home.setViewportSize({ width: 1366, height });
-          await home.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-          await home.getByRole("button", { name: `Switch to ${theme} mode` }).filter({ visible: true }).click();
-          if (width === 820) await home.setViewportSize({ width, height });
-        }
+        await root.evaluate((el,theme)=>el.dataset.theme=theme,theme);
+        await expect(home.locator("body")).toHaveCSS("background-color","rgb(245, 243, 238)");
         await expect(root).toHaveAttribute("data-theme", theme);
         await photo.scrollIntoViewIfNeeded();
         await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBeTruthy();
@@ -211,7 +201,8 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
         }));
         expect(fit.left).toBeGreaterThanOrEqual(0);
         expect(fit.right).toBeLessThanOrEqual(width);
-        if (width < 1024) { expect(fit.fit).toBe("contain"); expect(Math.abs(fit.aspect - Math.max(0.8, Math.min(1.6, fit.natural)))).toBeLessThan(0.03); }
+        expect(fit.fit).toBe("cover");
+        expect(fit.aspect).toBeCloseTo(0.8,1);
       }
     }
     await expect(photo).toHaveAttribute("loading", "lazy");
@@ -230,10 +221,10 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
     await page.getByRole("button", { name: "Сохранить товар" }).click();
     await expect(page.getByText("Опубликовано · Порядок: 5 · Избранное")).toBeVisible();
     await home.reload({ waitUntil: "domcontentloaded" });
-    await expect(section.locator("article h3")).toHaveText([ui.ru.name, "Featured check ru", "Order check ru"]);
-    const uz = await home.request.get("/", { headers: { "x-locale": "uz" } });
+    await expect(section.locator("article h2")).toHaveText([ui.ru.name, "Featured check ru", "Order check ru"]);
+    const uz = await home.request.get("/uz/blinds");
     expect(await uz.text()).toContain("Yangi tong");
-    const en = await home.request.get("/", { headers: { "x-locale": "en" } });
+    const en = await home.request.get("/en/blinds");
     expect(await en.text()).toContain(ui.en.name);
 
     await page.getByRole("listitem").filter({ hasText: ui.ru.name }).getByRole("button", { name: "Изменить" }).click();
@@ -242,7 +233,7 @@ test("blinds admin, media, homepage, languages, themes and responsive grid", asy
     await page.getByRole("button", { name: "Сохранить товар" }).click();
     await expect(page.getByText("Черновик · Порядок: 5", { exact: true })).toBeVisible();
     await home.reload({ waitUntil: "domcontentloaded" });
-    await expect(section.locator("article h3")).toHaveText(["Featured check ru", "Order check ru"]);
+    await expect(section.locator("article h2")).toHaveText(["Featured check ru", "Order check ru"]);
     for (const photoId of [main, gallery1, gallery2]) {
       expect((await home.request.get(`/api/media/blinds/${photoId}?w=420`, { headers: { "If-None-Match": etag } })).status()).toBe(404);
     }

@@ -1,59 +1,51 @@
 "use client";
-
-import Link from "@/app/components/StorefrontLink";
-
-import SocialLinks from "./SocialLinks";
-import { BRAND, NAV_LINKS } from "@/lib/constants";
+import Link from "./StorefrontLink";
+import { Brand, Icon } from "./Brand";
 import { useSettings, useT } from "./I18nProvider";
-
+import { copy } from "./editorial";
+import SocialLinks from "./SocialLinks";
 export default function Footer() {
-  const { t } = useT();
-  const settings = useSettings();
-  const year = new Date().getFullYear();
+  const s = useSettings(),
+    { t, locale } = useT(),
+    c = copy(locale);
   return (
-    <footer className="border-t border-line">
-      <div className="container-edge py-16 md:py-20">
-        <div className="grid grid-cols-1 gap-12 md:grid-cols-12">
-          <div className="md:col-span-5">
-            <p className="font-display text-3xl tracking-[0.28em] text-ink md:text-4xl">
-              {BRAND.name}
-            </p>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted">
-              {t("footer.tagline")}
-            </p>
-          </div>
-
-          <div className="md:col-span-3">
-            <p className="eyebrow mb-5">{t("footer.explore")}</p>
-            <ul className="space-y-3">
-              {NAV_LINKS.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} className="link-underline text-sm text-muted transition-colors hover:text-ink">
-                    {t(l.tKey)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="md:col-span-4">
-            <p className="eyebrow mb-5">{t("footer.connect")}</p>
-            <SocialLinks settings={settings} />
-            <a href={settings.phoneHref} className="link-underline mt-4 inline-block text-sm text-muted hover:text-ink">
-              {settings.phone}
-            </a>
-          </div>
+    <footer id="location" className="q-footer">
+      <div className="q-foot-main">
+        <div>
+          <Link href="/">
+            <Brand />
+          </Link>
+          <p>{t("footer.tagline")}</p>
+          <SocialLinks settings={s} />
         </div>
-
-        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-line pt-6 text-xs text-faint sm:flex-row sm:items-center">
-          <p>© {year} {BRAND.full}. {t("footer.rights")}</p>
-          <div className="flex items-center gap-5">
-            <Link href="/admin/login" className="link-underline hover:text-muted">
-              {t("footer.login")}
-            </Link>
-            <span>{t("footer.spelled")}</span>
-          </div>
+        <nav>
+          <h2>{c.categories}</h2>
+          <Link href="/collections">{c.curtains}</Link>
+          <Link href="/blinds">{t("blinds.title")}</Link>
+          <Link href="/interiors">{t("nav.interiors")}</Link>
+          <Link href="/gallery">{t("nav.gallery")}</Link>
+        </nav>
+        <div>
+          <h2>{t("footer.connect")}</h2>
+          <a href={s.phoneHref}>
+            <Icon name="phone" />
+            {s.phone}
+          </a>
+          <a href={s.mapsHref} target="_blank" rel="noopener noreferrer">
+            <Icon name="pin" />
+            {s.address}
+          </a>
+          <p>
+            <Icon name="time" />
+            {s.workingHours}
+          </p>
         </div>
+      </div>
+      <div className="q-foot-end">
+        <span>
+          © {new Date().getFullYear()} Kashmir Decor. {t("footer.rights")}
+        </span>
+        <Link href="/admin/login">{t("footer.login")}</Link>
       </div>
     </footer>
   );

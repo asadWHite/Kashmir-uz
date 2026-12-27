@@ -1,15 +1,40 @@
 "use client";
 
 import { useRef, useState } from "react";
-import SocialLinks from "./SocialLinks";
-import Reveal from "./Reveal";
 import { useSettings, useT } from "./I18nProvider";
+import { Icon } from "./Brand";
+import { copy } from "./editorial";
+import ConciergeLink from "./ConciergeLink";
+
+export function Consult({
+  children,
+  beforeOpen,
+}: {
+  children: React.ReactNode;
+  beforeOpen?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="q-cta"
+      aria-haspopup="dialog"
+      onClick={() => {
+        beforeOpen?.();
+        document.querySelector<HTMLDialogElement>("#consultation")?.showModal();
+      }}
+    >
+      {children}
+    </button>
+  );
+}
 
 type Status = "idle" | "submitting" | "success" | "error";
 
 export default function Contact() {
   const { t, locale } = useT();
   const key = useRef("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const c = copy(locale);
   const settings = useSettings();
   const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setErrorMsg] = useState("");
@@ -19,15 +44,32 @@ export default function Contact() {
     // Capture the element synchronously: React nulls `currentTarget` as soon as
     // the dispatch finishes, so it would be null after the first `await`.
     const formEl = e.currentTarget;
+    if (status === "submitting") return;
+    const values = new FormData(formEl);
+    const digits = String(values.get("phone") || "")
+      .trim()
+      .replace(/[ ()-]/g, "");
+    const valid = /^(?:\+?998)?\d{9}$/.test(digits);
+    if (
+      !valid ||
+      !String(values.get("message") || "").trim() ||
+      !String(values.get("name") || "").trim()
+    ) {
+      setStatus("error");
+      setErrorMsg(valid ? c.required : c.phone);
+      if (!valid)
+        formEl.querySelector<HTMLInputElement>("input[type=tel]")?.focus();
+      return;
+    }
     setStatus("submitting");
     setErrorMsg("");
-    const form = new FormData(formEl);
+    const form = values;
     key.current ||= crypto.randomUUID();
     const payload = {
       nonce: key.current,
       lang: locale,
       name: String(form.get("name") || ""),
-      phone: String(form.get("phone") || ""),
+      phone: "+998" + digits.slice(-9),
       message: String(form.get("message") || ""),
     };
 
@@ -47,7 +89,7 @@ export default function Contact() {
           formEl.reset();
           return;
         }
-        lastError = res.status === 422 ? t("lead.phone") + " (+998 90 123 45 67)" : t("form.error");
+        lastError = res.status === 422 ? c.phone : t("form.error");
         break; // server responded with error — don't retry
       } catch {
         lastError = t("form.error");
@@ -59,74 +101,82 @@ export default function Contact() {
   }
 
   return (
-    <section id="contact" className="container-edge py-24 pb-40 md:py-32 md:pb-32">
-      <div className="grid grid-cols-1 gap-14 md:grid-cols-2 md:gap-24">
-        <div>
-          <Reveal>
-            <p className="eyebrow mb-5">{t("contact.eyebrow")}</p>
-          </Reveal>
-          <Reveal delay={80}>
-            <h2 className="font-display text-[clamp(2rem,4.5vw,3.2rem)] leading-[1.08] text-ink">
-              {t("contact.title")}
-            </h2>
-          </Reveal>
-          <Reveal delay={150}>
-            <p className="mt-6 max-w-md text-base leading-relaxed text-muted">
-              {t("contact.text")}
-            </p>
-          </Reveal>
-
-          <Reveal delay={210}>
-            <div className="mt-10 space-y-4">
-              <p className="eyebrow">{t("contact.with")}</p>
-              <SocialLinks settings={settings} />
-              <a href={settings.phoneHref} className="group flex items-center gap-4 text-ink transition-colors hover:text-accent">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line transition-colors group-hover:border-ink">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M5 4h3l2 5-2 1c1 3 3 5 6 6l1-2 5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-                  </svg>
-                </span>
-                {settings.phone}
-              </a>
-            </div>
-          </Reveal>
+    <dialog
+      id="consultation"
+      ref={dialog}
+      className="q-dialog"
+      aria-labelledby="consult-title"
+    >
+      <button
+        type="button"
+        className="q-icon"
+        onClick={() => dialog.current?.close()}
+        aria-label={c.close}
+      >
+        <Icon name="close" />
+      </button>
+      <p className="q-kicker">Kashmir Decor</p>
+      <h2 id="consult-title">
+        {status === "success" ? t("form.successTitle") : c.consult}
+      </h2>
+      {status === "success" ? (
+        <div role="status">
+          <p>{t("form.successText")}</p>
+          <button className="q-cta" onClick={() => setStatus("idle")}>
+            {t("form.another")}
+          </button>
         </div>
-
-        <Reveal delay={120}>
-          {status === "success" ? (
-            <div className="flex min-h-[18rem] flex-col items-start justify-center border border-line bg-surface p-10">
-              <p className="mt-4 font-display text-2xl text-ink">{t("form.successTitle")}</p>
-              <p className="mt-3 text-muted">{t("form.successText")}</p>
-              <button type="button" onClick={() => setStatus("idle")} className="btn btn-ghost mt-8">
-                {t("form.another")}
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={onSubmit} className="space-y-7">
-              <div>
-                <label htmlFor="name" className="eyebrow">{t("form.name")} *</label>
-                <input id="name" name="name" maxLength={160} required className="field" placeholder={t("form.namePh")} />
-              </div>
-              <div>
-                <label htmlFor="phone" className="eyebrow">{t("form.phone")} *</label>
-                <input id="phone" name="phone" type="tel" required className="field" placeholder={t("form.phonePh")} />
-              </div>
-              <div>
-                <label htmlFor="message" className="eyebrow">{t("form.message")} *</label>
-                <textarea id="message" name="message" maxLength={4000} required rows={4} className="field resize-none" placeholder={t("form.messagePh")} />
-              </div>
-
-              {status === "error" && (
-                <p className="text-sm text-red-500/90">{errorMsg || t("form.error")}</p>
-              )}
-
-              <button type="submit" disabled={status === "submitting"} className="btn btn-solid disabled:opacity-60">
-                {status === "submitting" ? t("form.sending") : t("form.send")}
-              </button>
-            </form>
-          )}
-        </Reveal>
+      ) : (
+        <form onSubmit={onSubmit} aria-busy={status === "submitting"}>
+          <fieldset disabled={status === "submitting"}>
+            <label>
+              {t("form.name")} *
+              <input
+                className="field"
+                name="name"
+                autoComplete="name"
+                required
+                maxLength={160}
+              />
+            </label>
+            <label>
+              {t("form.phone")} *
+              <input
+                className="field"
+                type="tel"
+                inputMode="tel"
+                name="phone"
+                autoComplete="tel"
+                required
+                maxLength={24}
+                placeholder="+998 __ ___ __ __"
+                aria-describedby="contact-error"
+              />
+            </label>
+            <label>
+              {t("form.message")} *
+              <textarea
+                className="field"
+                name="message"
+                maxLength={4000}
+                rows={2}
+                required
+              />
+            </label>
+            <p role="alert" id="contact-error">
+              {status === "error" && errorMsg}
+            </p>
+            <button className="q-cta" type="submit">
+              {t(status === "submitting" ? "form.sending" : "form.send")}
+              <Icon />
+            </button>
+          </fieldset>
+        </form>
+      )}
+      <div className="q-direct">
+        <a href={settings.phoneHref}>{settings.phone}</a>
+        <ConciergeLink kind="measurement" />
       </div>
-    </section>
+    </dialog>
   );
 }

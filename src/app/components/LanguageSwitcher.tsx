@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "./I18nProvider";
 import { LOCALE_LABELS, LOCALE_SHORT, LOCALES } from "@/lib/i18n";
 
-export default function LanguageSwitcher({ className = "" }: { className?: string }) {
+export default function LanguageSwitcher({
+  className = "",
+}: {
+  className?: string;
+}) {
   const { locale, setLocale } = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -12,14 +16,27 @@ export default function LanguageSwitcher({ className = "" }: { className?: strin
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node))
+        setOpen(false);
     };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open]);
 
   return (
-    <div ref={ref} className={`relative ${className}`}>
+    <div
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          setOpen(false);
+          ref.current?.querySelector("button")?.focus();
+        }
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+      ref={ref}
+      className={`relative ${className}`}
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -35,7 +52,14 @@ export default function LanguageSwitcher({ className = "" }: { className?: strin
           className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`}
           aria-hidden="true"
         >
-          <path d="M1 3.5 5 7l4-3.5" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M1 3.5 5 7l4-3.5"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       </button>
 

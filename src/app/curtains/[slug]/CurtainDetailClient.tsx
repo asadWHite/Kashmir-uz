@@ -1,15 +1,23 @@
 "use client";
+import { Consult } from "@/app/components/Contact";
 import ConciergeLink from "@/app/components/ConciergeLink";
 
+import Zoom from "@/app/components/Zoom";
 import MediaImage from "@/app/components/MediaImage";
 import { IMAGE_SIZES } from "@/lib/media";
 
 import Link from "@/app/components/StorefrontLink";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { BRAND } from "@/lib/constants";
 import { useSettings, useT } from "@/app/components/I18nProvider";
-import { useFavorites, useRecentlyViewed } from "@/app/components/useLocalState";
-import { imageReferenceIdentity, normalizeCurtainGallery } from "@/lib/curtain-gallery";
+import {
+  useFavorites,
+  useRecentlyViewed,
+} from "@/app/components/useLocalState";
+import {
+  imageReferenceIdentity,
+  normalizeCurtainGallery,
+} from "@/lib/curtain-gallery";
 
 export type CurtainDetail = {
   id: number;
@@ -39,6 +47,7 @@ export default function CurtainDetailClient({ curtain }: Props) {
   const { isFav, toggle } = useFavorites();
   const { track } = useRecentlyViewed();
   const fav = isFav(curtain.id);
+  const touch = useRef<[number, number] | null>(null);
   const [copied, setCopied] = useState(false);
 
   const gallerySources = useMemo(
@@ -48,12 +57,20 @@ export default function CurtainDetailClient({ curtain }: Props) {
     [curtain.imageUrl, curtain.gallery],
   );
   const galleryImages = useMemo(
-    () => gallerySources.map((source) => ({ id: imageReferenceIdentity(source), source })),
+    () =>
+      gallerySources.map((source) => ({
+        id: imageReferenceIdentity(source),
+        source,
+      })),
     [gallerySources],
   );
-  const gallerySignature = galleryImages.map((image) => image.id).join("\u001f");
+  const gallerySignature = galleryImages
+    .map((image) => image.id)
+    .join("\u001f");
   const firstImageId = galleryImages[0]?.id ?? null;
-  const [selectedImageId, setSelectedImageId] = useState<string | null>(firstImageId);
+  const [selectedImageId, setSelectedImageId] = useState<string | null>(
+    firstImageId,
+  );
   const [imageLoading, setImageLoading] = useState(Boolean(firstImageId));
   const [imageError, setImageError] = useState(!firstImageId);
 
@@ -71,7 +88,9 @@ export default function CurtainDetailClient({ curtain }: Props) {
   }, [curtain.id, gallerySignature, firstImageId]);
 
   const selectedImage =
-    galleryImages.find((image) => image.id === selectedImageId) ?? galleryImages[0] ?? null;
+    galleryImages.find((image) => image.id === selectedImageId) ??
+    galleryImages[0] ??
+    null;
 
   function selectImage(id: string) {
     if (id === selectedImageId) return;
@@ -104,13 +123,27 @@ export default function CurtainDetailClient({ curtain }: Props) {
         });
 
         // Draw image cover
-        const scale = Math.max(canvas.width / shareImg.width, canvas.height / shareImg.height);
+        const scale = Math.max(
+          canvas.width / shareImg.width,
+          canvas.height / shareImg.height,
+        );
         const w = shareImg.width * scale;
         const h = shareImg.height * scale;
-        ctx.drawImage(shareImg, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+        ctx.drawImage(
+          shareImg,
+          (canvas.width - w) / 2,
+          (canvas.height - h) / 2,
+          w,
+          h,
+        );
 
         // Dark gradient at bottom
-        const grad = ctx.createLinearGradient(0, canvas.height * 0.4, 0, canvas.height);
+        const grad = ctx.createLinearGradient(
+          0,
+          canvas.height * 0.4,
+          0,
+          canvas.height,
+        );
         grad.addColorStop(0, "rgba(0,0,0,0)");
         grad.addColorStop(1, "rgba(0,0,0,0.8)");
         ctx.fillStyle = grad;
@@ -130,10 +163,21 @@ export default function CurtainDetailClient({ curtain }: Props) {
         // Website URL at the very bottom
         ctx.font = "400 30px sans-serif";
         ctx.fillStyle = "rgba(245,240,235,0.5)";
-        ctx.fillText("kashmir-uz.vercel.app", canvas.width / 2, canvas.height - 70);
+        ctx.fillText(
+          "kashmir-uz.vercel.app",
+          canvas.width / 2,
+          canvas.height - 70,
+        );
 
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-        if (blob && navigator.canShare?.({ files: [new File([blob], "kashmir.jpg", { type: "image/jpeg" })] })) {
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/jpeg", 0.9),
+        );
+        if (
+          blob &&
+          navigator.canShare?.({
+            files: [new File([blob], "kashmir.jpg", { type: "image/jpeg" })],
+          })
+        ) {
           await navigator.share({
             files: [new File([blob], "kashmir.jpg", { type: "image/jpeg" })],
             title: `KASHMIR — ${curtain.name}`,
@@ -174,23 +218,53 @@ export default function CurtainDetailClient({ curtain }: Props) {
 
   return (
     <section className="container-edge py-10 md:py-16">
-      <Link href="/collections" className="eyebrow mb-8 inline-block hover:text-ink">
+      <Link
+        href="/collections"
+        className="eyebrow mb-8 inline-block hover:text-ink"
+      >
         ← {t("detail.back")}
       </Link>
 
       <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-16">
         {/* Gallery */}
         <div>
-          <div className="zoom-frame relative aspect-[4/5] bg-panel"
+          <div
+            className="zoom-frame relative aspect-[4/5] bg-panel"
+            onTouchStart={(e) => {
+              touch.current =
+                e.touches.length === 1
+                  ? [e.touches[0].clientX, e.touches[0].clientY]
+                  : null;
+            }}
+            onTouchEnd={(e) => {
+              if (!touch.current || galleryImages.length < 2 || !selectedImage)
+                return;
+              const dx = e.changedTouches[0].clientX - touch.current[0],
+                dy = e.changedTouches[0].clientY - touch.current[1];
+              touch.current = null;
+              if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.6)
+                selectImage(
+                  galleryImages[
+                    (galleryImages.indexOf(selectedImage) -
+                      Math.sign(dx) +
+                      galleryImages.length) %
+                      galleryImages.length
+                  ].id,
+                );
+            }}
             aria-busy={imageLoading}
-            data-image-state={imageError ? "error" : imageLoading ? "loading" : "ready"}
+            data-image-state={
+              imageError ? "error" : imageLoading ? "loading" : "ready"
+            }
           >
             <MediaImage
               src={selectedImage?.source}
               alt={curtain.name}
               recordType="curtain"
               recordId={curtain.id}
-              galleryIndex={selectedImage ? galleryImages.indexOf(selectedImage) : undefined}
+              galleryIndex={
+                selectedImage ? galleryImages.indexOf(selectedImage) : undefined
+              }
               sizes={IMAGE_SIZES.detail}
               priority
               className="object-cover"
@@ -203,6 +277,7 @@ export default function CurtainDetailClient({ curtain }: Props) {
                 setImageError(true);
               }}
             />
+            <Zoom src={selectedImage?.source} alt={curtain.name} />
             {curtain.isFeatured && (
               <span className="absolute left-4 top-4 bg-base/85 px-3 py-1 text-[0.62rem] uppercase tracking-[0.22em] text-ink backdrop-blur">
                 {t("collection.featured")}
@@ -259,7 +334,10 @@ export default function CurtainDetailClient({ curtain }: Props) {
           {specs.length > 0 && (
             <dl className="mt-8 divide-y divide-line border-y border-line">
               {specs.map((s) => (
-                <div key={s.label} className="flex justify-between py-3 text-sm">
+                <div
+                  key={s.label}
+                  className="flex justify-between py-3 text-sm"
+                >
                   <dt className="text-faint">{s.label}</dt>
                   <dd className="text-ink">{s.val}</dd>
                 </div>
@@ -268,9 +346,9 @@ export default function CurtainDetailClient({ curtain }: Props) {
           )}
 
           {/* CTAs */}
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="q-buy mt-8 flex flex-wrap gap-3">
             <ConciergeLink kind="curtains" id={curtain.id} />
-              <a href="#contact" className="btn btn-solid">{t("detail.contact")}</a>
+            <Consult>{t("detail.contact")}</Consult>
             <button
               type="button"
               onClick={() => toggle(curtain.id)}
@@ -285,9 +363,28 @@ export default function CurtainDetailClient({ curtain }: Props) {
 
           {/* Direct contact */}
           <div className="mt-8 flex flex-wrap items-center gap-4 text-sm">
-            <a href={settings.telegramUrl} target="_blank" rel="noopener noreferrer" className="link-underline text-muted hover:text-ink">Telegram</a>
-            <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer" className="link-underline text-muted hover:text-ink">Instagram</a>
-            <a href={settings.phoneHref} className="link-underline text-muted hover:text-ink">{settings.phone}</a>
+            <a
+              href={settings.telegramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-underline text-muted hover:text-ink"
+            >
+              Telegram
+            </a>
+            <a
+              href={settings.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-underline text-muted hover:text-ink"
+            >
+              Instagram
+            </a>
+            <a
+              href={settings.phoneHref}
+              className="link-underline text-muted hover:text-ink"
+            >
+              {settings.phone}
+            </a>
             <ConciergeLink kind="curtains" id={curtain.id} compact />
           </div>
         </div>

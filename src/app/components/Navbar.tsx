@@ -1,112 +1,136 @@
 "use client";
-
-import { useEffect, useState } from "react";
-import Link from "@/app/components/StorefrontLink";
-import { BRAND, NAV_LINKS } from "@/lib/constants";
+import { useEffect, useRef, useState } from "react";
+import Link from "./StorefrontLink";
 import { useT } from "./I18nProvider";
-import ThemeToggle from "./ThemeToggle";
-
+import { Brand, Icon } from "./Brand";
+import { copy } from "./editorial";
 import LanguageSwitcher from "./LanguageSwitcher";
 import FavoritesIndicator from "./FavoritesIndicator";
+import Contact, { Consult } from "./Contact";
 
-export default function Navbar() {
-  const { t } = useT();
-  const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
-
+export default function Navbar({ home = false }: { home?: boolean }) {
+  const { locale, t } = useT(),
+    c = copy(locale);
+  const [small, setSmall] = useState(false);
+  const menu = useRef<HTMLDialogElement>(null);
+  const list = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
+    const scroll = () => setSmall(window.scrollY > 32);
+    const outside = (e: Event) => {
+      if (list.current && !list.current.contains(e.target as Node))
+        list.current.open = false;
     };
-  }, [open]);
-
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && list.current?.open) {
+        list.current.open = false;
+        list.current.querySelector("summary")?.focus();
+      }
+    };
+    const desktop = matchMedia("(min-width: 1024px)");
+    const resize = () => {
+      if (desktop.matches) menu.current?.close();
+    };
+    scroll();
+    window.addEventListener("scroll", scroll, { passive: true });
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    desktop.addEventListener("change", resize);
+    return () => {
+      window.removeEventListener("scroll", scroll);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+      desktop.removeEventListener("change", resize);
+    };
+  }, []);
+  const close = () => {
+    menu.current?.close();
+    if (list.current) list.current.open = false;
+  };
+  const catalog = [
+    ["/collections", c.curtains],
+    ["/blinds", t("blinds.title")],
+  ];
+  const nav = [
+    ["/interiors", t("nav.interiors")],
+    ["/#about", c.salon],
+    ["/#location", t("nav.contact")],
+  ];
+  const links = (entries: string[][]) =>
+    entries.map(([href, label]) => (
+      <Link key={href} href={href} onClick={close}>
+        {label}
+      </Link>
+    ));
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${
-          scrolled ? "border-b border-line bg-base/80 backdrop-blur-md" : "border-b border-transparent"
-        }`}
-        style={{ animation: "ks-fade-in 1s ease 0.5s both" }}
+        className="q-header"
+        data-overlay={home && !small}
+        data-small={small}
       >
-        <nav className="container-edge flex h-16 items-center justify-between md:h-20">
-          <Link
-            href="/"
-            className="font-display text-xl tracking-[0.32em] text-ink md:text-2xl"
-            aria-label={`${BRAND.full} — home`}
-          >
-            {BRAND.name}
-          </Link>
-
-          <div className="hidden items-center gap-6 xl:flex 2xl:gap-9">
-            {NAV_LINKS.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className="link-underline text-[0.82rem] uppercase tracking-[0.18em] text-muted transition-colors hover:text-ink"
-              >
-                {t(l.tKey)}
-              </Link>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-1">
-            <LanguageSwitcher className="mr-1" />
-            <FavoritesIndicator />
-            <ThemeToggle />
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              aria-label="Open menu"
-              aria-expanded={open}
-              className="ml-1 grid h-9 w-9 place-items-center text-ink xl:hidden"
-            >
-              <div className="flex flex-col gap-[5px]">
-                <span className={`h-px w-5 bg-current transition-transform duration-300 ${open ? "translate-y-[6px] rotate-45" : ""}`} />
-                <span className={`h-px w-5 bg-current transition-opacity duration-300 ${open ? "opacity-0" : ""}`} />
-                <span className={`h-px w-5 bg-current transition-transform duration-300 ${open ? "-translate-y-[6px] -rotate-45" : ""}`} />
-              </div>
-            </button>
-          </div>
+        <Link href="/">
+          <Brand />
+        </Link>
+        <nav className="q-nav" aria-label={c.menu}>
+          <details ref={list}>
+            <summary>
+              {c.categories}
+              <Icon name="right" />
+            </summary>
+            <div>{links(catalog)}</div>
+          </details>
+          {links(nav)}
         </nav>
-      </header>
-
-      <div
-        inert={!open}
-        className={`fixed inset-0 z-40 flex flex-col bg-base transition-all duration-500 xl:hidden ${
-          open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      >
-        <div className="container-edge flex h-16 items-center justify-between" />
-        <div className="container-edge flex flex-1 flex-col justify-center gap-2">
-          {NAV_LINKS.map((l, i) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              onClick={() => setOpen(false)}
-              className="font-display text-4xl tracking-tight text-ink"
-              style={{
-                transform: open ? "translateY(0)" : "translateY(16px)",
-                opacity: open ? 1 : 0,
-                transitionDelay: open ? `${0.1 + i * 0.06}s` : "0s",
-              }}
+        <div className="q-actions">
+          <FavoritesIndicator />
+          <LanguageSwitcher />
+          <Consult>
+            {c.project}
+            <Icon />
+          </Consult>
+          <button
+            className="q-menu-btn"
+            type="button"
+            onClick={() => menu.current?.showModal()}
+            aria-label={c.menu}
+            aria-haspopup="dialog"
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              aria-hidden
             >
-              {t(l.tKey)}
-            </Link>
-          ))}
+              <path d="M1 5h22M1 12h22M1 19h22" />
+            </svg>
+          </button>
         </div>
-        <div className="container-edge pb-10 text-sm text-muted">
-          <p className="eyebrow mb-3">{t("contact.with")}</p>
-          <p>{BRAND.full}</p>
+      </header>
+      <dialog ref={menu} className="q-menu" aria-label={c.menu}>
+        <div>
+          <Brand />
+          <button className="q-icon" aria-label={c.close} onClick={close}>
+            <Icon name="close" />
+          </button>
         </div>
-      </div>
+        <nav>
+          {links([
+            ...catalog,
+            nav[0],
+            ["/gallery", t("nav.gallery")],
+            ...nav.slice(1),
+          ])}
+        </nav>
+        <Consult beforeOpen={close}>
+          {c.consult}
+          <Icon />
+        </Consult>
+      </dialog>
+      <Contact />
     </>
   );
 }
