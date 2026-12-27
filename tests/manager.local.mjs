@@ -222,8 +222,9 @@ try {
       await page.goto("http://localhost:3011/#contact", {
         waitUntil: "domcontentloaded",
       });
+      await page.locator("#contact .q-cta").click();
       const form = page
-        .locator("#contact form")
+        .locator("#consultation form")
         .filter({ has: page.locator("textarea") });
       await form.locator("[name=name]").fill("TEST MOBILE " + locale);
       await form.locator("[name=phone]").fill("900000003");

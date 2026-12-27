@@ -1,114 +1,202 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Suspense } from "react";
 import {
-  getCachedCategories,
-  getCachedCurtains,
-  getCachedFaq,
   getCachedInteriors,
+  getCachedFaq,
   getCachedStatistics,
 } from "@/lib/data";
 import { getRequestLocale } from "@/lib/locale/server";
 import { HOME_SEO, pageMetadata } from "@/lib/seo";
-import type { Locale } from "@/lib/i18n";
+import { translate, type Locale } from "@/lib/i18n";
+import { copy } from "./components/editorial";
+import { Icon } from "./components/Brand";
+import { Consult } from "./components/Contact";
+import Loader from "./components/Loader";
+import Navbar from "./components/Navbar";
+import Hero from "./components/Hero";
+import Link from "./components/StorefrontLink";
+import MediaImage from "./components/MediaImage";
+import Reveal from "./components/Reveal";
+import Process from "./components/Process";
+import FaqAccordion from "./components/FaqAccordion";
+import Footer from "./components/Footer";
 
-import Loader from "@/app/components/Loader";
-import Navbar from "@/app/components/Navbar";
-import Cursor from "@/app/components/Cursor";
-import BackToTop from "@/app/components/BackToTop";
-import Hero from "@/app/components/Hero";
-import Manifesto from "@/app/components/Manifesto";
-import Collection from "@/app/components/Collection";
-import Interiors from "@/app/components/Interiors";
-import Blinds from "@/app/components/Blinds";
-import { getCachedBlinds } from "@/lib/blind-data";
-import Statistics from "@/app/components/Statistics";
-import About from "@/app/components/About";
-import Process from "@/app/components/Process";
-import FaqAccordion from "@/app/components/FaqAccordion";
-import LocationSection from "@/app/components/LocationSection";
-import Contact from "@/app/components/Contact";
-import Footer from "@/app/components/Footer";
-
-/**
- * The homepage is dynamic because it depends on the requested language.
- * Data are served from the localized content cache (src/lib/cache.ts), so the
- * per-request work is a cache lookup plus one tiny revision query rather than
- * six cold database round-trips.
- */
 export const dynamic = "force-dynamic";
-
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
   return pageMetadata("/", locale, HOME_SEO[locale]);
 }
 
-/**
- * Below-the-fold data sections resolve on their own, streamed in place.
- *
- * The hero and the shell above it render from the first byte; a slow or cold
- * database read for products, interiors, statistics or FAQ can therefore never
- * delay the main content. Every dataset is localized for this visitor and
- * cached per locale + content revision. Section order is unchanged, and since
- * each section sits below the fold (the hero occupies the first viewport), a
- * streamed insert cannot shift anything the visitor is looking at.
- */
-async function CollectionSection({ locale }: { locale: Locale }) {
-  const [curtains, categories] = await Promise.all([
-    getCachedCurtains(locale),
-    getCachedCategories(locale),
-  ]);
-  return <Collection curtains={curtains} categories={categories} />;
+function Benefits({
+  locale,
+  guarantee = false,
+}: {
+  locale: Locale;
+  guarantee?: boolean;
+}) {
+  const icons = ["calendar", "fabric", "tape", "fit", "shield"] as const;
+  return (
+    <ul className="q-benefits">
+      {copy(locale)
+        .benefits.slice(0, guarantee ? 5 : 4)
+        .map((text, i) => (
+          <li key={text}>
+            <Icon name={icons[i]} />
+            <span>{text}</span>
+          </li>
+        ))}
+    </ul>
+  );
 }
-
-async function InteriorsSection({ locale }: { locale: Locale }) {
-  return <Interiors interiors={await getCachedInteriors(locale)} />;
+async function Services({ locale }: { locale: Locale }) {
+  const stats = await getCachedStatistics(locale);
+  return (
+    <Benefits
+      locale={locale}
+      guarantee={stats.some((s) =>
+        /kafolat|гарантия качества|quality guarantee/i.test(s.label),
+      )}
+    />
+  );
 }
-
-async function BlindsSection({ locale }: { locale: Locale }) {
-  return <Blinds products={await getCachedBlinds(locale)} locale={locale} />;
+async function Portfolio({ locale }: { locale: Locale }) {
+  const items = (await getCachedInteriors(locale))
+    .filter((it) => it.imageUrl)
+    .slice(0, 2);
+  if (!items.length) return null;
+  return (
+    <section id="interiors" className="q-work">
+      <div>
+        <h2 className="q-kicker">{translate(locale, "nav.interiors")}</h2>
+        <Link href="/interiors">
+          {copy(locale).all}
+          <Icon />
+        </Link>
+      </div>
+      <div>
+        {items.map((item, i) => (
+          <Reveal key={item.id} delay={i * 70}>
+            <Link
+              className="zoom-frame relative"
+              href={"/interiors/" + item.slug}
+            >
+              <MediaImage
+                src={item.imageUrl}
+                alt={item.title}
+                recordType="interior"
+                recordId={item.id}
+                sizes="50vw"
+                className="object-cover"
+              />
+            </Link>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
 }
-
-async function StatisticsSection({ locale }: { locale: Locale }) {
-  return <Statistics stats={await getCachedStatistics(locale)} />;
-}
-
-async function FaqSection({ locale }: { locale: Locale }) {
+async function Faq({ locale }: { locale: Locale }) {
   return <FaqAccordion items={await getCachedFaq(locale)} />;
 }
 
 export default async function HomePage() {
-  const locale = await getRequestLocale();
-
+  const locale = await getRequestLocale(),
+    c = copy(locale),
+    t = (key: string) => translate(locale, key);
   return (
     <>
       <Loader />
-      <Navbar />
-      <Cursor />
+      <Navbar home />
       <main>
         <Hero />
-        <Manifesto />
-        <Suspense fallback={null}>
-          <CollectionSection locale={locale} />
+        <Suspense fallback={<Benefits locale={locale} />}>
+          <Services locale={locale} />
         </Suspense>
-        <Suspense fallback={null}>
-          <BlindsSection locale={locale} />
+        <section
+          className="q-categories"
+          id="collection"
+          aria-label={c.categories}
+        >
+          {[
+            [c.curtains, c.curtainText, "curtains", "/collections"],
+            [t("blinds.title"), c.blindText, "blinds", "/blinds"],
+          ].map(([name, text, image, url], i) => (
+            <Link
+              key={image}
+              href={url}
+              id={image}
+              className="zoom-frame relative"
+            >
+              <Image
+                fill
+                alt=""
+                src={"/assets/quiet/" + image + ".webp"}
+                sizes="(min-width: 800px) 47vw, 95vw"
+              />
+              <span>0{i + 1}</span>
+              <h2>{name}</h2>
+              <p>{text}</p>
+              <i>
+                <Icon name="right" />
+              </i>
+            </Link>
+          ))}
+        </section>
+        <Suspense fallback={<div className="q-work-placeholder" />}>
+          <Portfolio locale={locale} />
         </Suspense>
+        <section className="q-story" id="about" aria-label={c.salon}>
+          <div className="q-panel">
+            <Image alt="" src="/assets/quiet/linen.webp" fill sizes="100vw" />
+            <Reveal>
+              <span className="q-kicker">03</span>
+              <h2>{c.materials}</h2>
+              <p>{c.fabric}</p>
+              <Link href="/collections">
+                {c.curtains}
+                <Icon />
+              </Link>
+            </Reveal>
+          </div>
+          <div className="q-panel q-craft">
+            <Image alt="" src="/assets/quiet/sewing.webp" fill sizes="100vw" />
+            <Reveal>
+              <span className="q-kicker">04</span>
+              <h2>
+                {c.craft} <em>{c.precision}</em>
+              </h2>
+              <p>{c.detail}</p>
+              <details className="q-process" id="process">
+                <summary>
+                  {t("process.eyebrow")}
+                  <Icon name="right" />
+                </summary>
+                <Process />
+              </details>
+            </Reveal>
+          </div>
+        </section>
         <Suspense fallback={null}>
-          <InteriorsSection locale={locale} />
+          <Faq locale={locale} />
         </Suspense>
-        <Suspense fallback={null}>
-          <StatisticsSection locale={locale} />
-        </Suspense>
-        <About />
-        <Process />
-        <Suspense fallback={null}>
-          <FaqSection locale={locale} />
-        </Suspense>
-        <LocationSection />
-        <Contact />
+        <section id="contact" className="q-panel q-consult">
+          <Image alt="" src="/assets/quiet/consult.webp" fill sizes="100vw" />
+          <Reveal>
+            <span className="q-kicker">{c.consultation}</span>
+            <h2>
+              {c.ask} <em>{c.finish}</em>
+            </h2>
+            <p>{c.explain}</p>
+            <Consult>
+              <Icon name="calendar" />
+              {c.consult}
+              <Icon />
+            </Consult>
+          </Reveal>
+        </section>
       </main>
       <Footer />
-      <BackToTop />
     </>
   );
 }

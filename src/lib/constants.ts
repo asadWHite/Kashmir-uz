@@ -37,7 +37,7 @@ export const FALLBACK_SETTINGS = {
   instagramHandle: "KASHMIR_DECOR",
   instagramUrl: "https://www.instagram.com/kashmir_decor/",
   telegramUrl: "https://t.me/kashmir_decor",
-  phone: "99 079 02 20",
+  phone: "+998 99 079 02 20",
   phoneHref: "tel:+998990790220",
   email: "studio@kashmirdecor.com",
   address: "21, Mirzo Ulugbek Square, 100000, Tashkent",

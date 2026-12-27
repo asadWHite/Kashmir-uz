@@ -1,5 +1,7 @@
 "use client";
 
+import CatalogIntro from "../components/CatalogIntro";
+import { copy } from "../components/editorial";
 import MediaImage from "@/app/components/MediaImage";
 import { CATALOG_CARD_SIZES } from "@/lib/media";
 
@@ -17,11 +19,13 @@ export default function CollectionsClient({
   curtains: CurtainView[];
   categories: { id: number; name: string; slug: string }[];
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { isInCompare, toggle: toggleCompare } = useCompare();
 
   const tabs = useMemo(() => {
-    const used = Array.from(new Set(curtains.map((c) => (c.category || "").trim()).filter(Boolean)));
+    const used = Array.from(
+      new Set(curtains.map((c) => (c.category || "").trim()).filter(Boolean)),
+    );
     return ["__all__", ...used];
   }, [curtains]);
 
@@ -30,55 +34,46 @@ export default function CollectionsClient({
   const filtered = useMemo(() => {
     // `curtains` is database-ordered already. Category filtering preserves the
     // same featured/manual/id order instead of re-ranking by visitor likes.
-    return active === "__all__" ? curtains : curtains.filter((c) => c.category === active);
+    return active === "__all__"
+      ? curtains
+      : curtains.filter((c) => c.category === active);
   }, [curtains, active]);
 
-  // The single most-liked curtain (only if it has likes)
-  const topId = useMemo(() => {
-    if (filtered.length === 0) return null;
-    const max = Math.max(...filtered.map((c) => c.likes));
-    if (max <= 0) return null;
-    return filtered.find((c) => c.likes === max)?.id ?? null;
-  }, [filtered]);
-
   return (
-    <section className="container-edge py-12 md:py-20">
-      <Reveal>
-        <p className="eyebrow mb-4">{t("collections.eyebrow")}</p>
-      </Reveal>
-      <Reveal delay={80}>
-        <h1 className="font-display text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] text-ink">
-          {t("collections.title")}
-        </h1>
-      </Reveal>
-
+    <section className="q-catalog container-edge pb-20">
+      <CatalogIntro locale={locale} />
+      <div id="catalog" />
       {tabs.length > 1 && (
-        <div className="no-scrollbar mt-10 flex gap-6 overflow-x-auto border-b border-line pb-px">
+        <div className="q-tabs no-scrollbar mt-5 flex gap-6 overflow-x-auto border-b border-line pb-px">
           {tabs.map((tab) => (
             <button
               key={tab}
               type="button"
+              aria-pressed={active === tab}
               onClick={() => setActive(tab)}
               className={`relative shrink-0 pb-3 text-[0.8rem] uppercase tracking-[0.18em] transition-colors ${
                 active === tab ? "text-ink" : "text-faint hover:text-muted"
               }`}
             >
               {tab === "__all__" ? t("collection.all") : tab}
-              {active === tab && <span className="absolute inset-x-0 -bottom-px h-px bg-ink" />}
+              {active === tab && (
+                <span className="absolute inset-x-0 -bottom-px h-px bg-ink" />
+              )}
             </button>
           ))}
         </div>
       )}
 
       {filtered.length === 0 ? (
-        <p className="mt-20 text-center font-display text-2xl text-faint">{t("collection.empty")}</p>
+        <p className="mt-20 text-center font-display text-2xl text-faint">
+          {t("collection.empty")}
+        </p>
       ) : (
-        <div className="mt-14 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 md:gap-y-16 lg:grid-cols-3">
+        <div className="q-products mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 md:gap-y-16 lg:grid-cols-3">
           {filtered.map((c, i) => {
-            const isTop = c.id === topId;
             return (
               <Reveal key={c.id} delay={(i % 3) * 70}>
-                <div className="group">
+                <div className="group relative">
                   <Link href={`/curtains/${c.slug}`} className="block">
                     <div className="zoom-frame relative aspect-[4/5] bg-panel">
                       <MediaImage
@@ -90,37 +85,6 @@ export default function CollectionsClient({
                         eager={i < 4}
                         className="object-cover"
                       />
-
-                      {isTop && (
-                        <span className="absolute left-3 top-3 z-10 bg-ink px-3 py-1.5 text-[0.6rem] font-medium uppercase tracking-[0.2em] text-base">
-                          {t("trending.eyebrow")}
-                        </span>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          toggleCompare({
-                            id: c.id,
-                            name: c.name,
-                            slug: c.slug,
-                            imageUrl: c.imageUrl,
-                            category: c.category,
-                            style: null,
-                            room: null,
-                          } as CompareItem);
-                        }}
-                        className={`absolute bottom-3 right-3 z-10 grid h-8 w-8 place-items-center border text-xs backdrop-blur transition-colors ${
-                          isInCompare(c.id)
-                            ? "border-ink bg-ink text-base"
-                            : "border-line bg-base/70 text-muted hover:text-ink"
-                        }`}
-                        aria-label="Compare"
-                      >
-                        ⇄
-                      </button>
                     </div>
                     <div className="mt-3 md:mt-5">
                       <h2 className="break-words font-display text-base leading-tight text-ink sm:text-xl transition-colors group-hover:text-accent">
@@ -128,8 +92,42 @@ export default function CollectionsClient({
                       </h2>
                     </div>
                   </Link>
-                  <div className="mt-1.5 flex items-center justify-between">
-                    <FavButton curtainId={c.id} initialLikes={c.likes} size="sm" />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      toggleCompare({
+                        id: c.id,
+                        name: c.name,
+                        slug: c.slug,
+                        imageUrl: c.imageUrl,
+                        category: c.category,
+                        style: c.style ?? null,
+                        room: c.room ?? null,
+                      } as CompareItem);
+                    }}
+                    className={`absolute left-2 top-2 z-10 grid h-8 w-8 place-items-center border text-xs backdrop-blur transition-colors ${
+                      isInCompare(c.id)
+                        ? "border-ink bg-ink text-base"
+                        : "border-line bg-base/70 text-muted hover:text-ink"
+                    }`}
+                    aria-label={copy(locale).compare}
+                    aria-pressed={isInCompare(c.id)}
+                  >
+                    ⇄
+                  </button>
+
+                  {c.color && (
+                    <p className="mt-1 text-xs text-muted">{c.color}</p>
+                  )}
+                  <div className="q-fav">
+                    <FavButton
+                      curtainId={c.id}
+                      showCount={false}
+                      initialLikes={c.likes}
+                      size="sm"
+                    />
                   </div>
                 </div>
               </Reveal>

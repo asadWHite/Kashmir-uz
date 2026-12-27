@@ -15,80 +15,53 @@ async function disableFallback(page: Page) {
   }, INTRO_DURATION_MS);
 }
 
-async function seekIntro(page: Page, time: number) {
-  await intro(page).evaluate((element, currentTime) => {
-    const animation = element.getAnimations().find((entry) =>
-      entry instanceof CSSAnimation && entry.animationName === "ks-intro-exit");
-    if (!animation) throw new Error("Intro exit animation is missing");
-    animation.pause();
-    animation.currentTime = currentTime;
-  }, time);
-}
+test.beforeEach(async ({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(navigator,"hardwareConcurrency",{get:()=>8}));
+});
 
 test("intro completes automatically without errors or a scroll lock", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await openHome(page);
   await expect(intro(page)).toBeVisible();
-  await expect(intro(page)).toHaveCount(0, { timeout: INTRO_DURATION_MS + 2000 });
+  await expect(intro(page)).toBeHidden({ timeout: INTRO_DURATION_MS + 2000 });
   await expect(page.locator("main h1")).toBeVisible();
   expect(await page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
   expect(errors).toEqual([]);
 });
 
-test("holds for four seconds and finishes the entire CSS fade", async ({ page }) => {
-  expect(INTRO_HOLD_MS).toBeGreaterThanOrEqual(4000);
-  await disableFallback(page);
-  await openHome(page);
-  await seekIntro(page, INTRO_HOLD_MS - 1);
-  await expect(intro(page)).toHaveCSS("opacity", "1");
-  await seekIntro(page, INTRO_HOLD_MS + 400);
-  const opacity = Number(await intro(page).evaluate((element) => getComputedStyle(element).opacity));
-  expect(opacity).toBeGreaterThan(0);
-  expect(opacity).toBeLessThan(1);
-  await expect(intro(page)).toHaveCount(1);
-  await seekIntro(page, INTRO_DURATION_MS + 1);
-  await expect(intro(page)).toBeHidden();
+test("curtains part after 700ms and finish at 1200ms, once per session",async({page})=>{
+ await openHome(page);
+ await expect(intro(page)).toBeVisible();
+ expect(await intro(page).evaluate(el=>{
+   const panel=getComputedStyle(el,"::before");
+   return [panel.animationName,panel.animationDelay,panel.animationDuration,getComputedStyle(el).pointerEvents]
+ })).toEqual(["q-pull","0.7s","0.5s","none"]);
+ expect(INTRO_HOLD_MS).toBe(700);
+ expect(INTRO_DURATION_MS).toBe(1200);
+ await expect(intro(page)).toBeHidden();
+ await page.reload({waitUntil:"domcontentloaded"});
+ await expect(intro(page)).toBeHidden();
+ await expect(page.locator("html")).not.toHaveAttribute("data-curtain","opening");
 });
 
-test("taps and keyboard input cannot activate controls behind the intro", async ({ page, isMobile }) => {
-  await openHome(page);
-  await expect(intro(page)).toBeVisible();
-  await page.evaluate(() => {
-    const button = document.createElement("button");
-    button.id = "intro-click-probe";
-    button.textContent = "Probe";
-    button.style.cssText = "position:fixed;left:70px;top:170px;width:100px;height:70px;z-index:99";
-    button.onclick = () => { button.dataset.clicked = "yes"; };
-    document.body.append(button);
-    button.focus();
-  });
-  if (isMobile) {
-    await page.touchscreen.tap(100, 200);
-    await page.touchscreen.tap(100, 200);
-  } else {
-    await page.mouse.click(100, 200);
-    await page.mouse.click(100, 200);
-  }
-  await page.locator("#intro-click-probe").evaluate((button) => (button as HTMLElement).focus());
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#intro-click-probe")).not.toHaveAttribute("data-clicked");
-  await expect(intro(page)).toBeVisible();
-  await expect(intro(page)).toBeHidden({ timeout: INTRO_DURATION_MS + 2000 });
-  await page.locator("#intro-click-probe").click();
-  await expect(page.locator("#intro-click-probe")).toHaveAttribute("data-clicked", "yes");
+test("motion never blocks a consultation",async({page})=>{
+ await openHome(page);
+ await page.locator(".q-hero .q-cta").click();
+ await expect(page.locator("#consultation")).toBeVisible();
+ await expect(intro(page)).toBeHidden();
 });
 
 test("site navigation works after the intro completes", async ({ page, isMobile }) => {
   await openHome(page);
   await expect(intro(page)).toBeHidden({ timeout: INTRO_DURATION_MS + 2000 });
   if (isMobile) {
-    await page.getByRole("button", { name: "Open menu" }).tap();
-    await page.locator('div.fixed a[href="/gallery"]').tap();
+    await page.locator(".q-menu-btn").tap();
+    await page.locator('.q-menu a[href="/interiors"]').tap();
   } else {
-    await page.locator('header a[href="/gallery"]').click();
+    await page.locator('header a[href="/interiors"]').click();
   }
-  await expect(page).toHaveURL(/\/gallery/);
+  await expect(page).toHaveURL(/\/interiors/);
   await expect(page.locator("main")).toBeVisible();
 });
 
@@ -129,7 +102,7 @@ test("disabled animations cannot keep the intro open", async ({ page }) => {
     });
   });
   await openHome(page);
-  await expect(intro(page)).toHaveCount(0, { timeout: INTRO_DURATION_MS + 2000 });
+  await expect(intro(page)).toBeHidden({ timeout: INTRO_DURATION_MS + 2000 });
 });
 
 test("failed JavaScript bundles leave only a bounded, CSS-dismissed intro", async ({ page }) => {
@@ -142,7 +115,7 @@ test("failed JavaScript bundles leave only a bounded, CSS-dismissed intro", asyn
 test("failed logo loading never prevents entry", async ({ page }) => {
   await page.route("**/assets/intro-curtain-mark-transparent.webp", (route) => route.abort());
   await openHome(page);
-  await expect(page.locator(".ks-intro__wordmark")).toHaveText("KASHMIR DECOR");
+  await expect(page.locator("[data-intro] .q-brand")).toHaveText("KASHMIR DECOR");
   await expect(intro(page)).toBeHidden({ timeout: INTRO_DURATION_MS + 2000 });
 });
 
@@ -159,8 +132,8 @@ test("dark page theme retains the milk-white intro without download or progress 
   await page.addInitScript(() => localStorage.setItem("kashmir-theme", "dark"));
   await openHome(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(intro(page)).toHaveCSS("background-color", "rgb(245, 240, 235)");
-  await expect(intro(page)).toHaveCSS("color", "rgb(30, 32, 35)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(245, 243, 238)");
+  await expect(intro(page)).toHaveCSS("color", "rgb(23, 23, 23)");
   await expect(intro(page).locator('progress, [role="progressbar"], .ks-intro__rule, a[download]')).toHaveCount(0);
 });
 
@@ -168,15 +141,15 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
   test(`logo and original serif wordmark fit ${viewport.width}×${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await openHome(page);
-    const mark = page.locator(".ks-intro__mark");
+    const mark = page.locator("[data-intro] .q-brand img");
     await expect(mark).toBeVisible();
     await expect.poll(() => mark.evaluate((element) => (element as HTMLImageElement).complete && (element as HTMLImageElement).naturalWidth > 0)).toBe(true);
     await page.evaluate(() => document.fonts.ready);
-    await expect(intro(page)).toHaveCSS("background-color", "rgb(245, 240, 235)");
-    await expect(page.locator(".ks-intro__wordmark")).toHaveCSS("font-family", /Cormorant Garamond/);
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(245, 243, 238)");
+    await expect(page.locator("[data-intro] .q-brand")).toHaveCSS("font-family", /Cormorant Garamond/);
     const markWidth = (await mark.boundingBox())!.width;
-    expect(markWidth).toBeGreaterThanOrEqual(viewport.height <= 480 ? 144 : viewport.width >= 1024 ? 320 : 192);
-    for (const selector of [".ks-intro__mark", ".ks-intro__wordmark", ".ks-intro__tagline"]) {
+    expect(markWidth).toBeGreaterThanOrEqual(viewport.width >= 1024 ? 260 : 158);
+    for (const selector of ["[data-intro] .q-brand img", "[data-intro] .q-brand"]) {
       const box = await page.locator(selector).boundingBox();
       expect(box).not.toBeNull();
       expect(box!.x).toBeGreaterThanOrEqual(0);

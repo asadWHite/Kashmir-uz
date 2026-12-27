@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ElementType, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ElementType,
+  type ReactNode,
+} from "react";
 
 type RevealProps = {
   children: ReactNode;
@@ -36,7 +42,9 @@ export default function Reveal({
     const el = ref.current;
     if (!el || !("IntersectionObserver" in window)) return;
 
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     if (reduce) return;
 
     const io = new IntersectionObserver(
@@ -61,7 +69,7 @@ export default function Reveal({
     <Tag
       ref={ref as never}
       className={`reveal ${blur ? "reveal--blur" : ""} ${shown ? "reveal--in" : ""} ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
+      style={{ animationDelay: `${delay}ms` }}
     >
       {children}
     </Tag>

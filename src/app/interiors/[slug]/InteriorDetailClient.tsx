@@ -1,6 +1,8 @@
 "use client";
+import { Consult } from "@/app/components/Contact";
 import ConciergeLink from "@/app/components/ConciergeLink";
 
+import Zoom from "@/app/components/Zoom";
 import MediaImage from "@/app/components/MediaImage";
 import { IMAGE_SIZES } from "@/lib/media";
 
@@ -69,29 +71,41 @@ export default function InteriorDetailClient({
             />
           </div>
         )}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 px-5 py-10 md:px-10 md:py-14">
-          <div className="container-edge">
-            <p className="text-[0.62rem] uppercase tracking-[0.3em] text-white/70">{tLoc}</p>
-            <h1 className="mt-2 font-display text-[clamp(2.2rem,6vw,4.5rem)] leading-[1.02] text-white">{tTitle}</h1>
-          </div>
-        </div>
+        <Zoom src={imageUrl} alt={tTitle} />
       </div>
-
+      <div className="container-edge pt-8">
+        <p className="eyebrow">{tLoc}</p>
+        <h1 className="mt-3 font-display text-[clamp(2rem,4vw,4rem)] leading-none">
+          {title}
+        </h1>
+      </div>
       {/* Body */}
-      <section className="container-edge py-16 md:py-24">
-        <Link href="/interiors" className="eyebrow mb-8 inline-block hover:text-ink">
+      <section className="container-edge py-8 md:py-12">
+        <Link
+          href="/interiors"
+          className="eyebrow mb-8 inline-block hover:text-ink"
+        >
           ← {t("interiors.eyebrow")}
         </Link>
 
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-16">
+        <div
+          className={
+            tDesc ? "grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-16" : ""
+          }
+        >
           <div className="md:col-span-2">
             {tDesc && (
-              <p className="text-lg leading-relaxed text-muted md:text-xl">{tDesc}</p>
+              <p className="text-lg leading-relaxed text-muted md:text-xl">
+                {tDesc}
+              </p>
             )}
           </div>
           <div>
-            <dl className="divide-y divide-line border-y border-line">
+            <dl
+              className={
+                location ? "divide-y divide-line border-y border-line" : ""
+              }
+            >
               {location && (
                 <div className="flex justify-between py-3 text-sm">
                   <dt className="text-faint">{t("location.eyebrow")}</dt>
@@ -99,11 +113,20 @@ export default function InteriorDetailClient({
                 </div>
               )}
             </dl>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="q-buy flex flex-wrap gap-3">
               <ConciergeLink kind="interiors" id={id} />
-              <Link href="/#contact" className="btn btn-solid">{t("detail.contact")}</Link>
-              <a href={settings.telegramUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">Telegram</a>
-              <a href={settings.phoneHref} className="btn btn-ghost">{settings.phone}</a>
+              <Consult>{t("detail.contact")}</Consult>
+              <a
+                href={settings.telegramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-ghost"
+              >
+                Telegram
+              </a>
+              <a href={settings.phoneHref} className="btn btn-ghost">
+                {settings.phone}
+              </a>
             </div>
           </div>
         </div>
@@ -116,7 +139,9 @@ export default function InteriorDetailClient({
             {/* `relative` establishes the containing block for the absolutely
                 positioned `fill` image (see CurtainDetailClient). */}
             {galleryImages.map((g, i) => (
-              <a className="zoom-frame relative aspect-[4/5] block overflow-hidden bg-panel" key={i}
+              <a
+                className="zoom-frame relative aspect-[4/5] block overflow-hidden bg-panel"
+                key={i}
                 href={g}
                 target="_blank"
                 rel="noopener noreferrer"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "./I18nProvider";
 import { useFavorites } from "./useLocalState";
 
 /**
@@ -19,6 +20,7 @@ export default function FavButton({
   showCount?: boolean;
   size?: "sm" | "md";
 }) {
+  const { t } = useT();
   const { isFav, toggle } = useFavorites();
   const fav = isFav(curtainId);
   const [likes, setLikes] = useState(initialLikes);
@@ -60,9 +62,10 @@ export default function FavButton({
       type="button"
       onClick={handleClick}
       className={`relative z-20 inline-flex items-center transition-all duration-300 ${cls} ${
-        fav ? "text-red-500" : "text-faint hover:text-ink"
+        fav ? "text-ink" : "text-faint hover:text-ink"
       }`}
-      aria-label={fav ? "Remove from favorites" : "Add to favorites"}
+      aria-pressed={fav}
+      aria-label={t(fav ? "detail.favRemove" : "detail.favAdd")}
     >
       <svg
         width={iconSize}

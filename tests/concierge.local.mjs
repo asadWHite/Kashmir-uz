@@ -455,8 +455,7 @@ try {
   const form = page
     .locator("form")
     .filter({ has: page.locator('[name=id][value="1"]') });
-  await form.locator(".kf-service").click();
-  await form.locator('.kf-picker button[data-service="3"]').click();
+  await form.locator("select[name=status]").selectOption("3");
   await form.locator("[name=appointment]").fill("2030-01-23T12:00");
   await form.locator("[name=note]").fill("PRIVATE");
   await form.locator("[name=reply]").fill("Confirmed");

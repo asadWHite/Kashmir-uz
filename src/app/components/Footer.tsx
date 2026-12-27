@@ -1,59 +1,87 @@
 "use client";
-
-import Link from "@/app/components/StorefrontLink";
-
-import SocialLinks from "./SocialLinks";
-import { BRAND, NAV_LINKS } from "@/lib/constants";
+import Image from "next/image";
+import { FALLBACK_SETTINGS } from "@/lib/constants";
+import Link from "./StorefrontLink";
+import { Brand, Icon } from "./Brand";
 import { useSettings, useT } from "./I18nProvider";
+import { copy } from "./editorial";
+import SocialLinks from "./SocialLinks";
+
+const address = {
+  uz: "Toshkent, Mirzo Ulug‘bek maydoni, 21",
+  ru: "Ташкент, площадь Мирзо Улугбека, 21",
+  en: "21 Mirzo Ulugbek Square, Tashkent",
+};
+const hours = {
+  uz: "Har kuni 21:30 gacha",
+  ru: "Ежедневно до 21:30",
+  en: "Daily until 21:30",
+};
 
 export default function Footer() {
-  const { t } = useT();
-  const settings = useSettings();
-  const year = new Date().getFullYear();
+  const s = useSettings(),
+    { t, locale } = useT(),
+    c = copy(locale);
   return (
-    <footer className="border-t border-line">
-      <div className="container-edge py-16 md:py-20">
-        <div className="grid grid-cols-1 gap-12 md:grid-cols-12">
-          <div className="md:col-span-5">
-            <p className="font-display text-3xl tracking-[0.28em] text-ink md:text-4xl">
-              {BRAND.name}
-            </p>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted">
-              {t("footer.tagline")}
-            </p>
-          </div>
-
-          <div className="md:col-span-3">
-            <p className="eyebrow mb-5">{t("footer.explore")}</p>
-            <ul className="space-y-3">
-              {NAV_LINKS.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} className="link-underline text-sm text-muted transition-colors hover:text-ink">
-                    {t(l.tKey)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="md:col-span-4">
-            <p className="eyebrow mb-5">{t("footer.connect")}</p>
-            <SocialLinks settings={settings} />
-            <a href={settings.phoneHref} className="link-underline mt-4 inline-block text-sm text-muted hover:text-ink">
-              {settings.phone}
-            </a>
-          </div>
+    <footer id="location" className="q-footer">
+      <Image
+        src="/assets/quiet/curtains.webp"
+        alt=""
+        fill
+        sizes="(max-width: 799px) 100vw, 65vw"
+        className="q-foot-fabric"
+      />
+      <div className="q-foot-main">
+        <div className="q-foot-brand">
+          <Link href="/">
+            <Brand />
+          </Link>
+          <p>{t("footer.tagline")}</p>
+          <SocialLinks settings={s} />
         </div>
-
-        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-line pt-6 text-xs text-faint sm:flex-row sm:items-center">
-          <p>© {year} {BRAND.full}. {t("footer.rights")}</p>
-          <div className="flex items-center gap-5">
-            <Link href="/admin/login" className="link-underline hover:text-muted">
-              {t("footer.login")}
-            </Link>
-            <span>{t("footer.spelled")}</span>
-          </div>
+        <nav>
+          <h2>{c.categories}</h2>
+          <Link href="/collections">{c.curtains}</Link>
+          <Link href="/blinds">{t("blinds.title")}</Link>
+          <Link href="/interiors">{t("nav.interiors")}</Link>
+          <Link href="/gallery">{t("nav.gallery")}</Link>
+        </nav>
+        <div className="q-foot-contact">
+          <h2>{locale === "uz" ? "Bog‘lanish" : t("footer.connect")}</h2>
+          <a className="q-foot-call" href={s.phoneHref}>
+            {s.phone.replace(/(\d)-(?=\d)/g, "$1 ")}
+            <span>
+              <Icon name="phone" />
+            </span>
+          </a>
+          <a
+            className="q-foot-address"
+            href={s.mapsHref}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icon name="pin" />
+            <span>
+              {s.address === FALLBACK_SETTINGS.address
+                ? address[locale]
+                : s.address}
+            </span>
+            <Icon />
+          </a>
+          <p>
+            <Icon name="time" />
+            {s.workingHours === FALLBACK_SETTINGS.workingHours
+              ? hours[locale]
+              : s.workingHours}
+          </p>
         </div>
+      </div>
+      <div className="q-foot-end">
+        <span>
+          © {new Date().getFullYear()} Kashmir Decor
+          <span className="q-foot-rights">. {t("footer.rights")}</span>
+        </span>
+        <Link href="/admin/login">{t("footer.login")}</Link>
       </div>
     </footer>
   );

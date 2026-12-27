@@ -63,13 +63,15 @@ test("a stored source is never replaced with an interior fallback", () => {
   const mediaImage = readFileSync("src/app/components/MediaImage.tsx", "utf8");
   expect(mediaImage).toContain("const current = failedSource === resolved ? null : resolved;");
   expect(mediaImage).toContain("className={`absolute inset-0 bg-panel ${className}`}");
-  expect(mediaImage).toContain("isInteriorMediaRoute");
+  expect(mediaImage).toContain("isRecordMediaRoute");
+  expect(mediaImage).toContain("interiors|curtains|gallery");
 
   const serviceWorker = readFileSync("public/sw.js", "utf8");
   expect(serviceWorker).toContain('url.pathname.startsWith("/api")');
 
   for (const file of [
     "src/app/components/Interiors.tsx",
+    "src/app/page.tsx",
     "src/app/interiors/InteriorsListClient.tsx",
     "src/app/interiors/[slug]/page.tsx",
     "src/app/interiors/[slug]/InteriorDetailClient.tsx",
