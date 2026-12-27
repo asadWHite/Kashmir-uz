@@ -204,65 +204,6 @@ body:has(.q-header) .eyebrow,
   .ks-intro small {
     animation-delay: 215ms;
   }
-  .ks-intro[data-landed] ~ .q-header .q-brand {
-    position: relative;
-    isolation: isolate;
-  }
-  .ks-intro[data-landed] ~ .q-header .q-brand::before {
-    content: "";
-    position: absolute;
-    inset: -10% -31%;
-    z-index: -1;
-    pointer-events: none;
-    background: radial-gradient(
-      ellipse closest-side,
-      #fffdf2 12%,
-      #f5c384b8 46%,
-      #dda7684d 67%,
-      transparent
-    );
-    opacity: 0;
-    animation: q-glow 820ms ease-in-out;
-  }
-  /* Let a single glint follow the folds without covering the lettering. */
-  .ks-intro[data-landed] ~ .q-header .q-mark::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    mask: url(/assets/intro-curtain-mark-transparent.webp) center/contain no-repeat;
-    background: linear-gradient(
-      110deg,
-      transparent 37%,
-      #fff1c873 46%,
-      #fffdf2e0 50%,
-      #fff1c873 54%,
-      transparent 63%
-    ) 100% 0 / 260% 100% no-repeat;
-    animation: q-glint 650ms 60ms ease-in-out;
-  }
-  @keyframes q-glow {
-    from {
-      opacity: 0;
-      transform: scale(0.65);
-    }
-    32% {
-      opacity: 1;
-      transform: scale(0.98);
-    }
-    52% {
-      opacity: 0.8;
-    }
-    to {
-      opacity: 0;
-      transform: scale(1.12);
-    }
-  }
-  @keyframes q-glint {
-    to {
-      background-position: 0 0;
-    }
-  }
   html[data-curtain] .ks-intro ~ main .q-hero-copy {
     animation: q-copy-in 210ms ease-out
       calc(var(--intro-hold) + var(--intro-open) - 210ms) backwards;

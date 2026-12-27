@@ -44,14 +44,6 @@ test("intro completes automatically without errors or a scroll lock", async ({
 test("the signature settles in the header after 1200ms, once per session", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    window.addEventListener("animationstart", (e) => {
-      if (e.animationName === "q-glow") {
-        const count = Number(sessionStorage.getItem("test-glow-count"));
-        sessionStorage.setItem("test-glow-count", String(count + 1));
-      }
-    });
-  });
   await openHome(page);
   await expect(intro(page)).toBeVisible();
   expect(
@@ -84,17 +76,14 @@ test("the signature settles in the header after 1200ms, once per session", async
       ),
     ).toEqual(["none", "none"]);
   }
-  await expect.poll(() =>
-    page.locator("header .q-mark").evaluate((mark) =>
-      getComputedStyle(mark, "::after").animationName,
-    ),
-  ).toBe("q-glint");
-  const glowCount = () =>
-    page.evaluate(() => sessionStorage.getItem("test-glow-count"));
-  await expect.poll(glowCount).toBe("1");
+  expect(
+    await page.locator("header .q-brand").evaluate((brand) => [
+      getComputedStyle(brand, "::before").content,
+      getComputedStyle(brand.querySelector(".q-mark")!, "::after").content,
+    ]),
+  ).toEqual(["none", "none"]);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(intro(page)).toBeHidden();
-  expect(await glowCount()).toBe("1");
   await expect(page.locator("html")).not.toHaveAttribute(
     "data-curtain",
     "opening",
@@ -140,7 +129,6 @@ test("motion never blocks a consultation", async ({ page }) => {
   await page.locator(".q-hero .q-cta").click();
   await expect(page.locator("#consultation")).toBeVisible();
   await expect(intro(page)).toBeHidden();
-  await expect(intro(page)).not.toHaveAttribute("data-landed", "");
 });
 
 test("site navigation works after the intro completes", async ({
@@ -211,7 +199,7 @@ test("disabled animations cannot keep the intro open", async ({ page }) => {
   await expect(intro(page)).toBeHidden({ timeout: INTRO_DURATION_MS + 2000 });
 });
 
-test("an early skip cancels the intro and glow before hydration", async ({
+test("an early skip cancels the intro before hydration", async ({
   page,
 }) => {
   await page.route("**/_next/static/**/*.js", (route) => route.abort());
@@ -220,7 +208,6 @@ test("an early skip cancels the intro and glow before hydration", async ({
   await page.keyboard.press("Escape");
   await expect(page.locator("html")).not.toHaveAttribute("data-curtain", "opening");
   await expect(intro(page)).toBeHidden();
-  await expect(intro(page)).not.toHaveAttribute("data-landed", "");
 });
 
 test("failed JavaScript bundles leave only a bounded, CSS-dismissed intro", async ({
