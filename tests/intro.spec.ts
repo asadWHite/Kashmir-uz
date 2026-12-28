@@ -90,9 +90,9 @@ test("the signature settles in the header after 1200ms, once per session", async
   );
 });
 
-test("only one logo is visible while the animated mark moves into place", async ({
-  page,
-}) => {
+// Measure the fully assembled mark at a fixed frame. Fonts can finish loading
+// after the live intro has already docked and hidden the temporary logo.
+async function openPausedIntro(page: Page) {
   await disableFallback(page);
   await page.addInitScript(() => {
     document.addEventListener("DOMContentLoaded", () => {
@@ -104,6 +104,15 @@ test("only one logo is visible while the animated mark moves into place", async 
   });
   await openHome(page);
   await page.evaluate(() => document.fonts.ready);
+  await page.evaluate((time) => {
+    for (const animation of document.getAnimations()) animation.currentTime = time;
+  }, INTRO_HOLD_MS - 1);
+}
+
+test("only one logo is visible while the animated mark moves into place", async ({
+  page,
+}) => {
+  await openPausedIntro(page);
   const seek = (ms: number) =>
     page.evaluate((time) => {
       document.getAnimations().forEach((a) => {
@@ -275,7 +284,7 @@ for (const viewport of [
     page,
   }) => {
     await page.setViewportSize(viewport);
-    await openHome(page);
+    await openPausedIntro(page);
     const mark = page.locator("[data-intro] .q-brand img");
     await expect(mark).toBeVisible();
     await expect
