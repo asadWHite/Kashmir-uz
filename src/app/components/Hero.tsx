@@ -40,7 +40,6 @@ export default function Hero() {
         <img {...photo(image)} alt="" />
       </picture>
       <div className="q-hero-copy">
-        <p className="q-kicker">{c.eyebrow}</p>
         <div key={title} aria-live="polite">
           <h1>
             {title}
@@ -54,24 +53,16 @@ export default function Hero() {
         </Consult>
       </div>
       <div className="q-controls">
-        <span aria-hidden>
-          0{index + 1}
-          <i
-            style={
-              {
-                "--progress": (index + 1) / scenes.length,
-              } as React.CSSProperties
-            }
-          />
-          0{scenes.length}
-        </span>
         <button
           aria-label={c.previous}
-          onClick={() => setIndex((index + 2) % 3)}
+          onClick={() => setIndex((index + scenes.length - 1) % scenes.length)}
         >
           <Icon name="left" />
         </button>
-        <button aria-label={c.next} onClick={() => setIndex((index + 1) % 3)}>
+        <button
+          aria-label={c.next}
+          onClick={() => setIndex((index + 1) % scenes.length)}
+        >
           <Icon name="right" />
         </button>
       </div>

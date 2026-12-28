@@ -332,11 +332,11 @@ export default function CurtainDetailClient({ curtain }: Props) {
           )}
 
           {specs.length > 0 && (
-            <dl className="mt-8 divide-y divide-line border-y border-line">
+            <dl className="mt-6">
               {specs.map((s) => (
                 <div
                   key={s.label}
-                  className="flex justify-between py-3 text-sm"
+                  className="flex justify-between gap-4 py-2 text-sm"
                 >
                   <dt className="text-faint">{s.label}</dt>
                   <dd className="text-ink">{s.val}</dd>

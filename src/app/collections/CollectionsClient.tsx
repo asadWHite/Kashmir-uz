@@ -44,21 +44,18 @@ export default function CollectionsClient({
       <CatalogIntro locale={locale} />
       <div id="catalog" />
       {tabs.length > 1 && (
-        <div className="q-tabs no-scrollbar mt-5 flex gap-6 overflow-x-auto border-b border-line pb-px">
+        <div className="q-tabs no-scrollbar mt-5 flex gap-6 overflow-x-auto">
           {tabs.map((tab) => (
             <button
               key={tab}
               type="button"
               aria-pressed={active === tab}
               onClick={() => setActive(tab)}
-              className={`relative shrink-0 pb-3 text-[0.8rem] uppercase tracking-[0.18em] transition-colors ${
+              className={`shrink-0 transition-colors ${
                 active === tab ? "text-ink" : "text-faint hover:text-muted"
               }`}
             >
               {tab === "__all__" ? t("collection.all") : tab}
-              {active === tab && (
-                <span className="absolute inset-x-0 -bottom-px h-px bg-ink" />
-              )}
             </button>
           ))}
         </div>
@@ -69,7 +66,7 @@ export default function CollectionsClient({
           {t("collection.empty")}
         </p>
       ) : (
-        <div className="q-products mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 md:gap-y-16 lg:grid-cols-3">
+        <div className="q-products mt-4 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 md:gap-y-16 lg:grid-cols-3">
           {filtered.map((c, i) => {
             return (
               <Reveal key={c.id} delay={(i % 3) * 70}>

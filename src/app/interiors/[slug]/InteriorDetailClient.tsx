@@ -33,7 +33,6 @@ export default function InteriorDetailClient({
   const galleryImages = gallery ?? [];
   // Localized on the server; this component only renders.
   const tTitle = title;
-  const tLoc = location || t("interiors.location");
   const tDesc = description || "";
 
   return (
@@ -74,7 +73,6 @@ export default function InteriorDetailClient({
         <Zoom src={imageUrl} alt={tTitle} />
       </div>
       <div className="container-edge pt-8">
-        <p className="eyebrow">{tLoc}</p>
         <h1 className="mt-3 font-display text-[clamp(2rem,4vw,4rem)] leading-none">
           {title}
         </h1>
@@ -101,18 +99,7 @@ export default function InteriorDetailClient({
             )}
           </div>
           <div>
-            <dl
-              className={
-                location ? "divide-y divide-line border-y border-line" : ""
-              }
-            >
-              {location && (
-                <div className="flex justify-between py-3 text-sm">
-                  <dt className="text-faint">{t("location.eyebrow")}</dt>
-                  <dd className="text-ink">{tLoc}</dd>
-                </div>
-              )}
-            </dl>
+            {location && <p className="mb-4 text-muted">{location}</p>}
             <div className="q-buy flex flex-wrap gap-3">
               <ConciergeLink kind="interiors" id={id} />
               <Consult>{t("detail.contact")}</Consult>

@@ -43,25 +43,22 @@ export default function GalleryClient({ items }: { items: GalleryItem[] }) {
   return (
     <section className="container-edge py-12 md:py-20">
       <Reveal>
-        <p className="eyebrow mb-4">{t("gallery.eyebrow")}</p>
-      </Reveal>
-      <Reveal delay={80}>
         <h1 className="font-display text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] text-ink">
-          {t("gallery.title")}
+          {t("nav.gallery")}
         </h1>
       </Reveal>
 
-      <div className="mt-8 flex flex-wrap gap-2">
+      <div className="q-tabs mt-6 flex flex-wrap gap-x-6">
         {filters.map((f) => (
           <button
             key={f.key}
             type="button"
             aria-pressed={filter === f.key}
             onClick={() => setFilter(f.key)}
-            className={`rounded-sm min-h-11 border px-4 py-1.5 text-sm transition-colors ${
+            className={`transition-colors ${
               filter === f.key
-                ? "border-ink text-ink"
-                : "border-line text-faint hover:text-muted"
+                ? "text-ink"
+                : "text-faint hover:text-muted"
             }`}
           >
             {f.label}
@@ -74,7 +71,7 @@ export default function GalleryClient({ items }: { items: GalleryItem[] }) {
           {t("gallery.empty")}
         </p>
       ) : (
-        <div className="mt-10 grid auto-rows-[14rem] grid-cols-2 gap-3 md:auto-rows-[18rem] md:grid-cols-4 md:gap-4">
+        <div className="mt-5 grid auto-rows-[14rem] grid-cols-2 gap-3 md:auto-rows-[18rem] md:grid-cols-4 md:gap-4">
           {filtered.map((item, i) => (
             <Reveal key={item.id} delay={(i % 4) * 60} className={span(i)}>
               <div className="zoom-frame group relative h-full overflow-hidden bg-panel">
@@ -90,7 +87,7 @@ export default function GalleryClient({ items }: { items: GalleryItem[] }) {
                 />
                 <Zoom
                   src={item.imageUrl}
-                  alt={item.title || t("gallery.title")}
+                  alt={item.title || t("nav.gallery")}
                 />
               </div>
             </Reveal>

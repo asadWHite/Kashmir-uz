@@ -18,11 +18,8 @@ export default function InteriorsListClient({
   return (
     <section className="container-edge py-12 md:py-20">
       <Reveal>
-        <p className="eyebrow mb-4">{t("interiors.eyebrow")}</p>
-      </Reveal>
-      <Reveal delay={80}>
         <h1 className="font-display text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] text-ink">
-          {t("interiors.title")}
+          {t("nav.interiors")}
         </h1>
       </Reveal>
 
@@ -69,9 +66,9 @@ export default function InteriorsListClient({
                   </div>
                   {/* Content container: all text lives below the image, never over it. */}
                   <div className="mt-5">
-                    <p className="text-[0.62rem] uppercase tracking-[0.3em] text-faint">
-                      {it.location || t("interiors.location")}
-                    </p>
+                    {it.location && (
+                      <p className="text-sm text-muted">{it.location}</p>
+                    )}
                     <h2 className="mt-1 font-display text-2xl text-ink transition-colors group-hover:text-accent md:text-3xl">
                       {it.title}
                     </h2>

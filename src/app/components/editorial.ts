@@ -3,17 +3,12 @@ import type { Locale } from "@/lib/i18n";
 export function copy(locale: Locale) {
   const l = (uz: string, ru: string, en: string) => ({ uz, ru, en })[locale];
   return {
-    eyebrow: l(
-      "Premium pardalar va jalyuzilar",
-      "Премиальные шторы и жалюзи",
-      "Premium curtains and blinds",
-    ),
     title: l("Har bir detalda", "Интерьер", "Elegance"),
     italic: l("nafislik", "в деталях", "in every detail"),
     text: l(
-      "Uyingiz va ofisingiz uchun individual o‘lchamda parda va jalyuzilar.",
-      "Индивидуальные решения для дома, офиса и коммерческих пространств.",
-      "Made-to-measure curtains and blinds for homes, offices and commercial spaces.",
+      "Uy va ofis uchun o‘lchamga mos parda va jalyuzilar.",
+      "Шторы и жалюзи на заказ для дома и офиса.",
+      "Made-to-measure curtains and blinds for home and office.",
     ),
     consult: l(
       "Maslahat olish",
@@ -62,11 +57,10 @@ export function copy(locale: Locale) {
       "Точность кроя в каждой складке и каждом шве.",
       "Care in every fold, precision in every seam.",
     ),
-    consultation: l("Konsultatsiya", "Консультация", "Consultation"),
-    ask: l("Maslahat", "Обсудим", "Let’s talk"),
-    finish: l("olish", "детали", "details"),
+    ask: l("Birga", "Обсудим", "Let’s talk"),
+    finish: l("tanlaymiz", "детали", "details"),
     explain: l(
-      "Xonangiz, o‘lchamlar va uslubingizga mos yechimni birga tanlaymiz.",
+      "Xonangizdagi yorug‘lik va uslubga mos matoni tavsiya qilamiz.",
       "Подберём ткань и фасон с учётом света, размеров и стиля комнаты.",
       "We’ll help you choose a fabric and style to suit your space, light and measurements.",
     ),

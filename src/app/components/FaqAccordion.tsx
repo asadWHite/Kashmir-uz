@@ -20,23 +20,20 @@ export default function FaqAccordion({ items }: { items: FaqView[] }) {
   return (
     <section id="faq" className="container-edge py-24 md:py-32">
       <Reveal>
-        <p className="eyebrow mb-4">{t("faq.eyebrow")}</p>
-      </Reveal>
-      <Reveal delay={80}>
-        <h2 className="mb-12 font-display text-[clamp(2.2rem,5vw,3.6rem)] leading-[1.05] text-ink">
+        <h2 className="mb-6 font-display text-[clamp(2.2rem,5vw,3.6rem)] leading-[1.05] text-ink">
           {t("faq.title")}
         </h2>
       </Reveal>
-      <div className="border-t border-line">
+      <div>
         {items.map((item) => {
           const open = openId === item.id;
           return (
-            <div key={item.id} className="border-b border-line">
+            <div key={item.id}>
               <button
                 type="button"
                 onClick={() => setOpenId(open ? null : item.id)}
                 aria-expanded={open}
-                className="flex w-full items-center justify-between gap-4 py-5 text-left"
+                className="flex w-full items-center justify-between gap-4 py-4 text-left"
               >
                 <span className="font-display text-lg text-ink md:text-xl">
                   {item.question}

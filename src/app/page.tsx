@@ -69,7 +69,7 @@ async function Portfolio({ locale }: { locale: Locale }) {
   return (
     <section id="interiors" className="q-work">
       <div>
-        <h2 className="q-kicker">{translate(locale, "nav.interiors")}</h2>
+        <h2>{translate(locale, "nav.interiors")}</h2>
         <Link href="/interiors">
           {copy(locale).all}
           <Icon />
@@ -122,7 +122,7 @@ export default async function HomePage() {
           {[
             [c.curtains, c.curtainText, "curtains", "/collections"],
             [t("blinds.title"), c.blindText, "blinds", "/blinds"],
-          ].map(([name, text, image, url], i) => (
+          ].map(([name, text, image, url]) => (
             <Link
               key={image}
               href={url}
@@ -135,7 +135,6 @@ export default async function HomePage() {
                 src={"/assets/quiet/" + image + ".webp"}
                 sizes="(min-width: 800px) 47vw, 95vw"
               />
-              <span>0{i + 1}</span>
               <h2>{name}</h2>
               <p>{text}</p>
               <i>
@@ -151,7 +150,6 @@ export default async function HomePage() {
           <div className="q-panel">
             <Image alt="" src="/assets/quiet/linen.webp" fill sizes="100vw" />
             <Reveal>
-              <span className="q-kicker">03</span>
               <h2>{c.materials}</h2>
               <p>{c.fabric}</p>
               <Link href="/collections">
@@ -163,7 +161,6 @@ export default async function HomePage() {
           <div className="q-panel q-craft">
             <Image alt="" src="/assets/quiet/sewing.webp" fill sizes="100vw" />
             <Reveal>
-              <span className="q-kicker">04</span>
               <h2>
                 {c.craft} <em>{c.precision}</em>
               </h2>
@@ -184,13 +181,11 @@ export default async function HomePage() {
         <section id="contact" className="q-panel q-consult">
           <Image alt="" src="/assets/quiet/consult.webp" fill sizes="100vw" />
           <Reveal>
-            <span className="q-kicker">{c.consultation}</span>
             <h2>
               {c.ask} <em>{c.finish}</em>
             </h2>
             <p>{c.explain}</p>
             <Consult>
-              <Icon name="calendar" />
               {c.consult}
               <Icon />
             </Consult>
