@@ -32,9 +32,6 @@ export default function FavoritesClient({
   return (
     <section className="container-edge py-12 md:py-20">
       <Reveal>
-        <p className="eyebrow mb-4">{t("fav.title")}</p>
-      </Reveal>
-      <Reveal delay={80}>
         <h1 className="font-display text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] text-ink">
           {t("fav.title")}
         </h1>
@@ -49,14 +46,11 @@ export default function FavoritesClient({
         </div>
       ) : (
         <>
-          <p className="mt-4 text-muted">
-            {favCurtains.length} {t("collections.count")}
-          </p>
           <div className="mt-12 q-products grid grid-cols-2 gap-x-3 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {favCurtains.map((c, i) => {
               return (
                 <Reveal key={c.id} delay={(i % 3) * 60}>
-                  <div className="group">
+                  <div className="group relative">
                     <Link href={`/curtains/${c.slug}`} className="block">
                       <div className="zoom-frame relative aspect-[4/5] bg-panel">
                         <MediaImage
@@ -69,25 +63,27 @@ export default function FavoritesClient({
                           className="object-cover"
                         />
                       </div>
-                      <div className="mt-4 flex items-center justify-between">
+                      <div className="mt-3">
                         <h2 className="font-display text-xl text-ink">
                           {c.name}
                         </h2>
-                        <FavButton curtainId={c.id} />
                       </div>
                       {c.category && (
                         <span className="eyebrow">{c.category}</span>
                       )}
                     </Link>
+                    <div className="q-fav">
+                      <FavButton curtainId={c.id} showCount={false} size="sm" />
+                    </div>
                   </div>
                 </Reveal>
               );
             })}
           </div>
 
-          <div className="mt-12 border-t border-line pt-8">
+          <div className="mt-12">
             <Link href="/#contact" className="btn btn-solid">
-              {t("detail.contact")} · KASHMIR →
+              {t("detail.contact")} →
             </Link>
           </div>
         </>

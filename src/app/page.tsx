@@ -13,6 +13,7 @@ import { translate, type Locale } from "@/lib/i18n";
 import { copy } from "./components/editorial";
 import { Icon } from "./components/Brand";
 import { Consult } from "./components/Contact";
+import { MobileContactBar } from "./components/ContactActions";
 import Loader from "./components/Loader";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
@@ -29,38 +30,18 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("/", locale, HOME_SEO[locale]);
 }
 
-function Benefits({
-  locale,
-  guarantee = false,
-}: {
-  locale: Locale;
-  guarantee?: boolean;
-}) {
-  const icons = ["calendar", "fabric", "tape", "fit", "shield"] as const;
-  return (
-    <ul className="q-benefits">
-      {copy(locale)
-        .benefits.slice(0, guarantee ? 5 : 4)
-        .map((text, i) => (
-          <li key={text}>
-            <Icon name={icons[i]} />
-            <span>{text}</span>
-          </li>
-        ))}
-    </ul>
-  );
-}
-async function Services({ locale }: { locale: Locale }) {
+async function Guarantee({ locale }: { locale: Locale }) {
   const stats = await getCachedStatistics(locale);
-  return (
-    <Benefits
-      locale={locale}
-      guarantee={stats.some((s) =>
-        /kafolat|гарантия качества|quality guarantee/i.test(s.label),
-      )}
-    />
-  );
+  if (
+    !stats.some((s) =>
+      /kafolat|гарантия качества|quality guarantee/i.test(s.label),
+    )
+  ) {
+    return null;
+  }
+  return <> {copy(locale).guarantee}</>;
 }
+
 async function Portfolio({ locale }: { locale: Locale }) {
   const items = portfolioOrder(await getCachedInteriors(locale))
     .filter((it) => it.imageUrl)
@@ -69,7 +50,10 @@ async function Portfolio({ locale }: { locale: Locale }) {
   return (
     <section id="interiors" className="q-work">
       <div>
-        <h2 className="q-kicker">{translate(locale, "nav.interiors")}</h2>
+        <div>
+          <h2>{translate(locale, "nav.interiors")}</h2>
+          <p>{copy(locale).experience}</p>
+        </div>
         <Link href="/interiors">
           {copy(locale).all}
           <Icon />
@@ -87,7 +71,11 @@ async function Portfolio({ locale }: { locale: Locale }) {
                 alt={item.title}
                 recordType="interior"
                 recordId={item.id}
-                sizes="(max-width: 700px) 90vw, 44vw"
+                sizes={
+                  i === 0
+                    ? "(max-width: 700px) 90vw, 51vw"
+                    : "(max-width: 700px) 90vw, 36vw"
+                }
                 className="object-cover"
               />
             </Link>
@@ -111,36 +99,38 @@ export default async function HomePage() {
       <Navbar home />
       <main>
         <Hero />
-        <Suspense fallback={<Benefits locale={locale} />}>
-          <Services locale={locale} />
-        </Suspense>
         <section
           className="q-categories"
           id="collection"
           aria-label={c.categories}
         >
           {[
-            [c.curtains, c.curtainText, "curtains", "/collections"],
-            [t("blinds.title"), c.blindText, "blinds", "/blinds"],
-          ].map(([name, text, image, url], i) => (
-            <Link
-              key={image}
-              href={url}
-              id={image}
-              className="zoom-frame relative"
-            >
-              <Image
-                fill
-                alt=""
-                src={"/assets/quiet/" + image + ".webp"}
-                sizes="(min-width: 800px) 47vw, 95vw"
-              />
-              <span>0{i + 1}</span>
-              <h2>{name}</h2>
-              <p>{text}</p>
-              <i>
-                <Icon name="right" />
-              </i>
+            [c.curtains, "curtains", "/collections", "/assets/curtain-02.jpg"],
+            [
+              t("blinds.title"),
+              "blinds",
+              "/blinds",
+              "/assets/quiet/blinds.webp",
+            ],
+          ].map(([name, id, url, src]) => (
+            <Link key={id} href={url} id={id}>
+              <div className="zoom-frame relative">
+                <Image
+                  fill
+                  alt=""
+                  loading="eager"
+                  fetchPriority="low"
+                  src={src}
+                  sizes={
+                    id === "blinds" ? "(max-width: 700px) 165vw, 95vw" : "45vw"
+                  }
+                  className="object-cover"
+                />
+              </div>
+              <h2>
+                {name}
+                <Icon />
+              </h2>
             </Link>
           ))}
         </section>
@@ -149,9 +139,15 @@ export default async function HomePage() {
         </Suspense>
         <section className="q-story" id="about" aria-label={c.salon}>
           <div className="q-panel">
-            <Image alt="" src="/assets/quiet/linen.webp" fill sizes="100vw" />
+            <div className="q-still">
+              <Image
+                alt=""
+                src="/assets/quiet/linen.webp"
+                fill
+                sizes="(max-width: 700px) 116vw, 64vw"
+              />
+            </div>
             <Reveal>
-              <span className="q-kicker">03</span>
               <h2>{c.materials}</h2>
               <p>{c.fabric}</p>
               <Link href="/collections">
@@ -161,13 +157,24 @@ export default async function HomePage() {
             </Reveal>
           </div>
           <div className="q-panel q-craft">
-            <Image alt="" src="/assets/quiet/sewing.webp" fill sizes="100vw" />
+            <div className="q-still">
+              <Image
+                alt=""
+                src="/assets/quiet/sewing.webp"
+                fill
+                sizes="(max-width: 700px) 116vw, 64vw"
+              />
+            </div>
             <Reveal>
-              <span className="q-kicker">04</span>
               <h2>
                 {c.craft} <em>{c.precision}</em>
               </h2>
-              <p>{c.detail}</p>
+              <p>
+                {c.detail}
+                <Suspense fallback={null}>
+                  <Guarantee locale={locale} />
+                </Suspense>
+              </p>
               <details className="q-process" id="process">
                 <summary>
                   {t("process.eyebrow")}
@@ -182,21 +189,25 @@ export default async function HomePage() {
           <Faq locale={locale} />
         </Suspense>
         <section id="contact" className="q-panel q-consult">
-          <Image alt="" src="/assets/quiet/consult.webp" fill sizes="100vw" />
+          <Image
+            alt=""
+            src="/assets/quiet/consult.webp"
+            fill
+            sizes="(max-width: 700px) 165vw, 100vw"
+          />
           <Reveal>
-            <span className="q-kicker">{c.consultation}</span>
             <h2>
               {c.ask} <em>{c.finish}</em>
             </h2>
             <p>{c.explain}</p>
             <Consult>
-              <Icon name="calendar" />
               {c.consult}
               <Icon />
             </Consult>
           </Reveal>
         </section>
       </main>
+      <MobileContactBar />
       <Footer />
     </>
   );

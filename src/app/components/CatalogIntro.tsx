@@ -20,9 +20,6 @@ export default function CatalogIntro({
         fill
         priority
       />
-      <p className="q-kicker">
-        {blinds ? "02" : "01"}　/　{c.categories}
-      </p>
       <h1 id={blinds ? "blinds-title" : undefined}>
         {blinds ? translate(locale, "blinds.title") : c.curtains}
       </h1>

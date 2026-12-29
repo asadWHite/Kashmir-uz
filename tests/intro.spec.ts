@@ -90,9 +90,9 @@ test("the signature settles in the header after 1200ms, once per session", async
   );
 });
 
-test("only one logo is visible while the animated mark moves into place", async ({
-  page,
-}) => {
+// Measure the fully assembled mark at a fixed frame. Fonts can finish loading
+// after the live intro has already docked and hidden the temporary logo.
+async function openPausedIntro(page: Page) {
   await disableFallback(page);
   await page.addInitScript(() => {
     document.addEventListener("DOMContentLoaded", () => {
@@ -104,6 +104,15 @@ test("only one logo is visible while the animated mark moves into place", async 
   });
   await openHome(page);
   await page.evaluate(() => document.fonts.ready);
+  await page.evaluate((time) => {
+    for (const animation of document.getAnimations()) animation.currentTime = time;
+  }, INTRO_HOLD_MS - 1);
+}
+
+test("only one logo is visible while the animated mark moves into place", async ({
+  page,
+}) => {
+  await openPausedIntro(page);
   const seek = (ms: number) =>
     page.evaluate((time) => {
       document.getAnimations().forEach((a) => {
@@ -126,9 +135,17 @@ test("only one logo is visible while the animated mark moves into place", async 
 });
 test("motion never blocks a consultation", async ({ page }) => {
   await openHome(page);
-  await page.locator(".q-hero .q-cta").click();
-  await expect(page.locator("#consultation")).toBeVisible();
+  const call = page.locator(".q-hero .q-cta");
+  await expect(call).toHaveAttribute("href", /^tel:\+998\d{9}$/);
+  // Check the real hit target during the intro without opening an OS dialer.
+  await call.evaluate((a) =>
+    a.addEventListener("click", (event) => event.preventDefault(), { once: true }),
+  );
+  await call.click();
   await expect(intro(page)).toBeHidden();
+  await expect(page.locator("#consultation")).toBeHidden();
+  await page.locator("#contact .q-cta").click();
+  await expect(page.locator("#consultation")).toBeVisible();
 });
 
 test("site navigation works after the intro completes", async ({
@@ -275,7 +292,7 @@ for (const viewport of [
     page,
   }) => {
     await page.setViewportSize(viewport);
-    await openHome(page);
+    await openPausedIntro(page);
     const mark = page.locator("[data-intro] .q-brand img");
     await expect(mark).toBeVisible();
     await expect

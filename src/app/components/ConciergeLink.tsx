@@ -6,13 +6,23 @@ export default function ConciergeLink({
   kind,
   id,
   compact = false,
+  placement,
+  children,
 }: {
   kind: string;
   id?: number;
   compact?: boolean;
+  placement?: "hero" | "bar";
+  children?: React.ReactNode;
 }) {
   const { locale } = useT();
-  if (!process.env.NEXT_PUBLIC_CONCIERGE_BOT) return null;
+  if (!process.env.NEXT_PUBLIC_CONCIERGE_BOT) {
+    return children ? (
+      <a className="q-telegram" href="https://t.me/KashmirDecor_bot">
+        {children}
+      </a>
+    ) : null;
+  }
   return (
     <form
       method="post"
@@ -21,7 +31,10 @@ export default function ConciergeLink({
         const q = new URLSearchParams(location.search);
         e.currentTarget
           .querySelector("[name=source]")
-          ?.setAttribute("value", location.pathname + "#" + kind);
+          ?.setAttribute(
+            "value",
+            location.pathname + "#" + kind + (placement ? "-" + placement : ""),
+          );
         e.currentTarget
           .querySelector("[name=campaign]")
           ?.setAttribute("value", websiteCampaign(q));
@@ -32,7 +45,11 @@ export default function ConciergeLink({
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="lang" value={locale} />
-      {compact ? (
+      {children ? (
+        <button type="submit" className="q-telegram">
+          {children}
+        </button>
+      ) : compact ? (
         <button
           type="submit"
           aria-label={
