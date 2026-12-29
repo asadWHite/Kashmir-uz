@@ -6,12 +6,12 @@ import { Icon } from "./Brand";
 import { copy } from "./editorial";
 import { Consult } from "./Contact";
 
-const photo = (name: string) =>
+const photo = (src: string, sizes: string) =>
   getImageProps({
-    src: "/assets/quiet/" + name + ".webp",
+    src,
     alt: "",
     fill: true,
-    sizes: "100vw",
+    sizes,
     loading: "eager",
     fetchPriority: "high",
   }).props;
@@ -21,29 +21,37 @@ export default function Hero() {
     c = copy(locale);
   const [index, setIndex] = useState(0);
   const scenes = [
-    ["salon", c.title, c.italic, c.text],
-    ["consult", c.curtains, "", c.curtainText],
+    ["drape", c.title, c.italic, c.text],
+    ["salon", c.curtains, "", c.curtainText],
     ["linen", c.materials, "", c.fabric],
   ];
   const [image, title, italic, text] = scenes[index];
+  const base = "/assets/quiet/" + image;
+  const mobile =
+    image === "linen" ? null : photo(base + "-mobile.webp", "100vw");
   return (
     <section className="q-hero" data-slide={index}>
       <picture key={image}>
-        {index === 0 && (
+        {mobile && (
           <source
-            media="(max-width: 700px)"
-            srcSet={photo("salon-mobile").srcSet}
-            sizes="100vw"
+            media="(max-width: 520px)"
+            srcSet={mobile.srcSet}
+            sizes={mobile.sizes}
           />
         )}
         {/* Next generates both responsive sets. The browser picks one before downloading. */}
-        <img {...photo(image)} alt="" />
+        <img
+          {...photo(
+            base + ".webp",
+            "(max-width: 520px) 310vw, (max-width: 700px) 980px, (max-width: 1023px) 145vw, 100vw",
+          )}
+          alt=""
+        />
       </picture>
       <div className="q-hero-copy">
         <div key={title} aria-live="polite">
           <h1>
-            {title}
-            {italic && <em>{italic}</em>}
+            {title} {italic && <em>{italic}</em>}
           </h1>
           <p>{text}</p>
         </div>

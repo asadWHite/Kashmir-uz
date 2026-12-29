@@ -6,9 +6,9 @@ export function copy(locale: Locale) {
     title: l("Har bir detalda", "Интерьер", "Elegance"),
     italic: l("nafislik", "в деталях", "in every detail"),
     text: l(
-      "Uy va ofis uchun o‘lchamga mos parda va jalyuzilar.",
-      "Шторы и жалюзи на заказ для дома и офиса.",
-      "Made-to-measure curtains and blinds for home and office.",
+      "Buyurtma asosida pardalar va jalyuzilar",
+      "Шторы и жалюзи на заказ",
+      "Made-to-measure curtains and blinds",
     ),
     consult: l(
       "Maslahat olish",
@@ -36,13 +36,11 @@ export function copy(locale: Locale) {
       "Точное управление светом.",
       "Precise control of daylight.",
     ),
-    benefits: [
-      l("17 yil tajriba", "17 лет опыта", "17 years of experience"),
-      l("Premium matolar", "Премиальные ткани", "Premium fabrics"),
-      l("Aniq o‘lchov", "Точный замер", "Made to measure"),
-      l("Tikuv va montaj", "Пошив и монтаж", "Tailoring and fitting"),
-      l("Sifat kafolati", "Гарантия качества", "Quality guarantee"),
-    ],
+    guarantee: l(
+      "Mahsulot sifatiga kafolat beramiz.",
+      "Мы гарантируем качество изделий.",
+      "We guarantee the quality of our products.",
+    ),
     all: l("Barchasini ko‘rish", "Все проекты", "All projects"),
     materials: l("Materiallar", "Материалы", "Materials"),
     fabric: l(
@@ -53,9 +51,9 @@ export function copy(locale: Locale) {
     craft: l("Ustalik bilan", "Создано", "Crafted with"),
     precision: l("yaratilgan", "с мастерством", "precision"),
     detail: l(
-      "Har bir burma va chokda o‘lchov aniqligi.",
-      "Точность кроя в каждой складке и каждом шве.",
-      "Care in every fold, precision in every seam.",
+      "17 yildan beri xonangizga mos mato tanlaymiz, o‘lchov olamiz, pardalarni tikamiz va o‘rnatamiz.",
+      "Уже 17 лет мы подбираем ткани, снимаем мерки, шьём и устанавливаем шторы.",
+      "For 17 years, we’ve made and fitted curtains to measure, from the first fabric sample to the final fold.",
     ),
     ask: l("Birga", "Обсудим", "Let’s talk"),
     finish: l("tanlaymiz", "детали", "details"),
