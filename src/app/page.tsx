@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { previewPortfolio } from "./interiors/preview";
+import { localePath } from "@/lib/locale/routes";
+import { PRODUCTION_SITE_URL } from "@/lib/site";
 import { portfolioOrder } from "./interiors/featured";
 import Image from "next/image";
 import { Suspense } from "react";
@@ -46,7 +49,12 @@ async function Portfolio({ locale }: { locale: Locale }) {
   const items = portfolioOrder(await getCachedInteriors(locale))
     .filter((it) => it.imageUrl)
     .slice(0, 2);
-  if (!items.length) return null;
+  const preview = process.env.VERCEL_ENV === "preview" && !items.length;
+  const projects = preview ? previewPortfolio(locale) : items;
+  if (!projects.length) return null;
+  const portfolio = preview
+    ? PRODUCTION_SITE_URL + localePath("/interiors", locale)
+    : "/interiors";
   return (
     <section id="interiors" className="q-work">
       <div>
@@ -54,17 +62,17 @@ async function Portfolio({ locale }: { locale: Locale }) {
           <h2>{translate(locale, "nav.interiors")}</h2>
           <p>{copy(locale).experience}</p>
         </div>
-        <Link href="/interiors">
+        <Link href={portfolio}>
           {copy(locale).all}
           <Icon />
         </Link>
       </div>
       <div>
-        {items.map((item, i) => (
+        {projects.map((item, i) => (
           <Reveal key={item.id} delay={i * 70}>
             <Link
               className="zoom-frame relative"
-              href={"/interiors/" + item.slug}
+              href={portfolio + "/" + item.slug}
             >
               <MediaImage
                 src={item.imageUrl}
