@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.use({ reducedMotion: "reduce" });
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 for (const path of ["/uz", "/", "/en"]) {
   test(`Direct contact follows the visitor without covering the footer on ${path}`, async ({
