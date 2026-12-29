@@ -135,9 +135,17 @@ test("only one logo is visible while the animated mark moves into place", async 
 });
 test("motion never blocks a consultation", async ({ page }) => {
   await openHome(page);
-  await page.locator(".q-hero .q-cta").click();
-  await expect(page.locator("#consultation")).toBeVisible();
+  const call = page.locator(".q-hero .q-cta");
+  await expect(call).toHaveAttribute("href", /^tel:\+998\d{9}$/);
+  // Check the real hit target during the intro without opening an OS dialer.
+  await call.evaluate((a) =>
+    a.addEventListener("click", (event) => event.preventDefault(), { once: true }),
+  );
+  await call.click();
   await expect(intro(page)).toBeHidden();
+  await expect(page.locator("#consultation")).toBeHidden();
+  await page.locator("#contact .q-cta").click();
+  await expect(page.locator("#consultation")).toBeVisible();
 });
 
 test("site navigation works after the intro completes", async ({

@@ -13,6 +13,7 @@ import { translate, type Locale } from "@/lib/i18n";
 import { copy } from "./components/editorial";
 import { Icon } from "./components/Brand";
 import { Consult } from "./components/Contact";
+import { MobileContactBar } from "./components/ContactActions";
 import Loader from "./components/Loader";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
@@ -49,7 +50,10 @@ async function Portfolio({ locale }: { locale: Locale }) {
   return (
     <section id="interiors" className="q-work">
       <div>
-        <h2>{translate(locale, "nav.interiors")}</h2>
+        <div>
+          <h2>{translate(locale, "nav.interiors")}</h2>
+          <p>{copy(locale).experience}</p>
+        </div>
         <Link href="/interiors">
           {copy(locale).all}
           <Icon />
@@ -203,6 +207,7 @@ export default async function HomePage() {
           </Reveal>
         </section>
       </main>
+      <MobileContactBar />
       <Footer />
     </>
   );

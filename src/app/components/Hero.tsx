@@ -4,7 +4,7 @@ import { getImageProps } from "next/image";
 import { useT } from "./I18nProvider";
 import { Icon } from "./Brand";
 import { copy } from "./editorial";
-import { Consult } from "./Contact";
+import { ContactActions } from "./ContactActions";
 
 const photo = (src: string, sizes: string) =>
   getImageProps({
@@ -55,10 +55,7 @@ export default function Hero() {
           </h1>
           <p>{text}</p>
         </div>
-        <Consult>
-          {c.choose}
-          <Icon />
-        </Consult>
+        <ContactActions placement="hero" />
       </div>
       <div className="q-controls">
         <button
