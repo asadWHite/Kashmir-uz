@@ -1,3 +1,4 @@
+import { visionLabel, visionUrl } from "@/lib/curtain-vision";
 import {
   useRef,
   useState,
@@ -174,6 +175,9 @@ function Browser({
     <div className="catalog">
       <div className="ca-head">
         <h1>{filter === "recent" ? t.recent : t.nav[1]}</h1>
+        {filter === "curtains" && (
+          <a className="btn btn-ghost" href={visionUrl}>{visionLabel[lang]}</a>
+        )}
         {history.length > 0 && (
           <button
             className="ca-round"

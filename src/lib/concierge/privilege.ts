@@ -1,3 +1,4 @@
+import { visionUrl, visionLabel } from "@/lib/curtain-vision";
 import { inviteCopy } from "../invite/copy";
 import type { PoolClient } from "pg";
 import { pool } from "@/db";
@@ -95,6 +96,7 @@ export function conciergeMenu(
         app("Kashmir Pass", "?tab=pass"),
         link ? { ...connect, style: "success" } : connect,
       ],
+      [{ text: visionLabel[lang], web_app: { url: visionUrl } }],
       [invite(lang)],
     ],
   };
