@@ -13,6 +13,8 @@ function order() {
 }
 test("vision validates the entire design and never trusts arbitrary labels",async()=>{
   assert.match(visionDetails(order())!.message,/Baxmal.*Kapuchino.*67%.*Tun/);
+  const dawn=order();dawn.set("lighting","3");assert.match(visionDetails(dawn)!.message,/Tong/);
+  dawn.set("lighting","4");assert.equal(visionDetails(dawn),null);
   for(const [key,val] of Object.entries({model:"constructor",fabric:"55",width:"20",phone:"90",consent:"",color:"7",rail:"3",opening:"101"})){
     const f=order(); f.set(key,val); assert.equal(visionDetails(f),null);
   }

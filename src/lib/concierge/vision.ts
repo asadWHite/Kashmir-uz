@@ -11,7 +11,7 @@ const choices = {
   color: ["Asl", "Sutrang", "Kapuchino", "Mokko", "Zumrad", "Grafit", "Bordo"],
   voile: ["Tyulsiz", "Oq", "Krem", "Shaffof"],
   rail: ["Asl", "Yashirin", "Bronza"],
-  lighting: ["Kunduz", "Shom", "Tun"],
+  lighting: ["Kunduz", "Shom", "Tun", "Tong"],
 };
 export function visionDetails(data: FormData) {
   const field = (k: string) => {
