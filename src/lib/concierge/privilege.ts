@@ -96,7 +96,7 @@ export function conciergeMenu(
         app("Kashmir Pass", "?tab=pass"),
         link ? { ...connect, style: "success" } : connect,
       ],
-      [{ text: visionLabel[lang], web_app: { url: visionUrl } }],
+      [{ text: visionLabel[lang], web_app: { url: visionUrl + "?lang=" + lang } }],
       [invite(lang)],
     ],
   };

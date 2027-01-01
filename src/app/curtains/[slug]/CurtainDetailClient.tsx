@@ -349,7 +349,7 @@ export default function CurtainDetailClient({ curtain }: Props) {
           {/* CTAs */}
           <div className="q-buy mt-8 flex flex-wrap gap-3">
             {visionModels.has(curtain.slug) && (
-              <a className="btn btn-solid" href={visionUrl + "#try/" + curtain.slug}>{roomLabel[locale]}</a>
+              <a className="btn btn-solid" href={visionUrl + "?lang=" + locale + "#try/" + curtain.slug}>{roomLabel[locale]}</a>
             )}
             <ConciergeLink kind="curtains" id={curtain.id} />
             <Consult>{t("detail.contact")}</Consult>

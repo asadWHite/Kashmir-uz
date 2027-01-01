@@ -117,7 +117,7 @@ export default function CollectionsClient({
                   </button>
 
                   {visionModels.has(c.slug) && (
-                    <a href={visionUrl + "#try/" + c.slug} className="mt-2 inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm text-ink">{visionLabel[locale]}</a>
+                    <a href={visionUrl + "?lang=" + locale + "#try/" + c.slug} className="mt-2 inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm text-ink">{visionLabel[locale]}</a>
                   )}
                   {c.color && (
                     <p className="mt-1 text-xs text-muted">{c.color}</p>
