@@ -24,9 +24,7 @@ export function OPTIONS() {
 }
 
 export async function POST(request:Request) {
-  const source = request.headers.get("origin");
-  // The original cross-origin studio and the mobile storefront share one inbox.
-  if (source !== origin && source !== "https://kashmirdecor.uz") return reply(403);
+  if(request.headers.get("origin")!==origin) return reply(403);
   const size=Number(request.headers.get("content-length"));
   if(!size || size>3100000 || !request.headers.get("content-type")?.startsWith("multipart/form-data;")) return reply(413);
   if(!/^-\d+$/.test(group()) || !managers().length || !process.env.TELEGRAM_BOT_TOKEN) return reply(503);

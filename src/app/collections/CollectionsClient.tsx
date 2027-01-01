@@ -1,7 +1,6 @@
 "use client";
 
-import VisionLink from "@/app/components/VisionLink";
-import { visionModels, visionLabel } from "@/lib/curtain-vision";
+import { visionModels, visionLabel, visionUrl } from "@/lib/curtain-vision";
 import CatalogIntro from "../components/CatalogIntro";
 import { copy } from "../components/editorial";
 import MediaImage from "@/app/components/MediaImage";
@@ -118,7 +117,7 @@ export default function CollectionsClient({
                   </button>
 
                   {visionModels.has(c.slug) && (
-                    <VisionLink locale={locale} slug={c.slug} className="mt-2 inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm text-ink">{visionLabel[locale]}</VisionLink>
+                    <a href={visionUrl + "?lang=" + locale + "#try/" + c.slug} className="mt-2 inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm text-ink">{visionLabel[locale]}</a>
                   )}
                   {c.color && (
                     <p className="mt-1 text-xs text-muted">{c.color}</p>

@@ -72,7 +72,7 @@ test("one manager card per submission and a private, retryable album",async t=>{
   assert.equal(published,1);
   assert.equal((await query("select * from manager_inbox")).rows.length,1);
   data.set("room","demo");data.delete("original");
-  assert.equal((await submit("https://kashmirdecor.uz")).status,200);
+  assert.equal((await submit()).status,200);
   assert.equal(published,2);
   assert.ok(jobs.length>0);
 });
