@@ -1,5 +1,6 @@
 "use client";
-import { visionModels, roomLabel, visionUrl } from "@/lib/curtain-vision";
+import VisionLink from "@/app/components/VisionLink";
+import { visionModels, roomLabel } from "@/lib/curtain-vision";
 import { Consult } from "@/app/components/Contact";
 import ConciergeLink from "@/app/components/ConciergeLink";
 
@@ -349,7 +350,7 @@ export default function CurtainDetailClient({ curtain }: Props) {
           {/* CTAs */}
           <div className="q-buy mt-8 flex flex-wrap gap-3">
             {visionModels.has(curtain.slug) && (
-              <a className="btn btn-solid" href={visionUrl + "?lang=" + locale + "#try/" + curtain.slug}>{roomLabel[locale]}</a>
+              <VisionLink className="btn btn-solid" locale={locale} slug={curtain.slug}>{roomLabel[locale]}</VisionLink>
             )}
             <ConciergeLink kind="curtains" id={curtain.id} />
             <Consult>{t("detail.contact")}</Consult>
